@@ -1,0 +1,28 @@
+{
+  "scripts": {
+    "test:netlify-award": "node functions/scripts/test-netlify-award-emulator.js",
+    "test:netlify-purchase": "node functions/scripts/test-netlify-purchase-emulator.js",
+    "test:netlify-equip": "node functions/scripts/test-netlify-equip-emulator.js",
+    "test:netlify-unlock-title": "node functions/scripts/test-netlify-unlock-title-emulator.js",
+    "test:netlify-complete-challenge": "node functions/scripts/test-netlify-complete-challenge-emulator.js",
+    "test:netlify-record-game": "node functions/scripts/test-netlify-record-game-emulator.js",
+    "test:netlify-economy": "node functions/scripts/test-netlify-economy-integrated-emulator.js",
+    "test:netlify-author-decoration": "node functions/scripts/test-netlify-author-decoration-emulator.js",
+    "migrate:legacy-stories": "node functions/scripts/migrate-legacy-stories-emulator.js",
+    "seed:legacy-stories": "node functions/scripts/seed-legacy-stories-emulator.js",
+    "export:prod-stories": "node functions/scripts/export-prod-stories-users.js",
+    "import:emulator-stories": "node functions/scripts/import-stories-users-to-emulator.js",
+    "update:student-passwords": "node functions/scripts/update-student-passwords.js",
+    "grant:test-pergamins": "node functions/scripts/grant-test-pergamins.js",
+    "export:prod-economy": "node functions/scripts/export-prod-economy.js",
+    "import:emulator-economy": "node functions/scripts/import-economy-to-emulator.js",
+    "seed:economy:production": "node functions/scripts/seed-economy.js --production",
+    "netlify:deploy:production": "netlify deploy --prod"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.1.0"
+  },
+  "devDependencies": {
+    "netlify-cli": "^26.1.0"
+  }
+}

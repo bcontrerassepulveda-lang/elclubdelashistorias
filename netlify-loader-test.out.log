@@ -1,0 +1,28 @@
+⬥ Injecting environment variable values for all scopes
+⬥ Injected project settings env vars: FIREBASE_CLIENT_EMAIL, FIREBASE_PROJECT_ID
+⬥ No app server detected. Using simple static server
+⬥ Running static server from "cuentos-colaborativos"
+⬥ Setting up local dev server
+
+⬥ Static server listening to 3999
+
+   ╭─────────────────────── ⬥  ────────────────────────╮
+   │                                                   │
+   │   Local dev server ready: http://localhost:8888   │
+   │                                                   │
+   ╰───────────────────────────────────────────────────╯
+
+⬥ Loaded function health in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function _http in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function completeChallenge in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function unlockTitle in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function whoami in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function recordGameCompletion in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function _auth in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function purchaseReward in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function equipReward in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function _authorDecoration in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function equipTitle in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function _firebaseAdmin in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function firebaseAdminHealth in Lambda compatibility mode (https://ntl.fyi/lambda-compat)
+⬥ Loaded function awardPergamins in Lambda compatibility mode (https://ntl.fyi/lambda-compat)

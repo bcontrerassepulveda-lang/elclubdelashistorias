@@ -1,0 +1,22 @@
+{
+  "name": "el-club-historias-functions",
+  "description": "Cloud Functions para economia segura de El Club de las Historias",
+  "private": true,
+  "engines": {
+    "node": "20"
+  },
+  "main": "index.js",
+  "scripts": {
+    "lint": "node --check index.js",
+    "seed:economy": "node scripts/seed-economy.js",
+    "seed:qa-student": "node scripts/seed-qa-student.js",
+    "seed:production": "node scripts/seed-economy.js --production",
+    "test:economy": "node scripts/test-economy-emulator.js",
+    "serve": "firebase emulators:start --only functions,firestore",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^5.1.1"
+  }
+}

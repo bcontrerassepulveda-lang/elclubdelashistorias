@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Constructor de Cuentos: El Camino de las Palabras</title>
+    <!-- Tailwind CSS para layouts responsivos y fluidos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts de perfil escolar lúdico -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Quicksand:wght@500;600;700&family=Playfair+Display:ital,wght=0,600;0,800;1,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        title: ['Comfortaa', 'sans-serif'],
+                        body: ['Quicksand', 'sans-serif'],
+                        serifStory: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: radial-gradient(circle, #f1f5f9 0%, #cbd5e1 100%);
+            overscroll-behavior: none;
+        }
+        
+        /* Ocultar barra de desplazamiento manteniendo funcionalidad */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Estilo rústico de escritorio de madera para la mesa de trabajo */
+        .wood-table {
+            background: radial-gradient(circle, #854d0e 0%, #451a03 100%);
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.85);
+            border: 10px solid #5c2c06;
+        }
+
+        /* Estilo de Pergamino Mágico para el cuento */
+        .parchment-scroll {
+            background-color: #fcf8eb;
+            background-image: radial-gradient(#ece3b6 1.5px, transparent 0);
+            background-size: 24px 24px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.4), inset 0 0 40px rgba(139,92,26,0.2);
+            border: 2px solid #e2c082;
+        }
+
+        /* Tarjetas de madera flotantes para interactuar */
+        .wood-card {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 4px solid #b45309;
+            box-shadow: 0 8px 0 #78350f, 0 12px 20px rgba(0,0,0,0.3);
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .wood-card:hover:not(:disabled) {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 0 #78350f, 0 15px 25px rgba(0,0,0,0.35);
+        }
+
+        .wood-card:active:not(:disabled) {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #78350f, 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Animación de Espacio Vacío Destacado */
+        .active-word-gap {
+            background-color: rgba(245, 158, 11, 0.12);
+            border-bottom: 3px dashed #d97706;
+            color: #d97706;
+            animation: pulseGap 1.5s infinite ease-in-out;
+            padding: 0 8px;
+            border-radius: 6px;
+        }
+
+        @keyframes pulseGap {
+            0%, 100% { background-color: rgba(245, 158, 11, 0.08); border-color: #d97706; }
+            50% { background-color: rgba(245, 158, 11, 0.25); border-color: #ea580c; }
+        }
+
+        /* Animaciones para feedback de tarjetas */
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .animate-shake {
+            animation: shakeError 0.4s ease-in-out;
+        }
+
+        @keyframes floatPoints {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1.4); }
+        }
+        .points-animation {
+            animation: floatPoints 1s ease-out forwards;
+        }
+
+        @media (max-width: 767px) {
+            html, body { height: 100%; min-height: 0; }
+            body {
+                padding: 0 !important;
+                overflow: hidden !important;
+                align-items: stretch !important;
+            }
+            #game-container {
+                height: 100dvh;
+                min-height: 560px;
+                aspect-ratio: auto !important;
+                border-width: 0 !important;
+                border-radius: 0 !important;
+            }
+            #screen-welcome {
+                align-items: flex-start !important;
+                overflow-y: auto;
+                padding: 12px !important;
+                overscroll-behavior: contain;
+            }
+            #screen-welcome > div {
+                margin: auto;
+                max-height: none;
+                padding: 16px !important;
+                gap: 10px !important;
+            }
+            #screen-welcome h1 { font-size: 1.35rem !important; }
+            #screen-welcome #start-btn {
+                width: 100%;
+                justify-content: center;
+                padding: 12px 16px !important;
+            }
+            #screen-gameplay {
+                justify-content: flex-start !important;
+                overflow-y: auto;
+                padding: 9px !important;
+                overscroll-behavior: contain;
+            }
+            #screen-gameplay > div:first-child {
+                flex-wrap: wrap;
+                gap: 5px;
+                padding: 7px 9px !important;
+            }
+            #screen-gameplay > div:first-child > div:first-child {
+                width: 100%;
+            }
+            #screen-gameplay > .grid {
+                display: flex !important;
+                flex: 0 0 auto !important;
+                flex-direction: column;
+                overflow: visible !important;
+            }
+            #screen-gameplay .parchment-scroll {
+                min-height: 170px;
+                max-height: 235px;
+                padding: 11px !important;
+            }
+            #screen-gameplay .md\:col-span-5 { overflow: visible !important; }
+            #cards-container { gap: 8px !important; }
+            #screen-gameplay > div:last-child {
+                gap: 8px;
+                padding-bottom: 8px;
+            }
+            #screen-gameplay > div:last-child > div { display: none; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 sm:p-4 select-none overflow-hidden">
+
+    <!-- CONTENEDOR PRINCIPAL DEL JUEGO (Relación de aspecto 16:9) -->
+    <div id="game-container" class="relative w-full max-w-5xl aspect-[16/9] bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border-4 sm:border-8 border-white flex flex-col justify-between">
+        
+        <!-- PANTALLA 1: BIENVENIDA (Sin paneles ni botones de lista) -->
+        <div id="screen-welcome" class="absolute inset-0 flex items-center justify-center p-4 bg-slate-950/30 z-30 transition-all duration-300">
+            <div class="bg-white/95 backdrop-blur-md p-6 sm:p-8 rounded-3xl max-w-xl w-full text-center border-4 border-amber-500 shadow-2xl flex flex-col gap-4">
+                <span class="bg-amber-600 text-white text-[10px] font-bold px-3 py-1 rounded-full self-center tracking-wider uppercase font-title shadow-sm">4° Año Básico • Lenguaje y Comunicación (OA 14 - OA 17)</span>
+                <h1 class="font-title text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">Constructor de Cuentos<br><span class="text-amber-600">El Camino de las Palabras</span></h1>
+                
+                <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                    ¡Te damos la bienvenida al taller literario! Tu misión como editor/a estrella consiste en completar un gran cuento popular seleccionando la tarjeta que tenga la **ortografía o estructura correcta** en cada uno de los **10 pasos de la aventura**.
+                </p>
+                <p class="text-[11px] text-amber-800 font-bold bg-amber-50 border border-amber-200 py-2 px-4 rounded-xl">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> El sistema seleccionará una de nuestras 20 historias populares de manera completamente aleatoria. ¡Disfruta el desafío!
+                </p>
+                
+                <button onclick="startRandomGame()" id="start-btn" class="mt-2 self-center bg-gradient-to-r from-amber-400 to-amber-600 text-white font-title font-bold py-4 px-10 rounded-full shadow-lg shadow-amber-500/30 hover:scale-105 transition-all flex items-center gap-3 text-sm sm:text-base">
+                    ¡Iniciar Historia al Azar! <i class="fa-solid fa-shuffle animate-spin"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 2: MESA DE ESCRITURA (GAMEPLAY) -->
+        <div id="screen-gameplay" class="wood-table w-full h-full flex flex-col justify-between p-3 sm:p-4 relative hidden">
+            
+            <!-- HUD Superior de Estadísticas -->
+            <div class="w-full flex justify-between items-center bg-black/40 backdrop-blur-sm px-4 py-1.5 rounded-2xl border border-white/10 z-10">
+                <div class="flex items-center gap-2 text-white">
+                    <span class="text-[10px] font-bold text-amber-400 font-title uppercase tracking-wider">Cuento Activo:</span>
+                    <span id="hud-story-title" class="text-xs sm:text-sm font-bold text-slate-200">Ninguno</span>
+                </div>
+                <div class="flex gap-4 items-center">
+                    <div class="text-white font-title font-bold text-xs flex items-center gap-1">
+                        <i class="fa-solid fa-trophy text-amber-400"></i> Puntos: <span id="hud-points" class="text-amber-400">0</span>
+                    </div>
+                    <div class="text-white font-title font-bold text-xs flex items-center gap-1">
+                        <i class="fa-solid fa-list-check text-emerald-400"></i> Decisiones: <span id="hud-progress" class="text-emerald-400">0 / 10</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zona Central (Mesa de Escritura) Split -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 flex-grow overflow-hidden my-2 min-h-0">
+                
+                <!-- PARTE IZQUIERDA: EL PERGAMINO MÁGICO (Cuento en construcción) -->
+                <div class="md:col-span-7 parchment-scroll rounded-2xl p-4 flex flex-col justify-between overflow-y-auto no-scrollbar relative">
+                    <div class="absolute top-2 right-2 text-amber-900/10 text-5xl pointer-events-none"><i class="fa-solid fa-feather"></i></div>
+                    
+                    <div class="border-b border-amber-950/10 pb-1.5 mb-2 flex justify-between items-center">
+                        <h3 class="font-title text-amber-950 font-bold text-xs"><i class="fa-solid fa-scroll"></i> Pergamino del Creador</h3>
+                        <span class="text-[9px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded uppercase">Metáfora de Libro Vivo</span>
+                    </div>
+
+                    <!-- El Contenido Real del Cuento -->
+                    <div id="story-parchment-text" class="font-serifStory text-slate-900 text-[11px] sm:text-xs md:text-[13px] leading-relaxed text-justify space-y-2 flex-grow overflow-y-auto no-scrollbar">
+                        <!-- El texto en progreso se inyecta aquí de forma dinámica -->
+                    </div>
+                    
+                    <div class="border-t border-amber-950/10 pt-1.5 mt-2 text-[9px] text-amber-800/60 font-semibold text-center">
+                        Las palabras correctas se fijan en el pergamino en tinta de oro.
+                    </div>
+                </div>
+
+                <!-- PARTE DERECHA: EL PORTAL DE LAS TARJETAS (Decisión Interactiva) -->
+                <div class="md:col-span-5 flex flex-col justify-between gap-2 overflow-hidden">
+                    
+                    <!-- Pista interactiva de Guía Lápiz -->
+                    <div class="bg-indigo-950/60 border border-indigo-500/30 p-2 rounded-xl text-[10px] text-indigo-200 font-semibold flex items-start gap-2">
+                        <div class="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-300 text-xs flex-shrink-0">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                        </div>
+                        <div>
+                            <span class="block font-bold text-indigo-300 font-title text-[9px] mb-0.5">El Consejo del Tutor:</span>
+                            <p id="tutor-advice-text" class="leading-relaxed">¡Adelante! Lee la frase y escoge la tarjeta correcta.</p>
+                        </div>
+                    </div>
+
+                    <!-- Cuadro de Decisión: Dos grandes tarjetas de madera interactiva -->
+                    <div class="flex-grow flex flex-col items-center justify-center gap-1 py-1">
+                        <span class="text-[9px] font-bold text-amber-300 uppercase tracking-wider"><i class="fa-solid fa-hand-pointer animate-bounce"></i> Elige tu tarjeta para avanzar:</span>
+                        
+                        <div class="grid grid-cols-2 gap-3 w-full px-1" id="cards-container">
+                            <!-- Las dos tarjetas se inyectan dinámicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Post-it con explicación metodológica después de un error -->
+                    <div id="hint-postit" class="bg-yellow-50 border-l-4 border-amber-500 p-2 rounded-xl text-[10px] text-amber-950 font-bold leading-relaxed shadow-md hidden transform scale-95 transition-all">
+                        <i class="fa-solid fa-lightbulb text-amber-600 mr-1"></i> <span id="hint-postit-text">Pista de ortografía...</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Footer con herramientas del Tablero -->
+            <div class="w-full flex justify-between items-center border-t border-white/10 pt-1.5 z-10">
+                <button onclick="exitToWelcome()" class="bg-red-950/40 hover:bg-red-900/40 text-red-200 font-bold px-3 py-1.5 rounded-xl text-[10px] border border-red-500/20 transition-all flex items-center gap-1">
+                    <i class="fa-solid fa-circle-left"></i> Volver al Inicio
+                </button>
+                <div class="text-[9px] text-amber-300/60 font-semibold">
+                    <i class="fa-solid fa-feather-pointed"></i> Completa de forma perfecta los 10 pasos para la máxima puntuación.
+                </div>
+            </div>
+
+        </div>
+
+        <!-- PANTALLA 3: VICTORIA / PERGAMINO FINAL -->
+        <div id="screen-victory" class="absolute inset-0 flex items-center justify-center p-4 bg-slate-950/50 z-30 transition-all duration-300 hidden">
+            <div class="bg-amber-50 p-5 rounded-3xl max-w-2xl w-full max-h-[94%] border-8 double border-amber-600 shadow-2xl flex flex-col justify-between gap-3 overflow-hidden">
+                <div class="text-center">
+                    <h2 class="font-title text-lg sm:text-xl font-bold text-amber-900"><i class="fa-solid fa-medal text-amber-500 animate-pulse"></i> ¡Obra Literaria Completada!</h2>
+                    <p class="text-[11px] text-amber-700 font-medium">Has editado la ortografía de toda la historia de forma impecable en sus 10 pasos.</p>
+                </div>
+
+                <!-- Pergamino de Cuento Final -->
+                <div class="bg-white/95 border-2 border-amber-200 rounded-2xl p-4 overflow-y-auto flex-grow no-scrollbar shadow-inner relative">
+                    <div class="absolute top-2 right-2 text-amber-300 text-2xl opacity-30"><i class="fa-solid fa-scroll"></i></div>
+                    <h3 id="victory-story-title" class="font-title text-xs sm:text-sm font-bold text-amber-950 text-center underline decoration-amber-500 mb-2">Título</h3>
+                    <div id="victory-story-text" class="text-[11px] sm:text-xs text-amber-900 leading-relaxed whitespace-pre-line text-justify font-semibold px-2 font-serifStory">
+                        El cuento final compilado...
+                    </div>
+                </div>
+
+                <!-- Acciones del final -->
+                <div class="flex flex-wrap gap-2 justify-center">
+                    <div class="w-full text-center text-[11px] font-bold text-amber-800 mb-0.5">
+                        Puntuación Final: <span id="victory-score-badge" class="bg-amber-600 text-white px-3 py-1 rounded-full ml-1">0 Puntos</span>
+                    </div>
+                    <button onclick="copyToClipboard()" class="bg-slate-800 hover:bg-slate-950 text-white font-title font-bold text-[10px] py-2 px-4 rounded-full transition-all flex items-center gap-1.5 shadow-md">
+                        Copiar Cuento <i class="fa-solid fa-copy"></i>
+                    </button>
+                    <button onclick="downloadStory()" class="bg-amber-600 hover:bg-amber-700 text-white font-title font-bold text-[10px] py-2 px-4 rounded-full transition-all flex items-center gap-1.5 shadow-md">
+                        Descargar (.txt) <i class="fa-solid fa-download"></i>
+                    </button>
+                    <button onclick="startRandomGame()" class="bg-gradient-to-r from-emerald-500 to-emerald-700 text-white font-title font-bold text-[10px] py-2 px-4 rounded-full transition-all flex items-center gap-1.5 shadow-md">
+                        Siguiente Historia <i class="fa-solid fa-forward"></i>
+                    </button>
+                    <button onclick="exitToWelcome()" class="bg-gradient-to-r from-amber-500 to-amber-700 text-white font-title font-bold text-[10px] py-2 px-4 rounded-full transition-all flex items-center gap-1.5 shadow-md">
+                        Volver al Menú <i class="fa-solid fa-house"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AUDIO SINTETIZADOR - WEB AUDIO API -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(450, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    osc.frequency.setValueAtTime(1046.50, now + 0.24);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'incorrect') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(260, now);
+                    osc.frequency.linearRampToValueAtTime(120, now + 0.2);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === 'win') {
+                    osc.type = 'sine';
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                    const durations = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.3];
+                    let currentOffset = now;
+                    notes.forEach((freq, idx) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.type = 'triangle';
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        noteOsc.frequency.setValueAtTime(freq, currentOffset);
+                        noteGain.gain.setValueAtTime(0.12, currentOffset);
+                        noteGain.gain.exponentialRampToValueAtTime(0.01, currentOffset + durations[idx]);
+                        noteOsc.start(currentOffset);
+                        noteOsc.stop(currentOffset + durations[idx]);
+                        currentOffset += durations[idx];
+                    });
+                }
+            } catch (err) {
+                console.log("No se pudo iniciar el sonido interactivo:", err);
+            }
+        }
+    </script>
+
+    <!-- BANCO DE DATOS: 20 HISTORIAS POPULARES COMPLETAS CON 10 PASOS CADA UNA -->
+    <script>
+        const stories = {
+            1: {
+                title: "Caperucita Roja 👧🌲",
+                steps: [
+                    { textBefore: "Caperucita Roja caminaba por el ", correct: "bosque", incorrect: "bozque", hint: "La palabra <b>bosque</b> se escribe con <b>S</b> antes de la C.", textAfter: " de pinos para ir a la cabaña de su querida abuelita." },
+                    { textBefore: "En el camino, se ", correct: "encontró", incorrect: "encontro", hint: "Las palabras agudas terminadas en vocal siempre llevan tilde (encontró).", textAfter: " con un lobo de aspecto astuto y orejas puntiagudas." },
+                    { textBefore: "El lobo le sugirió ir por el camino largo, mientras él corría muy ", correct: "rápido", incorrect: "rapido", hint: "<b>Rápido</b> es una palabra esdrújula y las esdrújulas siempre llevan tilde.", textAfter: " hacia la humilde casita de la anciana." },
+                    { textBefore: "Por fortuna, un cazador que pasaba por allí ", correct: "oyó", incorrect: "olló", hint: "El verbo oír se conjuga como <b>oyó</b> con Y, no con doble L.", textAfter: " los gritos de auxilio y entró para rescatarlas." },
+                    { textBefore: "La cariñosa ", correct: "abuela", incorrect: "avuela", hint: "La palabra <b>abuela</b> se escribe con <b>B</b>.", textAfter: " agradeció enormemente al valiente cazador." },
+                    { textBefore: "Caperucita abrió su hermosa ", correct: "canasta", incorrect: "canazta", hint: "La palabra <b>canasta</b> se escribe con <b>S</b>.", textAfter: " de mimbre que traía desde su casa." },
+                    { textBefore: "Allí guardaba unos deliciosos ", correct: "dulces", incorrect: "dulses", hint: "La sílaba 'ce' de <b>dulces</b> se escribe con <b>C</b>.", textAfter: " horneados esa misma mañana." },
+                    { textBefore: "Recordó entonces la sabia ", correct: "advertencia", incorrect: "adbertencia", hint: "Se escribe <b>V</b> después de la D (advertencia).", textAfter: " de su madre de no hablar con extraños." },
+                    { textBefore: "El temible ", correct: "lobo", incorrect: "lovo", hint: "La palabra <b>lobo</b> se escribe con doble <b>B</b>.", textAfter: " había sido vencido por completo." },
+                    { textBefore: "Finalmente, todo se ", correct: "salvó", incorrect: "salvo", hint: "El verbo salvar en pasado (<b>salvó</b>) lleva tilde por ser aguda terminada en vocal.", textAfter: " en aquel inolvidable día forestal." }
+                ]
+            },
+            2: {
+                title: "Los Tres Cerditos 🐷🏠",
+                steps: [
+                    { textBefore: "Tres cerditos decidieron ", correct: "construir", incorrect: "construyr", hint: "Los verbos terminados en -uir como <b>construir</b> llevan 'i'.", textAfter: " sus casitas para protegerse del lobo." },
+                    { textBefore: "El cerdito mayor trabajó mucho para levantar muros de ", correct: "ladrillo", incorrect: "ladriyos", hint: "La palabra <b>ladrillo</b> se escribe con doble L (<b>LL</b>).", textAfter: " y cemento resistente." },
+                    { textBefore: "El lobo sopló y ", correct: "resopló", incorrect: "rezopló", hint: "El prefijo re- se une a soplar formando <b>resopló</b> con S.", textAfter: " con toda la fuerza de sus pulmones." },
+                    { textBefore: "Finalmente, los tres vivieron muy ", correct: "felices", incorrect: "felizes", hint: "El plural de las palabras terminadas en Z (feliz) cambia la Z por <b>C</b>.", textAfter: " y seguros dentro del fuerte hogar." },
+                    { textBefore: "Los pequeños ", correct: "hermanos", incorrect: "ermanos", hint: "La palabra <b>hermanos</b> comienza con la letra <b>H</b>.", textAfter: " celebraron bailando en círculo." },
+                    { textBefore: "El más menor había hecho su cabaña de débil ", correct: "paja", incorrect: "paha", hint: "La palabra <b>paja</b> se escribe con la letra <b>J</b>.", textAfter: " recolectada de los campos secos." },
+                    { textBefore: "El temible animal sopló y ", correct: "sopló", incorrect: "soplo", hint: "El verbo en pasado (<b>sopló</b>) es agudo y requiere tilde.", textAfter: " destruyendo el primer refugio en un instante." },
+                    { textBefore: "El del medio edificó con tablas de ", correct: "madera", incorrect: "maderra", hint: "El sonido de la R entre vocales en <b>madera</b> es suave y lleva una sola R.", textAfter: " del bosque." },
+                    { textBefore: "El lobo intentó entrar entonces por la alta ", correct: "chimenea", incorrect: "chimeneha", hint: "La palabra <b>chimenea</b> no contiene la letra H en su última sílaba.", textAfter: " de la casa de ladrillos." },
+                    { textBefore: "Así fue como los cerditos se ", correct: "salvaron", incorrect: "salvarón", hint: "Las palabras graves terminadas en N no llevan tilde (salvaron).", textAfter: " gracias a la sólida planificación de su hermano." }
+                ]
+            },
+            3: {
+                title: "El Cóndor de los Andes 🏔️🦅",
+                steps: [
+                    { textBefore: "En las cumbres más ", correct: "altas", incorrect: "haltas", hint: "La palabra <b>altas</b> no lleva la letra H.", textAfter: " de la cordillera andina, un joven cóndor aprendía a planear." },
+                    { textBefore: "De pronto, una ráfaga helada de la tormenta ", correct: "congeló", incorrect: "congelo", hint: "El verbo congelar en pasado (<b>congeló</b>) lleva tilde por ser palabra aguda.", textAfter: " un ala del majestuoso animal." },
+                    { textBefore: "Con mucha ", correct: "paciencia", incorrect: "pasiencia", hint: "La terminación -encia de <b>paciencia</b> se escribe con <b>C</b>.", textAfter: " y ayuda de un zorro andino, el cóndor se refugió." },
+                    { textBefore: "Al amanecer, recuperó la energía de su vuelo sobre la hermosa ", correct: "cordillera", incorrect: "cordiyera", hint: "<b>Cordillera</b> proviene de cordón y se escribe con doble L (<b>LL</b>).", textAfter: " nevada." },
+                    { textBefore: "Su gran sueño era siempre ", correct: "volar", incorrect: "bolar", hint: "El verbo <b>volar</b> se escribe con <b>V</b>.", textAfter: " por encima de las nubes más densas." },
+                    { textBefore: "El vuelo del cóndor es un espectáculo ", correct: "majestuoso", incorrect: "mahestuoso", hint: "La palabra <b>majestuoso</b> se escribe con la letra <b>J</b>.", textAfter: " que asombra a todos." },
+                    { textBefore: "Desde las alturas, divisaba su cómodo ", correct: "nido", incorrect: "nidoh", hint: "La palabra <b>nido</b> termina simplemente en vocal sin H muda.", textAfter: " construido en la roca firme." },
+                    { textBefore: "Ni siquiera el helado ", correct: "viento", incorrect: "biento", hint: "La palabra <b>viento</b> se escribe con <b>V</b>.", textAfter: " del sur podía detener su marcha." },
+                    { textBefore: "Sus enormes y oscuras ", correct: "plumas", incorrect: "plumaz", hint: "El plural de pluma es <b>plumas</b> con S al final.", textAfter: " brillaban bajo el sol andino." },
+                    { textBefore: "El zorro sabio le ", correct: "curó", incorrect: "curo", hint: "El pasado del verbo curar (<b>curó</b>) lleva tilde en la última sílaba.", textAfter: " la herida del ala con hierbas cordilleranas." }
+                ]
+            },
+            4: {
+                title: "La Pincoya 🧜‍♀️🌊",
+                steps: [
+                    { textBefore: "En los mágicos mares de Chiloé, la hermosa Pincoya emergía de las ", correct: "olas", incorrect: "holas", hint: "Las ondulaciones del mar son <b>olas</b> (sin H). 'Hola' con H es el saludo.", textAfter: " cristalinas." },
+                    { textBefore: "Si bailaba mirando al mar, significaba ", correct: "abundancia", incorrect: "avundancia", hint: "El prefijo ab- se escribe con <b>B</b> (abundancia).", textAfter: " de peces para la comunidad." },
+                    { textBefore: "Pero si bailaba mirando a la orilla, era señal de ", correct: "escasez", incorrect: "escases", hint: "La palabra <b>escasez</b> se escribe con <b>Z</b> al final.", textAfter: " y los pescadores no zarpaban." },
+                    { textBefore: "Por esta razón, la caleta de pescadores cuidaba de no ", correct: "ensuciar", incorrect: "ensusiar", hint: "El verbo <b>ensuciar</b> se escribe con <b>C</b> en su segunda sílaba.", textAfter: " las costas marinas." },
+                    { textBefore: "Los humildes ", correct: "pescadores", incorrect: "pezcadores", hint: "La palabra <b>pescadores</b> se escribe con <b>S</b> antes de la C.", textAfter: " agradecían sus danzas mágicas." },
+                    { textBefore: "La deidad marina adoraba ", correct: "bailar", incorrect: "baylar", hint: "El verbo <b>bailar</b> se escribe con I latina en el diptongo 'ai'.", textAfter: " descalza sobre las arenas finas." },
+                    { textBefore: "Las leyendas de ", correct: "Chiloé", incorrect: "Chiloe", hint: "<b>Chiloé</b> es una palabra aguda que requiere tilde en la 'é'.", textAfter: " llenan de mística el sur de Chile." },
+                    { textBefore: "Su canto poseía un encanto ", correct: "mágico", incorrect: "majico", hint: "La palabra <b>mágico</b> se escribe con <b>G</b> y lleva tilde por ser esdrújula.", textAfter: " que atraía las riquezas del océano." },
+                    { textBefore: "Danzaba feliz sobre las bellas ", correct: "playas", incorrect: "plallas", hint: "La palabra <b>playas</b> se escribe con la letra <b>Y</b>.", textAfter: " desiertas de la isla grande." },
+                    { textBefore: "La hermosa criatura siempre ", correct: "ayudó", incorrect: "ayudo", hint: "El pasado del verbo ayudar (<b>ayudó</b>) es una palabra aguda que requiere tilde.", textAfter: " a los habitantes de la costa sureña." }
+                ]
+            },
+            5: {
+                title: "El Alicanto 🦅✨",
+                steps: [
+                    { textBefore: "Bajo las dunas del desierto de Atacama, vuela el Alicanto, un pájaro que se ", correct: "alimenta", incorrect: "halimenta", hint: "El verbo alimentar y sus derivados como <b>alimenta</b> se escriben sin H.", textAfter: " de metales preciosos." },
+                    { textBefore: "Un minero ambicioso lo ", correct: "siguió", incorrect: "siguio", hint: "<b>Siguió</b> es una palabra aguda terminada en vocal y lleva tilde en la 'ó'.", textAfter: " en medio de la oscuridad." },
+                    { textBefore: "Si el ave sentía que el humano era codicioso, lo dejaba ", correct: "perdido", incorrect: "perdidoh", hint: "Las palabras normales terminadas en vocal no llevan H final.", textAfter: " en la inmensa caverna." },
+                    { textBefore: "Por el contrario, a los mineros buenos los guiaba de vuelta a la ", correct: "vida", incorrect: "bida", hint: "La palabra <b>vida</b> se escribe siempre con la consonante <b>V</b>.", textAfter: " y la luz." },
+                    { textBefore: "El Alicanto habita en el árido ", correct: "desierto", incorrect: "decierto", hint: "La palabra <b>desierto</b> se escribe con <b>S</b>.", textAfter: " de Atacama." },
+                    { textBefore: "Aquel cansado ", correct: "minero", incorrect: "mineroh", hint: "La palabra <b>minero</b> termina simplemente en vocal sin letra H.", textAfter: " buscaba una veta dorada de mineral." },
+                    { textBefore: "El pájaro mágico brillaba con el color del ", correct: "oro", incorrect: "horo", hint: "El metal precioso <b>oro</b> se escribe sin la letra H inicial.", textAfter: " más puro." },
+                    { textBefore: "Se escondía sigiloso entre las oscuras ", correct: "cuevas", incorrect: "cuebas", hint: "La palabra <b>cuevas</b> se escribe con la letra <b>V</b>.", textAfter: " rocosas del desierto." },
+                    { textBefore: "Su majestuoso ", correct: "brillo", incorrect: "briyo", hint: "La palabra <b>brillo</b> se escribe con doble L (<b>LL</b>).", textAfter: " iluminaba los túneles subterráneos." },
+                    { textBefore: "Finalmente, el noble animal lo ", correct: "guió", incorrect: "guio", hint: "El verbo guiar en pasado (<b>guió</b>) es un monosílabo con diptongo que requiere tilde por su pronunciación.", textAfter: " hacia un lugar seguro." }
+                ]
+            },
+            6: {
+                title: "Blancanieves 🍎👸",
+                steps: [
+                    { textBefore: "Blancanieves huyó al espeso bosque para escapar de la ", correct: "envidia", incorrect: "embidia", hint: "En español se escribe <b>N antes de V</b> (envidia).", textAfter: " de la reina malvada." },
+                    { textBefore: "Allí, encontró una pequeña cabaña de enanos que trabajaban en la ", correct: "mina", incorrect: "minah", hint: "La palabra <b>mina</b> termina de forma natural en vocal sin necesidad de H final.", textAfter: " de carbón." },
+                    { textBefore: "Un día, una anciana sospechosa le ofreció una hermosa y brillante ", correct: "manzana", incorrect: "mansana", hint: "La palabra <b>manzana</b> se escribe con <b>Z</b>.", textAfter: " roja que parecía deliciosa." },
+                    { textBefore: "Por suerte, el beso de un noble ", correct: "príncipe", incorrect: "principe", hint: "La palabra <b>príncipe</b> es esdrújula y siempre lleva tilde en la primera 'í'.", textAfter: " rompió el hechizo del sueño eterno." },
+                    { textBefore: "La dulce joven destacaba por su inmensa ", correct: "bondad", incorrect: "bondat", hint: "La palabra <b>bondad</b> termina con la consonante <b>D</b>.", textAfter: " con todos los seres de la naturaleza." },
+                    { textBefore: "La malvada ", correct: "reina", incorrect: "reyna", hint: "La palabra <b>reina</b> lleva 'i' latina en su diptongo.", textAfter: " consultaba a su espejo mágico a diario." },
+                    { textBefore: "Blancanieves vivió feliz con los ", correct: "siete", incorrect: "ziete", hint: "El número <b>siete</b> se escribe con la letra <b>S</b>.", textAfter: " enanitos trabajadores del bosque." },
+                    { textBefore: "El vanidoso ", correct: "espejo", incorrect: "ezpejo", hint: "La palabra <b>espejo</b> se escribe con la letra <b>S</b>.", textAfter: " respondía siempre con la verdad absoluta." },
+                    { textBefore: "La cabaña estaba escondida en el espeso ", correct: "bosque", incorrect: "bozque", hint: "La palabra <b>bosque</b> se escribe con <b>S</b> antes de la C.", textAfter: " rodeado de flores silvestres." },
+                    { textBefore: "El beso de amor finalmente la ", correct: "despertó", incorrect: "desperto", hint: "El verbo en pasado (<b>despertó</b>) es agudo y requiere tilde por terminar en vocal.", textAfter: " del terrible encantamiento." }
+                ]
+            },
+            7: {
+                title: "Pinocho 🪵🤥",
+                steps: [
+                    { textBefore: "Un noble carpintero llamado Geppetto talló una marioneta de ", correct: "madera", incorrect: "maderra", hint: "La consonante R entre vocales tiene un sonido suave en la palabra <b>madera</b>.", textAfter: " que cobró vida." },
+                    { textBefore: "Pinocho quería ser un niño de verdad, pero cada vez que mentía, su nariz ", correct: "crecía", incorrect: "crecia", hint: "La palabra <b>crecía</b> forma un hiato y lleva tilde en la 'í'.", textAfter: " de forma divertida." },
+                    { textBefore: "Junto al sabio Pepe Grillo, aprendió a tomar decisiones con mucha ", correct: "prudencia", incorrect: "prudensia", hint: "La terminación -encia de las palabras se escribe con <b>C</b>.", textAfter: " para no caer en trampas." },
+                    { textBefore: "Al final, demostró ser tan valiente y generoso que su deseo se ", correct: "cumplió", incorrect: "cumplio", hint: "El verbo cumplió es una palabra aguda terminada en vocal y requiere tilde.", textAfter: " por completo." },
+                    { textBefore: "A veces, Pinocho caía en la tentación de la ", correct: "mentira", incorrect: "mentirra", hint: "El sonido de la R en <b>mentira</b> es suave y se escribe con una sola R.", textAfter: " para evitar sus responsabilidades." },
+                    { textBefore: "Su fiel amigo era un pequeño ", correct: "grillo", incorrect: "griyo", hint: "La palabra <b>grillo</b> se escribe con doble L (<b>LL</b>).", textAfter: " parlante que actuaba como su conciencia." },
+                    { textBefore: "En una gran aventura, ambos terminaron dentro de una gigantesca ", correct: "ballena", incorrect: "bayena", hint: "La palabra <b>ballena</b> se escribe con doble L (<b>LL</b>).", textAfter: " en medio del océano." },
+                    { textBefore: "Geppetto quería que Pinocho asistiera todos los días a la ", correct: "escuela", incorrect: "ezcuela", hint: "La palabra <b>escuela</b> se escribe con la letra <b>S</b>.", textAfter: " para aprender cosas útiles." },
+                    { textBefore: "El anciano carpintero era un hombre muy ", correct: "bondadoso", incorrect: "bondadozo", hint: "La terminación -oso de los adjetivos se escribe con <b>S</b>.", textAfter: " que adoraba a su creación." },
+                    { textBefore: "El Hada Azul finalmente lo ", correct: "convirtió", incorrect: "convirtio", hint: "El verbo en pasado (<b>convirtió</b>) requiere tilde en la letra O por ser palabra aguda terminada en vocal.", textAfter: " en un niño de verdad." }
+                ]
+            },
+            8: {
+                title: "La Cenicienta 👠🏰",
+                steps: [
+                    { textBefore: "La Cenicienta soñaba con asistir al gran baile real en el majestuoso ", correct: "palacio", incorrect: "palazio", hint: "La palabra <b>palacio</b> se escribe con <b>C</b> en su última sílaba.", textAfter: " del reino." },
+                    { textBefore: "Su Hada Madrina transformó una calabaza en una hermosa ", correct: "carroza", incorrect: "caroza", hint: "El sonido fuerte de la R entre vocales se escribe con doble R (<b>RR</b>).", textAfter: " tirada por caballos blancos." },
+                    { textBefore: "Sin embargo, el hechizo mágico terminaría exactamente al llegar la ", correct: "medianoche", incorrect: "medianose", hint: "La palabra <b>medianoche</b> se escribe con la combinación CH.", textAfter: " en el reloj." },
+                    { textBefore: "Al huir apresuradamente, perdió un zapato de cristal muy ", correct: "valioso", incorrect: "balioso", hint: "El adjetivo <b>valioso</b> proviene del verbo valer y se escribe con la letra <b>V</b>.", textAfter: " que sirvió para encontrarla." },
+                    { textBefore: "El príncipe buscó por todo el reino a la dueña del brillante ", correct: "zapato", incorrect: "sapato", hint: "La palabra <b>zapato</b> se escribe con la letra <b>Z</b> inicial.", textAfter: " de cristal." },
+                    { textBefore: "El hada ", correct: "madrina", incorrect: "madrihna", hint: "La palabra común <b>madrina</b> no lleva la letra H en su interior.", textAfter: " usó su varita mágica con gran cariño." },
+                    { textBefore: "La hermosa joven lució un vestido espectacular en la gran ", correct: "fiesta", incorrect: "phiesta", hint: "La palabra <b>fiesta</b> se escribe con la letra F inicial.", textAfter: " de gala de la corte." },
+                    { textBefore: "A pesar de los maltratos de su madrastra, Cenicienta era una joven ", correct: "bondadosa", incorrect: "bondadozo", hint: "El adjetivo femenino <b>bondadosa</b> termina con la letra S.", textAfter: " y muy dulce." },
+                    { textBefore: "El gallardo ", correct: "príncipe", incorrect: "principe", hint: "La palabra <b>príncipe</b> es esdrújula y lleva tilde en la 'í'.", textAfter: " se enamoró de ella a primera vista." },
+                    { textBefore: "Finalmente, la pareja se ", correct: "casó", incorrect: "caso", hint: "El verbo en pasado (<b>casó</b>) requiere tilde en la O para diferenciarse del sustantivo 'caso'.", textAfter: " y vivieron muy felices en el reino." }
+                ]
+            },
+            9: {
+                title: "Hansel y Gretel 🍬🏚️",
+                steps: [
+                    { textBefore: "Hansel y Gretel se perdieron en el bosque y comenzaron a sentir mucha ", correct: "hambre", incorrect: "ambre", hint: "La palabra <b>hambre</b> se escribe con la letra <b>H</b> al inicio.", textAfter: " tras caminar todo el día." },
+                    { textBefore: "De pronto, avistaron una casita construida de sabroso chocolate y dulces ", correct: "crujientes", incorrect: "crucientes", hint: "La palabra <b>crujientes</b> proviene del verbo crujir y se escribe con <b>J</b>.", textAfter: " de colores." },
+                    { textBefore: "Una anciana con intenciones misteriosas los ", correct: "invitó", incorrect: "inbitó", hint: "En español se escribe <b>N antes de V</b> (invitó).", textAfter: " a pasar para darles un gran festín." },
+                    { textBefore: "Con ingenio y valentía, los hermanos lograron escapar llenos de ", correct: "alegría", incorrect: "alegria", hint: "La palabra <b>alegría</b> lleva tilde en la 'í' por formar un hiato.", textAfter: " y riquezas." },
+                    { textBefore: "Los dos pequeños ", correct: "niños", incorrect: "ninos", hint: "La palabra <b>niños</b> requiere el sonido de la letra <b>Ñ</b>.", textAfter: " se abrazaron fuertemente al verse libres." },
+                    { textBefore: "La malvada ", correct: "bruja", incorrect: "bruha", hint: "La palabra <b>bruja</b> se escribe con la letra <b>J</b>.", textAfter: " planeaba atraparlos en su jaula de madera." },
+                    { textBefore: "Para no perderse en el espeso bosque, arrojaron piedrecitas en el ", correct: "camino", incorrect: "camiño", hint: "La palabra común <b>camino</b> se escribe con la letra N simple.", textAfter: " a plena luz del sol." },
+                    { textBefore: "Las pequeñas ", correct: "piedras", incorrect: "piedraz", hint: "El plural de piedra es <b>piedras</b> con la letra S final.", textAfter: " brillaban reflejando la luz lunar." },
+                    { textBefore: "La casita parecía un delicioso y gigante ", correct: "dulce", incorrect: "dulse", hint: "La sílaba 'ce' de la palabra <b>dulce</b> se escribe con la letra <b>C</b>.", textAfter: " en medio del claro del bosque." },
+                    { textBefore: "Los astutos hermanos ", correct: "escaparon", incorrect: "ezcaparon", hint: "El verbo <b>escaparon</b> se escribe con la letra <b>S</b>.", textAfter: " victoriosos de regreso a su humilde hogar." }
+                ]
+            },
+            10: {
+                title: "La Tortuga y la Liebre 🐢🐇",
+                steps: [
+                    { textBefore: "La orgullosa liebre se burlaba constantemente del paso tan ", correct: "lento", incorrect: "lentoh", hint: "La palabra <b>lento</b> termina de forma natural en vocal sin H muda final.", textAfter: " de su amiga la tortuga." },
+                    { textBefore: "Decidieron hacer una carrera y la liebre corrió con extrema ", correct: "velocidad", incorrect: "belocidad", hint: "La palabra <b>velocidad</b> proviene de veloz y se escribe con <b>V</b>.", textAfter: " sacando una enorme ventaja." },
+                    { textBefore: "Confiada en su victoria, la liebre decidió dormir una siesta junto a un ", correct: "árbol", incorrect: "arbol", hint: "La palabra <b>árbol</b> es grave terminada en L, por lo que lleva tilde en la 'á'.", textAfter: " del sendero." },
+                    { textBefore: "La tortuga avanzó con paso constante y sin detenerse, y ", correct: "ganó", incorrect: "gano", hint: "El verbo ganar en pasado (<b>ganó</b>) requiere tilde por ser palabra aguda.", textAfter: " la mítica carrera." },
+                    { textBefore: "La tortuga demostró que una gran ", correct: "carrera", incorrect: "carera", hint: "La doble R (<b>RR</b>) es necesaria para el sonido fuerte entre vocales en carrera.", textAfter: " se gana con perseverancia y constancia." },
+                    { textBefore: "La liebre presumida durmió una plácida ", correct: "siesta", incorrect: "ziezta", hint: "La palabra <b>siesta</b> se escribe con la letra <b>S</b> al inicio y en su interior.", textAfter: " bajo la agradable sombra del bosque." },
+                    { textBefore: "La liebre era extremadamente ", correct: "orgullosa", incorrect: "orguyoza", hint: "La palabra <b>orgullosa</b> se escribe con doble L (<b>LL</b>) y con S.", textAfter: " de sus capacidades físicas." },
+                    { textBefore: "La tortuga visualizaba siempre la lejana ", correct: "meta", incorrect: "metah", hint: "La palabra <b>meta</b> no lleva letra H al final en español.", textAfter: " con absoluta determinación." },
+                    { textBefore: "Al final, el constante ", correct: "esfuerzo", incorrect: "ezfuerzo", hint: "La palabra <b>esfuerzo</b> se escribe con la letra <b>S</b> en su primera sílaba.", textAfter: " derrotó a la pereza de la veloz liebre." },
+                    { textBefore: "Todo el bosque ", correct: "celebró", incorrect: "celebro", hint: "El verbo celebrar en pasado (<b>celebró</b>) es agudo y requiere tilde.", textAfter: " la gran hazaña de la tortuga." }
+                ]
+            },
+            11: {
+                title: "El Flautista de Hamelín 🪈🐀",
+                steps: [
+                    { textBefore: "Una plaga terrible de ratones invadió por completo las calles de la ", correct: "ciudad", incorrect: "ciudat", hint: "La palabra <b>ciudad</b> termina en la consonante <b>D</b>.", textAfter: " de Hamelín." },
+                    { textBefore: "Un misterioso flautista prometió limpiar el pueblo a cambio de una recompensa de ", correct: "oro", incorrect: "horo", hint: "El metal precioso <b>oro</b> se escribe siempre sin la letra H.", textAfter: " y plata." },
+                    { textBefore: "Al tocar una dulce ", correct: "música", incorrect: "musica", hint: "La palabra <b>música</b> es esdrújula y las esdrújulas siempre llevan tilde.", textAfter: " con su flauta de madera, los ratones lo siguieron." },
+                    { textBefore: "Pero el alcalde no cumplió su promesa de pago y el músico decidió darle una lección muy ", correct: "severa", incorrect: "sebera", hint: "La palabra <b>severa</b> se escribe con la consonante <b>V</b>.", textAfter: " a todo el pueblo." },
+                    { textBefore: "Los cientos de ", correct: "ratones", incorrect: "ratonez", hint: "El plural de ratón es <b>ratones</b> con S, no con Z.", textAfter: " corrían por todos los rincones de las casas." },
+                    { textBefore: "El extraño joven soplaba su mágica ", correct: "flauta", incorrect: "flautta", hint: "La palabra <b>flauta</b> se escribe con una sola T.", textAfter: " con una gracia sin igual." },
+                    { textBefore: "El pueblo de Hamelín olvidó su ", correct: "promesa", incorrect: "promeza", hint: "La palabra <b>promesa</b> se escribe con la consonante <b>S</b>.", textAfter: " de pago muy rápidamente." },
+                    { textBefore: "Los animales corrieron hipnotizados directo al profundo ", correct: "río", incorrect: "rio", hint: "La palabra <b>río</b> lleva tilde en la 'í' por formar un hiato.", textAfter: " del valle." },
+                    { textBefore: "El flautista, enojado, regresó para llevarse a los ", correct: "niños", incorrect: "ninos", hint: "La palabra <b>niños</b> requiere la letra <b>Ñ</b> para su correcta escritura.", textAfter: " del pueblo como castigo." },
+                    { textBefore: "Nadie en la comarca ", correct: "regresó", incorrect: "regreso", hint: "El verbo regresar en pasado (<b>regresó</b>) es una palabra aguda que requiere tilde.", textAfter: " a ser tan egoísta después de ese día." }
+                ]
+            },
+            12: {
+                title: "Ricitos de Oro 👧🐻",
+                steps: [
+                    { textBefore: "Una pequeña niña muy curiosa de cabellos dorados entró en una casita del ", correct: "bosque", incorrect: "bozque", hint: "La palabra <b>bosque</b> se escribe con <b>S</b> antes de la C.", textAfter: " que pertenecía a tres osos." },
+                    { textBefore: "En la mesa de la cocina, probó la sopa del plato más ", correct: "pequeño", incorrect: "pequeno", hint: "En español usamos la letra <b>Ñ</b> para la palabra <b>pequeño</b>.", textAfter: " que era de su agrado." },
+                    { textBefore: "Luego, buscó un lugar cómodo para descansar y se acostó en una suave ", correct: "cama", incorrect: "camah", hint: "La palabra común <b>cama</b> termina de forma simple en vocal sin H.", textAfter: " de paja." },
+                    { textBefore: "Cuando los osos regresaron, la niña se asustó tanto que ", correct: "huyó", incorrect: "ulló", hint: "El verbo huir en pasado se escribe como <b>huyó</b> con H inicial y con Y.", textAfter: " rápidamente por la ventana." },
+                    { textBefore: "La deliciosa ", correct: "sopa", incorrect: "zopa", hint: "La palabra común <b>sopa</b> se escribe con la consonante <b>S</b>.", textAfter: " de avena estaba servida en tres cuencos." },
+                    { textBefore: "Ricitos de Oro miró con curiosidad los grandes ", correct: "platos", incorrect: "platoz", hint: "El plural de plato es <b>platos</b> con S al final.", textAfter: " alineados sobre la gran mesa de madera." },
+                    { textBefore: "La cabaña pertenecía a ", correct: "tres", incorrect: "trez", hint: "El número <b>tres</b> se escribe con la letra <b>S</b> final.", textAfter: " simpáticos osos que habían salido a pasear." },
+                    { textBefore: "La familia de ", correct: "osos", incorrect: "ozoz", hint: "La palabra <b>osos</b> se escribe con la consonante <b>S</b> en todas sus sílabas.", textAfter: " vivía en perfecta armonía con el entorno forestal." },
+                    { textBefore: "La niña rompió por accidente la pequeña ", correct: "silla", incorrect: "siya", hint: "La palabra <b>silla</b> se escribe con doble L (<b>LL</b>).", textAfter: " del osito menor." },
+                    { textBefore: "Al ver a los osos rodeando la cama, la niña ", correct: "despertó", incorrect: "desperto", hint: "El verbo despertar en pasado (<b>despertó</b>) requiere tilde en la O por ser palabra aguda.", textAfter: " sobresaltada y huyó." }
+                ]
+            },
+            13: {
+                title: "La Bella Durmiente 👸💤",
+                steps: [
+                    { textBefore: "Al nacer la bella princesa, todo el reino celebró con gran ", correct: "alegría", incorrect: "alegria", hint: "La palabra <b>alegría</b> lleva tilde en la 'í' debido a que forma un hiato.", textAfter: " en el gran salón del castillo." },
+                    { textBefore: "Sin embargo, un hada malvada lanzó una maldición: la joven se ", correct: "heriría", incorrect: "heriria", hint: "El condicional del verbo herir lleva tilde obligatoria en la letra 'í' (<b>heriría</b>).", textAfter: " con el huso de una rueca." },
+                    { textBefore: "A pesar de los cuidados, la princesa cayó en un ", correct: "profundo", incorrect: "prophundo", hint: "La palabra <b>profundo</b> se escribe con la letra F en español.", textAfter: " sueño que duró cien años." },
+                    { textBefore: "El bosque de espinos se abrió únicamente cuando llegó un noble ", correct: "príncipe", incorrect: "principe", hint: "La palabra <b>príncipe</b> es esdrújula y siempre lleva tilde en la primera 'í'.", textAfter: " a despertarla." },
+                    { textBefore: "Cada buena ", correct: "hada", incorrect: "adah", hint: "La palabra <b>hada</b> se escribe con la consonante H al inicio.", textAfter: " del reino le otorgó un hermoso don de nacimiento." },
+                    { textBefore: "El peligroso ", correct: "huso", incorrect: "uzo", hint: "El instrumento de hilar es el <b>huso</b> escrito con H inicial y con S.", textAfter: " de la rueca estaba prohibido en todo el reino." },
+                    { textBefore: "La princesa durmió durante exactamente ", correct: "cien", incorrect: "zien", hint: "El número <b>cien</b> se escribe con la letra <b>C</b> inicial.", textAfter: " largos años sin envejecer un solo día." },
+                    { textBefore: "Las enredaderas cubrieron por completo el antiguo ", correct: "castillo", incorrect: "castiyo", hint: "La palabra <b>castillo</b> se escribe con doble L (<b>LL</b>).", textAfter: " real de la comarca." },
+                    { textBefore: "La muralla de verdes ", correct: "espinas", incorrect: "ezpinas", hint: "La palabra <b>espinas</b> se escribe con la consonante <b>S</b>.", textAfter: " protegía el sueño de la princesa de intrusos." },
+                    { textBefore: "Con un beso de amor verdadero, la joven finalmente ", correct: "despertó", incorrect: "desperto", hint: "El verbo en pasado (<b>despertó</b>) es una palabra aguda que requiere tilde por terminar en vocal.", textAfter: " de su largo letargo." }
+                ]
+            },
+            14: {
+                title: "El Patito Feo 🦆🦢",
+                steps: [
+                    { textBefore: "En una granja muy tranquila, nació un patito que todos consideraban ", correct: "extraño", incorrect: "hestraño", hint: "La palabra <b>extraño</b> comienza con la vocal E y no lleva H inicial.", textAfter: " y diferente." },
+                    { textBefore: "Los demás animales se burlaban de él, causándole una profunda ", correct: "tristeza", incorrect: "tristesa", hint: "Los sustantivos abstractos terminados en -eza se escriben con la letra <b>Z</b> (tristeza).", textAfter: " y ganas de huir." },
+                    { textBefore: "Pasó un invierno muy frío y duro, refugiándose con mucha ", correct: "paciencia", incorrect: "pasiencia", hint: "La terminación -encia del sustantivo <b>paciencia</b> se escribe con <b>C</b>.", textAfter: " entre los juncos." },
+                    { textBefore: "Al llegar la primavera, se miró en el agua y descubrió que era un hermoso ", correct: "cisne", incorrect: "sisne", hint: "La palabra <b>cisne</b> se escribe con la letra <b>C</b> inicial.", textAfter: " de color blanco." },
+                    { textBefore: "La vida en la tranquila ", correct: "granja", incorrect: "granha", hint: "La palabra <b>granja</b> se escribe con la consonante <b>J</b>.", textAfter: " no era fácil para el pequeño patito de plumaje gris." },
+                    { textBefore: "Sus raras ", correct: "plumas", incorrect: "plumaz", hint: "El plural de pluma es <b>plumas</b> con S al final.", textAfter: " causaban la burla constante de los demás animales." },
+                    { textBefore: "El patito nadaba solitario en medio del helado ", correct: "estanque", incorrect: "eztanque", hint: "La palabra <b>estanque</b> se escribe con la letra <b>S</b>.", textAfter: " rodeado de juncos verdes." },
+                    { textBefore: "Soportó las duras ráfagas del frío ", correct: "invierno", incorrect: "inbierno", hint: "Se escribe con <b>V</b> después de la N (invierno).", textAfter: " cobijándose en una cueva." },
+                    { textBefore: "El patito se había convertido en el ser más ", correct: "hermoso", incorrect: "hermozo", hint: "El adjetivo <b>hermoso</b> se escribe con la consonante <b>S</b> en su última sílaba.", textAfter: " de toda la laguna." },
+                    { textBefore: "El majestuoso ave batió sus alas y ", correct: "voló", incorrect: "bolo", hint: "El verbo volar en pasado (<b>voló</b>) se escribe con la consonante <b>V</b> y lleva tilde por ser aguda.", textAfter: " hacia el cielo azul." }
+                ]
+            },
+            15: {
+                title: "El Trauco 🧌🌲",
+                steps: [
+                    { textBefore: "En los frondosos bosques de Chiloé, habita el Trauco, un ser de aspecto ", correct: "misterioso", incorrect: "mizterioso", hint: "La palabra <b>misterioso</b> se escribe con <b>S</b>, no con Z.", textAfter: " que viste ropa de musgo natural." },
+                    { textBefore: "Lor parte del folclor, lleva un hacha mágica con la que puede derribar cualquier ", correct: "árbol", incorrect: "arbol", hint: "La palabra <b>árbol</b> es grave terminada en consonante distinta de N o S, lleva tilde en la 'á'.", textAfter: " de la isla." },
+                    { textBefore: "Aunque es pequeño y camina sin pies, posee una fuerza inmensa en sus ", correct: "brazos", incorrect: "brasos", hint: "La palabra <b>brazos</b> se escribe con la consonante <b>Z</b>.", textAfter: " de madera sólida." },
+                    { textBefore: "Los habitantes de la isla respetan su territorio para evitar que les lance una ", correct: "mirada", incorrect: "miradah", hint: "La palabra común <b>mirada</b> termina simplemente en vocal sin H final.", textAfter: " de hechizo." },
+                    { textBefore: "Esta criatura habita en el espeso y húmedo ", correct: "bosque", incorrect: "bozque", hint: "La palabra <b>bosque</b> se escribe con la consonante <b>S</b> antes de la C.", textAfter: " chilote." },
+                    { textBefore: "Lleva siempre consigo una rústica y afilada ", correct: "hacha", incorrect: "acha", hint: "La palabra <b>hacha</b> se escribe con la consonante <b>H</b> al inicio.", textAfter: " tallada en piedra negra." },
+                    { textBefore: "El duendecillo tiene una increíble ", correct: "fuerza", incorrect: "fuersa", hint: "La palabra <b>fuerza</b> se escribe con la consonante <b>Z</b>.", textAfter: " con la que modela los troncos a su antojo." },
+                    { textBefore: "Su vestimenta está hecha de un suave ", correct: "musgo", incorrect: "muzgo", hint: "La palabra <b>musgo</b> se escribe con la letra <b>S</b>.", textAfter: " que recolecta de las cortezas de los árboles." },
+                    { textBefore: "Es una de las deidades míticas más temidas de ", correct: "Chiloé", incorrect: "Chiloe", hint: "<b>Chiloé</b> requiere tilde en la vocal 'é' por ser palabra aguda terminada en vocal.", textAfter: " y sus alrededores." },
+                    { textBefore: "La presencia del extraño ser ", correct: "asustó", incorrect: "azusto", hint: "El verbo en pasado (<b>asustó</b>) es una palabra aguda que requiere tilde por terminar en vocal.", textAfter: " a los leñadores despistados de la noche." }
+                ]
+            },
+            16: {
+                title: "Pedro y el Lobo 👦🐺",
+                steps: [
+                    { textBefore: "Un joven pastor llamado Pedro cuidaba de sus ovejas cerca de una gran ", correct: "colina", incorrect: "colinah", hint: "La palabra <b>colina</b> termina simplemente en vocal sin H muda final.", textAfter: " verde." },
+                    { textBefore: "Por aburrimiento, decidió gastarle una broma al pueblo gritando muy ", correct: "fuerte", incorrect: "phuerte", hint: "La palabra <b>fuerte</b> se escribe con la letra F, no con PH.", textAfter: " que venía el lobo feroz." },
+                    { textBefore: "Los campesinos corrieron a ayudarlo en vano, lo que causó la risa del ", correct: "niño", incorrect: "nino", hint: "La palabra <b>niño</b> se escribe con la letra <b>Ñ</b>.", textAfter: " en repetidas ocasiones." },
+                    { textBefore: "Pero cuando el lobo apareció de verdad, nadie creyó en sus gritos y Pedro ", correct: "aprendió", incorrect: "aprendio", hint: "El verbo en pasado (<b>aprendió</b>) es una palabra aguda que requiere tilde en la 'ó'.", textAfter: " una lección de honestidad." },
+                    { textBefore: "El pastor guiaba a sus blancas ", correct: "ovejas", incorrect: "obehas", hint: "La palabra <b>ovejas</b> se escribe con la letra <b>V</b> y con <b>J</b>.", textAfter: " a pastar cada mañana." },
+                    { textBefore: "Pedro pensó que hacer aquella pesada ", correct: "broma", incorrect: "bromma", hint: "La palabra común <b>broma</b> se escribe con una sola consonante M.", textAfter: " aliviaría sus largas jornadas de soledad." },
+                    { textBefore: "Aquella repetida ", correct: "mentira", incorrect: "mentirra", hint: "La palabra <b>mentira</b> tiene un sonido suave de la R y se escribe con una sola R.", textAfter: " cansó la paciencia de todos los vecinos." },
+                    { textBefore: "Pedro ", correct: "gritó", incorrect: "grito", hint: "El verbo en pasado (<b>gritó</b>) requiere tilde en la letra O por ser palabra aguda.", textAfter: " asustado al ver los ojos amarillos de la bestia." },
+                    { textBefore: "Los habitantes del cansado ", correct: "pueblo", incorrect: "puevlo", hint: "La palabra <b>pueblo</b> se escribe con la consonante <b>B</b>.", textAfter: " decidieron ignorar sus llamadas de auxilio." },
+                    { textBefore: "Los animales del rebaño corrieron ", correct: "asustados", incorrect: "azustados", hint: "La palabra <b>asustados</b> se escribe con la consonante <b>S</b> en todas sus sílabas.", textAfter: " en todas direcciones perdiéndose en el monte." }
+                ]
+            },
+            17: {
+                title: "La Laguna del Inca 🏔️💧",
+                steps: [
+                    { textBefore: "En las alturas de la Cordillera de los Andes, un príncipe inca lloraba por su ", correct: "amada", incorrect: "hamada", hint: "La palabra <b>amada</b> proviene de amar y se escribe sin H inicial.", textAfter: " princesa." },
+                    { textBefore: "Decidió depositar su cuerpo en las profundidades de una laguna que ", correct: "brillaba", incorrect: "brillava", hint: "Las terminaciones del pretérito imperfecto terminado en -ar (como brillar -> brillaba) se escriben con <b>B</b>.", textAfter: " entre las rocas." },
+                    { textBefore: "Al instante, las aguas tomaron un hermoso color idéntico al de los ", correct: "ojos", incorrect: "ohos", hint: "La palabra <b>ojos</b> se escribe con la consonante <b>J</b>.", textAfter: " de la princesa." },
+                    { textBefore: "Hoy en día, la laguna conserva ese tono mágico como un eterno recuerdo de su ", correct: "amor", incorrect: "hamor", hint: "La palabra de uso común <b>amor</b> se escribe sin la letra H inicial.", textAfter: " andino." },
+                    { textBefore: "El místico suceso ocurrió en las cumbres de la hermosa ", correct: "cordillera", incorrect: "cordiyera", hint: "La palabra <b>cordillera</b> se escribe con doble L (<b>LL</b>).", textAfter: " de los Andes." },
+                    { textBefore: "El príncipe buscó una sagrada ", correct: "tumba", incorrect: "tunba", hint: "Se escribe la consonante <b>M antes de B</b> (tumba) en español.", textAfter: " de agua para el descanso eterno de su prometida." },
+                    { textBefore: "El agua tiene un intenso color ", correct: "verde", incorrect: "berde", hint: "El color <b>verde</b> se escribe con la consonante <b>V</b>.", textAfter: " esmeralda que asombra a los visitantes." },
+                    { textBefore: "La laguna se nutre de la pura ", correct: "agua", incorrect: "hagua", hint: "La palabra <b>agua</b> se escribe sin la letra H al inicio.", textAfter: " de los glaciares nevados." },
+                    { textBefore: "La difunta ", correct: "princesa", incorrect: "princeza", hint: "La palabra <b>princesa</b> se escribe con la consonante <b>S</b>.", textAfter: " de origen real poseía una belleza inigualable." },
+                    { textBefore: "Toda la comarca incaica ", correct: "lamentó", incorrect: "lamento", hint: "El verbo lamentar en pasado (<b>lamentó</b>) es una palabra aguda que requiere tilde por terminar en vocal.", textAfter: " la dolorosa pérdida de la joven de ojos esmeraldas." }
+                ]
+            },
+            18: {
+                title: "La Tirana 💃🌵",
+                steps: [
+                    { textBefore: "En medio del desierto del Tamarugal, una bella princesa inca gobernaba con ", correct: "firmeza", incorrect: "firmesa", hint: "Los sustantivos abstractos terminados en -eza se escribe con <b>Z</b>.", textAfter: " defendiendo su territorio." },
+                    { textBefore: "Un día, un minero extranjero llegó a sus tierras y ella se enamoró de su ", correct: "corazón", incorrect: "corazon", hint: "La palabra <b>corazón</b> es aguda terminada en N, por lo que lleva tilde en la 'ó'.", textAfter: " sin dudarlo." },
+                    { textBefore: "Ambos decidieron sellar su unión sagrada con mucha ", correct: "devoción", incorrect: "deboción", hint: "La palabra <b>devoción</b> proviene de devoto y se escribe con <b>V</b>.", textAfter: " en medio del oasis." },
+                    { textBefore: "En su memoria, hoy se celebra la famosa fiesta religiosa llena de colores y ", correct: "danzas", incorrect: "dansas", hint: "El sustantivo plural de danza se escribe con la letra <b>Z</b> (danzas).", textAfter: " del norte." },
+                    { textBefore: "El templo de la festividad se ubica en el seco ", correct: "desierto", incorrect: "decierto", hint: "La palabra <b>desierto</b> se escribe con la letra <b>S</b>.", textAfter: " de Atacama." },
+                    { textBefore: "La leyenda destaca el gran poder del ", correct: "amor", incorrect: "hamor", hint: "La palabra <b>amor</b> se escribe sin la letra H inicial.", textAfter: " sincero que unió dos culturas diferentes." },
+                    { textBefore: "Se erigió una hermosa ", correct: "iglesia", incorrect: "iglezia", hint: "La palabra <b>iglesia</b> se escribe con la consonante <b>S</b> en su última sílaba.", textAfter: " en el centro del pueblo sagrado." },
+                    { textBefore: "Los bailarines acuden cada año a celebrar la gran ", correct: "fiesta", incorrect: "phiesta", hint: "La palabra común <b>fiesta</b> se escribe con la letra F.", textAfter: " de la Tirana con fe y colorido." },
+                    { textBefore: "Aquel personaje era una orgullosa ", correct: "princesa", incorrect: "princeza", hint: "La palabra <b>princesa</b> se escribe con la letra <b>S</b> en su última sílaba.", textAfter: " incaica que protegía sus tierras con valentía." },
+                    { textBefore: "La tradición local siempre ", correct: "recordó", incorrect: "recordo", hint: "El verbo recordar en pasado (<b>recordó</b>) requiere tilde en la O por ser palabra aguda terminada en vocal.", textAfter: " la trágica historia de los amantes del Tamarugal." }
+                ]
+            },
+            19: {
+                title: "El Gato con Botas 🐱👢",
+                steps: [
+                    { textBefore: "Un joven molinero heredó únicamente un gato astuto que parecía no tener ", correct: "valor", incorrect: "balor", hint: "La palabra <b>valor</b> se escribe con la letra <b>V</b> inicial.", textAfter: " material." },
+                    { textBefore: "Sin embargo, el felino le pidió un par de botas de cuero para salir a buscar ", correct: "fortuna", incorrect: "phortuna", hint: "La palabra <b>fortuna</b> se escribe con la letra F inicial.", textAfter: " en los campos." },
+                    { textBefore: "Con ingenio, el gato cazó un conejo y se lo obsequió al rey en nombre del ", correct: "marqués", incorrect: "marques", hint: "La palabra <b>marqués</b> es aguda terminada en S y requiere tilde en la letra 'é'.", textAfter: " de Carabás." },
+                    { textBefore: "Así fue como el humilde joven consiguió un palacio y la felicidad de su ", correct: "vida", incorrect: "bida", hint: "La palabra de uso común <b>vida</b> se escribe con la consonante <b>V</b>.", textAfter: " gracias a su leal amigo." },
+                    { textBefore: "El astuto felino calzó sus hermosas ", correct: "botas", incorrect: "botaz", hint: "El plural de bota es <b>botas</b> con la letra S final.", textAfter: " de color marrón antes de salir a la aventura." },
+                    { textBefore: "El animal era extremadamente ", correct: "astuto", incorrect: "aztuto", hint: "La palabra <b>astuto</b> se escribe con la consonante <b>S</b> en su primera sílaba.", textAfter: " y sabía cómo ganarse el favor de la corte." },
+                    { textBefore: "El gato se presentó con reverencia ante el ", correct: "rey", incorrect: "reyh", hint: "La palabra <b>rey</b> termina de forma directa en Y y no lleva H al final.", textAfter: " ofreciéndole finos regalos del campo." },
+                    { textBefore: "Idearon un plan para apoderarse de un hermoso ", correct: "castillo", incorrect: "castiyo", hint: "La palabra de uso común <b>castillo</b> se escribe con doble L (<b>LL</b>).", textAfter: " perteneciente a un ogro." },
+                    { textBefore: "El dueño de aquellas tierras era un gigante ", correct: "ogro", incorrect: "ogroh", hint: "La palabra <b>ogro</b> termina de forma directa en vocal sin letra H final.", textAfter: " capaz de transformarse en cualquier animal." },
+                    { textBefore: "Con engaños, el felino lo ", correct: "venció", incorrect: "vencio", hint: "El verbo vencer en pasado (<b>venció</b>) es una palabra aguda que requiere tilde en la O por terminar en vocal.", textAfter: " al pedirle que se convirtiera en un pequeño ratón." }
+                ]
+            },
+            20: {
+                title: "Aladino 🧞‍♂️🪔",
+                steps: [
+                    { textBefore: "Un joven de origen muy humilde llamado Aladino encontró una lámpara de aspecto ", correct: "viejo", incorrect: "biejo", hint: "El adjetivo <b>viejo</b> se escribe con la consonante <b>V</b>.", textAfter: " dentro de una caverna secreta." },
+                    { textBefore: "Al frotarla con suavidad, apareció un gigantesco Genio que ", correct: "ofreció", incorrect: "ofrecio", hint: "El verbo ofrecer en pasado es una palabra aguda y lleva tilde en la 'ó'.", textAfter: " concederle tres deseos maravillosos." },
+                    { textBefore: "Con sabiduría, Aladino pidió convertirse en un príncipe para ganarse el ", correct: "respeto", incorrect: "rezpeto", hint: "La palabra <b>respeto</b> se escribe con la letra <b>S</b> en su segunda sílaba.", textAfter: " de la corte real." },
+                    { textBefore: "Finalmente, usó su último deseo para liberar al Genio de forma ", correct: "definitiva", incorrect: "definitive", hint: "La terminación femenina -iva de los adjetivos se escribe con <b>V</b>.", textAfter: " ganando un fiel amigo." },
+                    { textBefore: "El gigantesco e imponente ", correct: "genio", incorrect: "henio", hint: "La palabra <b>genio</b> se escribe con la letra <b>G</b> inicial.", textAfter: " de color azul cruzó de brazos sonriendo con simpatía." },
+                    { textBefore: "La mágica y dorada ", correct: "lámpara", incorrect: "lampara", hint: "La palabra <b>lámpara</b> es esdrújula y requiere tilde obligatoria en la letra 'á'.", textAfter: " había estado oculta durante siglos." },
+                    { textBefore: "El gran ser estaba ansioso por cumplir tres ", correct: "deseos", incorrect: "dezeos", hint: "La palabra común <b>deseos</b> se escribe con la letra <b>S</b> en todas sus sílabas.", textAfter: " al joven amo de la cueva." },
+                    { textBefore: "La lámpara estaba oculta en una misteriosa ", correct: "cueva", incorrect: "cueba", hint: "La palabra <b>cueva</b> se escribe con la letra <b>V</b>.", textAfter: " llena de monedas de oro y joyas." },
+                    { textBefore: "Ambos surcaron los cielos nocturnos a bordo de una hermosa ", correct: "alfombra", incorrect: "alhombra", hint: "Se escribe la consonante <b>M antes de B</b> (alfombra) en español.", textAfter: " voladora que flotaba suavemente." },
+                    { textBefore: "La alfombra mágica ", correct: "voló", incorrect: "bolo", hint: "El verbo volar en pasado (<b>voló</b>) se escribe con la consonante <b>V</b> y lleva tilde por ser aguda.", textAfter: " por encima de los tejados del gran palacio." }
+                ]
+            }
+        };
+
+        // --- STREAMING_CHUNK: Initializing gameplay state variables and parameters... ---
+        let currentStoryId = null;
+        let currentStepIndex = 0;
+        let score = 0;
+        let pointsEarnedThisStep = 10; // Empieza en 10 por paso, se reduce si comete errores
+
+        // Función para elegir un cuento al azar y arrancar la partida
+        function startRandomGame() {
+            playSound('click');
+            
+            // Obtener un ID aleatorio del set de 20 cuentos
+            const keys = Object.keys(stories);
+            const randomKey = keys[Math.floor(Math.random() * keys.length)];
+            currentStoryId = Number(randomKey);
+
+            // Configurar variables de partida
+            currentStepIndex = 0;
+            score = 0;
+            pointsEarnedThisStep = 10;
+
+            // Cambiar HUD con los datos del cuento seleccionado al azar
+            document.getElementById('hud-story-title').innerText = stories[currentStoryId].title;
+            document.getElementById('hud-points').innerText = score;
+            document.getElementById('hud-progress').innerText = `0 / 10`;
+
+            // Ocultar bienvenida, pantallas finales y mostrar mesa de trabajo
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-gameplay').classList.remove('hidden');
+
+            renderStep();
+        }
+
+        // --- STREAMING_CHUNK: Rendering the story step and compiling progress on the scroll... ---
+        function renderStep() {
+            const story = stories[currentStoryId];
+            const steps = story.steps;
+            const currentStep = steps[currentStepIndex];
+
+            pointsEarnedThisStep = 10; // Reiniciar puntos del paso
+            document.getElementById('hint-postit').classList.add('hidden'); // Ocultar pistas de errores previos
+
+            // 1. Renderizar el cuento acumulado en el Pergamino (Izquierda)
+            let accumulativeHtml = "";
+            for (let i = 0; i < steps.length; i++) {
+                if (i < currentStepIndex) {
+                    // Pasos anteriores completados en tinta verde triunfal
+                    accumulativeHtml += `${steps[i].textBefore}<span class="text-emerald-700 font-bold border-b-2 border-emerald-300">${steps[i].correct}</span>${steps[i].textAfter}`;
+                } else if (i === currentStepIndex) {
+                    // Paso activo con espacio en blanco interactivo y animado
+                    accumulativeHtml += `${steps[i].textBefore}<span class="active-word-gap font-bold"><i class="fa-solid fa-pencil text-[9px] mr-0.5"></i> [ Elige tarjeta ]</span>`;
+                    break; // No mostrar lo que sigue en la historia para intriga lúdica
+                }
+            }
+            document.getElementById('story-parchment-text').innerHTML = accumulativeHtml;
+
+            // 2. Renderizar las Tarjetas de madera (Derecha)
+            const cardsContainer = document.getElementById('cards-container');
+            cardsContainer.innerHTML = "";
+
+            // Crear las opciones desordenadas
+            const choices = [
+                { word: currentStep.correct, isCorrect: true },
+                { word: currentStep.incorrect, isCorrect: false }
+            ];
+            // Mezclar aleatoriamente el orden de las tarjetas
+            choices.sort(() => Math.random() - 0.5);
+
+            choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.className = "wood-card rounded-2xl p-2 sm:p-3 text-center flex flex-col justify-center items-center h-16 sm:h-20 cursor-pointer relative";
+                button.innerHTML = `
+                    <span class="font-title text-amber-950 font-bold text-[10px] sm:text-xs select-none tracking-wide">${choice.word}</span>
+                `;
+                button.onclick = (e) => evaluateChoice(choice.isCorrect, button, e);
+                cardsContainer.appendChild(button);
+            });
+
+            // Actualizar consejos del tutor dinámicamente
+            document.getElementById('tutor-advice-text').innerHTML = `Lee atentamente el cuento y ayúdame a completar el espacio vacío eligiendo la tarjeta correcta para la palabra <strong>"${currentStep.correct.toLowerCase()}"</strong>. ¡Llevamos ${currentStepIndex}/10 decisiones!`;
+        }
+
+        // --- STREAMING_CHUNK: Evaluating user choices with pedagogical scaffolding and tips... ---
+        function evaluateChoice(isCorrect, cardElement, event) {
+            if (cardElement.disabled) return;
+
+            // Deshabilitar temporalmente las tarjetas de la pantalla para evitar doble click
+            const buttons = document.querySelectorAll('.wood-card');
+            
+            if (isCorrect) {
+                // --- ACIERTO CORRECTO ---
+                playSound('correct');
+                score += pointsEarnedThisStep;
+
+                // Animación de vuelo del texto y destellos en el botón seleccionado
+                cardElement.classList.remove('border-b45309', 'bg-gradient-to-r');
+                cardElement.classList.add('bg-emerald-100', 'border-emerald-600', 'text-emerald-950');
+                buttons.forEach(b => b.disabled = true); // Bloquear interacción
+
+                // Mostrar puntos flotantes sobre la tarjeta
+                const rect = cardElement.getBoundingClientRect();
+                const containerRect = document.getElementById('game-container').getBoundingClientRect();
+                const x = rect.left - containerRect.left + rect.width / 2;
+                const y = rect.top - containerRect.top;
+                showPointsFloating(x, y, `+${pointsEarnedThisStep} Pts`, "text-emerald-500 font-title");
+
+                // Actualizar progreso superior del HUD
+                document.getElementById('hud-points').innerText = score;
+                document.getElementById('hud-progress').innerText = `${currentStepIndex + 1} / 10`;
+
+                // Esperar un momento de feedback y avanzar al siguiente paso
+                setTimeout(() => {
+                    currentStepIndex++;
+                    if (currentStepIndex < 10) {
+                        renderStep();
+                    } else {
+                        buildFinalVictory();
+                    }
+                }, 1200);
+
+            } else {
+                // --- ERROR INCORRECTO ---
+                playSound('incorrect');
+                
+                // Reducir la puntuación ganable para este paso (mínimo 5 puntos de ganancia por perseverar)
+                pointsEarnedThisStep = Math.max(5, pointsEarnedThisStep - 3);
+                score = Math.max(0, score - 5); // Penalización directa del error
+                document.getElementById('hud-points').innerText = score;
+
+                // Vibrar la tarjeta con animación de error
+                cardElement.classList.add('animate-shake', 'bg-red-100', 'border-red-600', 'text-red-950');
+                setTimeout(() => cardElement.classList.remove('animate-shake'), 400);
+
+                // Mostrar puntos flotantes de penalización
+                const rect = cardElement.getBoundingClientRect();
+                const containerRect = document.getElementById('game-container').getBoundingClientRect();
+                const x = rect.left - containerRect.left + rect.width / 2;
+                const y = rect.top - containerRect.top;
+                showPointsFloating(x, y, `-5 Error`, "text-red-500 font-title");
+
+                // Mostrar post-it interactivo de ayuda pedagógica (Andamiaje)
+                const stepData = stories[currentStoryId].steps[currentStepIndex];
+                const postit = document.getElementById('hint-postit');
+                document.getElementById('hint-postit-text').innerHTML = stepData.hint;
+                postit.classList.remove('hidden');
+                postit.classList.add('scale-100');
+            }
+        }
+
+        // Generar puntos de feedback flotando en pantalla estilo Arcade
+        function showPointsFloating(x, y, text, customClass) {
+            const el = document.createElement('div');
+            el.className = `absolute points-animation z-50 pointer-events-none font-bold text-xs sm:text-sm ${customClass}`;
+            el.innerText = text;
+            el.style.left = `${x - 30}px`;
+            el.style.top = `${y - 10}px`;
+            
+            document.getElementById('game-container').appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        // --- STREAMING_CHUNK: Compiling the completed 10-step story into the final layout... ---
+        // --- RENDERIZACIÓN DEL TEXTO FINAL DEL CUENTO ---
+        function buildFinalVictory() {
+            playSound('win');
+            const story = stories[currentStoryId];
+            
+            document.getElementById('victory-story-title').innerText = story.title;
+            
+            // Recompilar toda la historia terminada y formatearla elegantemente (los 10 pasos completos)
+            let finalCompiledText = "";
+            story.steps.forEach(step => {
+                finalCompiledText += `${step.textBefore}${step.correct}${step.textAfter} `;
+            });
+
+            document.getElementById('victory-story-text').innerText = finalCompiledText;
+            document.getElementById('victory-score-badge').innerText = `${score} Puntos`;
+
+            // Mostrar el pergamino triunfal
+            document.getElementById('screen-victory').classList.remove('hidden');
+        }
+
+        // --- STREAMING_CHUNK: Adding sharing, download and copy functionalities to the user... ---
+        // --- SISTEMAS DE EXPORTACIÓN Y COPIADO ---
+        function copyToClipboard() {
+            playSound('click');
+            const content = document.getElementById('victory-story-text').innerText;
+            
+            // Usar helper textarea alternativo para máxima compatibilidad con iframe de colegios
+            const textHelper = document.createElement("textarea");
+            textHelper.value = content;
+            document.body.appendChild(textHelper);
+            textHelper.select();
+            document.execCommand("copy");
+            document.body.removeChild(textHelper);
+
+            showToast("¡Cuento copiado al portapapeles! 📋");
+        }
+
+        function downloadStory() {
+            playSound('click');
+            const content = document.getElementById('victory-story-text').innerText;
+            const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Cuento_${stories[currentStoryId].title.replace(/\s+/g, '_')}.txt`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            showToast("¡Archivo de texto descargado! 💾");
+        }
+
+        // --- UTILIDADES ---
+        function exitToWelcome() {
+            playSound('click');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('screen-welcome').classList.remove('hidden');
+            currentStoryId = null;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            // Si el elemento toast no existe, crearlo dinámicamente
+            if (!toast) {
+                const toastContainer = document.createElement('div');
+                toastContainer.id = 'toast';
+                toastContainer.className = "absolute bottom-4 right-4 bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 opacity-0 transform translate-y-2 pointer-events-none z-50 flex items-center gap-2 border border-white/10";
+                toastContainer.innerHTML = `<i class="fa-solid fa-info-circle text-amber-400"></i> <span id="toast-message"></span>`;
+                document.getElementById('game-container').appendChild(toastContainer);
+            }
+            
+            document.getElementById('toast-message').innerText = message;
+            const finalToast = document.getElementById('toast');
+            finalToast.className = "absolute bottom-4 right-4 bg-slate-900 text-white px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold transition-all duration-300 opacity-100 transform translate-y-0 z-50 flex items-center gap-2 border border-white/10";
+            
+            setTimeout(() => {
+                finalToast.className = "absolute bottom-4 right-4 bg-slate-900 text-white px-4 py-2 rounded-xl text-[10px] sm:text-xs font-bold transition-all duration-300 opacity-0 transform translate-y-2 pointer-events-none z-50 flex items-center gap-2";
+            }, 3000);
+        }
+    </script>
+
+</body>
+</html>

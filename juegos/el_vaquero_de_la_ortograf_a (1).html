@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>El Vaquero de la Ortografía</title>
+    <!-- Tailwind CSS para una interfaz de usuario hermosa y moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconos temáticos del Oeste -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Rye (Estilo Western) e Inter (Lectura limpia) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Rye&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            overflow: hidden;
+            background-color: #1a0f00;
+        }
+        .western-font {
+            font-family: 'Rye', cursive;
+        }
+        /* Estilo rústico de madera para botones */
+        .wood-btn {
+            background: linear-gradient(135deg, #8b5a2b, #5c3a21);
+            border: 3px solid #d4af37;
+            box-shadow: 0 4px 0 #3a2210, inset 0 2px 4px rgba(255,255,255,0.2);
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.8);
+            transition: all 0.1s ease;
+        }
+        .wood-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #3a2210, inset 0 2px 4px rgba(0,0,0,0.4);
+        }
+        /* Animación para el tambor de recarga */
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spinning {
+            animation: spin 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body class="relative flex items-center justify-center h-screen w-screen overflow-hidden">
+
+    <!-- Contenedor Principal del Juego -->
+    <div id="game-container" class="relative w-full h-full max-w-6xl max-h-[900px] aspect-[16/9] bg-black md:rounded-3xl shadow-2xl overflow-hidden border-4 border-[#5c3a21] flex flex-col">
+        
+        <!-- Canvas de Renderizado de Juego -->
+        <canvas id="game-canvas" class="absolute inset-0 w-full h-full z-0"></canvas>
+
+        <!-- HUD Superior (Puntaje, Combo, Vidas, Nivel) -->
+        <div id="hud" class="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 pointer-events-none select-none">
+            <!-- Izquierda: Vidas y Multiplicador -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-1 bg-black/60 px-4 py-2 rounded-full border border-yellow-600/50 backdrop-blur-sm">
+                    <span class="text-yellow-500 font-bold mr-2 text-sm sm:text-base">VIDAS:</span>
+                    <div id="heart-container" class="flex gap-1">
+                        <!-- Estrellas de Sheriff que representan vidas -->
+                        <i class="fa-solid fa-star text-yellow-500 text-lg sm:text-2xl animate-pulse"></i>
+                        <i class="fa-solid fa-star text-yellow-500 text-lg sm:text-2xl animate-pulse"></i>
+                        <i class="fa-solid fa-star text-yellow-500 text-lg sm:text-2xl animate-pulse"></i>
+                        <i class="fa-solid fa-star text-yellow-500 text-lg sm:text-2xl animate-pulse"></i>
+                        <i class="fa-solid fa-star text-yellow-500 text-lg sm:text-2xl animate-pulse"></i>
+                    </div>
+                </div>
+                <!-- Combo Badge -->
+                <div id="combo-badge" class="scale-0 flex items-center bg-red-600 px-3 py-1 rounded-lg border border-red-400 self-start transition-all duration-300">
+                    <span class="text-white font-extrabold text-xs sm:text-sm tracking-wider">COMBO x<span id="combo-val">1</span></span>
+                </div>
+            </div>
+
+            <!-- Centro: Título o Mensaje rápido -->
+            <div class="hidden sm:block text-center">
+                <h1 class="western-font text-yellow-500 text-lg sm:text-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-wide">EL VAQUERO ORTOGRÁFICO</h1>
+            </div>
+
+            <!-- Derecha: Puntos y Nivel -->
+            <div class="flex flex-col items-end gap-2">
+                <div class="bg-black/60 px-4 py-2 rounded-full border border-yellow-600/50 backdrop-blur-sm flex items-center gap-4">
+                    <div class="text-right">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none">PUNTUACIÓN</p>
+                        <p id="score-text" class="text-lg sm:text-2xl text-yellow-400 font-black tracking-wider leading-none">00000</p>
+                    </div>
+                </div>
+                <div class="bg-black/60 px-3 py-1 rounded-full border border-yellow-600/30 text-xs sm:text-sm font-bold text-white">
+                    NIVEL <span id="level-text" class="text-yellow-400">1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- HUD Inferior (Contador de Balas / Recarga) -->
+        <div id="ammo-hud" class="absolute bottom-4 left-4 z-10 flex items-center gap-3 bg-black/70 px-4 py-2 rounded-2xl border border-yellow-600/40 backdrop-blur-sm pointer-events-auto">
+            <div class="flex flex-col">
+                <span class="text-[9px] text-gray-400 font-bold uppercase tracking-wider">Revólver</span>
+                <div id="bullets-container" class="flex gap-1.5 mt-1">
+                    <!-- Balas visuales -->
+                    <div class="w-3 h-7 bg-amber-500 rounded-b-md rounded-t-lg border border-yellow-200 shadow-md"></div>
+                    <div class="w-3 h-7 bg-amber-500 rounded-b-md rounded-t-lg border border-yellow-200 shadow-md"></div>
+                    <div class="w-3 h-7 bg-amber-500 rounded-b-md rounded-t-lg border border-yellow-200 shadow-md"></div>
+                    <div class="w-3 h-7 bg-amber-500 rounded-b-md rounded-t-lg border border-yellow-200 shadow-md"></div>
+                    <div class="w-3 h-7 bg-amber-500 rounded-b-md rounded-t-lg border border-yellow-200 shadow-md"></div>
+                    <div class="w-3 h-7 bg-amber-500 rounded-b-md rounded-t-lg border border-yellow-200 shadow-md"></div>
+                </div>
+            </div>
+            <button id="reload-btn" class="ml-2 bg-yellow-600 hover:bg-yellow-500 text-black font-black text-xs px-3 py-2 rounded-lg border border-yellow-300 transition-all flex flex-col items-center">
+                <i class="fa-solid fa-rotate-right text-sm mb-0.5" id="reload-icon"></i>
+                <span>RECARGAR</span>
+            </button>
+        </div>
+
+        <!-- Botón de Silenciar / Ajustes -->
+        <div class="absolute bottom-4 right-4 z-10 flex gap-2">
+            <button id="sound-btn" class="bg-black/70 hover:bg-black/90 text-yellow-500 w-10 h-10 rounded-full border border-yellow-600/50 flex items-center justify-center transition-all">
+                <i class="fa-solid fa-volume-high text-lg" id="sound-icon"></i>
+            </button>
+            <button id="pause-btn" class="bg-black/70 hover:bg-black/90 text-yellow-500 w-10 h-10 rounded-full border border-yellow-600/50 flex items-center justify-center transition-all">
+                <i class="fa-solid fa-pause text-lg"></i>
+            </button>
+        </div>
+
+        <!-- PANTALLA DE INICIO (OVERLAY) -->
+        <div id="screen-start" class="absolute inset-0 z-20 bg-gradient-to-br from-[#2a1a0f] via-[#150d07] to-black flex flex-col items-center justify-center p-6 text-center">
+            <!-- Decoraciones temáticas -->
+            <div class="absolute top-10 text-yellow-600/20 text-9xl pointer-events-none">
+                <i class="fa-solid fa-crosshairs"></i>
+            </div>
+            
+            <span class="text-xs tracking-widest text-yellow-500 uppercase font-bold bg-yellow-950/40 px-3 py-1 rounded-full border border-yellow-900 mb-2">Desafío Ortográfico en el Salvaje Oeste</span>
+            <h1 class="western-font text-5xl sm:text-7xl text-yellow-500 mb-1 drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)] leading-tight">VAQUERO</h1>
+            <h2 class="western-font text-2xl sm:text-3xl text-yellow-600 mb-6 tracking-widest drop-shadow-md">DE LA ORTOGRAFÍA</h2>
+            
+            <p class="max-w-md text-gray-300 text-sm sm:text-base mb-8 leading-relaxed">
+                ¡Protege la biblioteca del pueblo! Dispara <span class="text-red-400 font-bold underline decoration-red-500">ÚNICAMENTE</span> a los carteles de madera con <span class="font-extrabold text-red-400">faltas de ortografía</span>. <br class="hidden sm:inline">Deja pasar los carteles correctos. No desperdicies tus balas.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-4 w-full max-w-sm">
+                <button id="btn-play-easy" class="wood-btn text-white text-lg font-bold py-3 px-6 rounded-xl flex-1 flex flex-col items-center justify-center">
+                    <span class="western-font">FÁCIL</span>
+                    <span class="text-[10px] text-yellow-300/80 font-normal">Palabras comunes</span>
+                </button>
+                <button id="btn-play-hard" class="wood-btn text-white text-lg font-bold py-3 px-6 rounded-xl flex-1 flex flex-col items-center justify-center">
+                    <span class="western-font text-red-300">DIFÍCIL</span>
+                    <span class="text-[10px] text-red-200/80 font-normal">¡Más veloces!</span>
+                </button>
+            </div>
+
+            <!-- Notas de controles en la esquina -->
+            <div class="mt-8 text-xs text-gray-500 flex gap-4">
+                <span><i class="fa-solid fa-computer-mouse mr-1"></i> Clic para Disparar</span>
+                <span><i class="fa-regular fa-keyboard mr-1"></i> [Espacio] para Recargar</span>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE PAUSA (OVERLAY) -->
+        <div id="screen-pause" class="hidden absolute inset-0 z-20 bg-black/80 flex flex-col items-center justify-center p-6 text-center">
+            <h2 class="western-font text-4xl text-yellow-500 mb-6 drop-shadow-md">PARTIDA EN PAUSA</h2>
+            <div class="flex flex-col gap-4 w-full max-w-xs">
+                <button id="btn-resume" class="wood-btn text-white text-lg font-bold py-3 px-6 rounded-xl">
+                    REANUDAR TIROTEO
+                </button>
+                <button id="btn-quit" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold py-2 px-6 rounded-xl border border-zinc-600">
+                    VOLVER AL MENÚ
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE JUEGO TERMINADO (OVERLAY) -->
+        <div id="screen-gameover" class="hidden absolute inset-0 z-20 bg-gradient-to-br from-[#1c0f05] via-[#000] to-[#1c0f05] flex flex-col items-center justify-start overflow-y-auto p-4 sm:p-8 text-center">
+            
+            <div class="w-full max-w-2xl my-auto">
+                <h2 class="western-font text-4xl sm:text-5xl text-red-600 mb-1 drop-shadow-md">¡FIN DE LA JORNADA!</h2>
+                <p class="text-yellow-500 text-sm font-bold uppercase tracking-widest mb-6">El sheriff ha colgado el cinturón</p>
+
+                <!-- Tarjeta de Estadísticas -->
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6 bg-yellow-950/20 p-4 rounded-2xl border border-yellow-900/40 backdrop-blur-sm">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase">Puntaje</span>
+                        <span id="final-score" class="text-xl sm:text-2xl text-yellow-400 font-extrabold">0</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase">Precisión</span>
+                        <span id="final-accuracy" class="text-xl sm:text-2xl text-yellow-400 font-extrabold">0%</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase">Nivel</span>
+                        <span id="final-level" class="text-xl sm:text-2xl text-yellow-400 font-extrabold">1</span>
+                    </div>
+                </div>
+
+                <!-- Reporte Educativo: "Libro de Correcciones del Sheriff" -->
+                <div class="w-full bg-stone-900/90 border border-amber-900/50 rounded-2xl p-4 text-left max-h-[220px] overflow-y-auto mb-6 shadow-inner">
+                    <h3 class="western-font text-amber-500 text-base mb-3 border-b border-amber-900/50 pb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-book-open"></i> DIARIO DE BALISTICA ORTOGRÁFICA:
+                    </h3>
+                    <ul id="corrections-list" class="space-y-2 text-xs text-stone-300">
+                        <!-- Se llena dinámicamente -->
+                        <li class="text-stone-400 italic text-center py-4">¡Excelente puntería! No cometiste ningún error hoy.</li>
+                    </ul>
+                </div>
+
+                <!-- Botones Finales -->
+                <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md mx-auto">
+                    <button id="btn-restart" class="wood-btn text-white text-lg font-bold py-3 px-6 rounded-xl flex-1">
+                        INTENTAR DE NUEVO
+                    </button>
+                    <button id="btn-menu" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold py-3 px-6 rounded-xl border border-zinc-600 flex-1">
+                        MENÚ PRINCIPAL
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* Base de datos de palabras clasificadas con sus respectivas faltas y correcciones detalladas */
+        const WORD_DATABASE = [
+            // Incorrectas (Debes dispararles)
+            { word: "Haser", isCorrect: false, correction: "Hacer", rule: "Se escribe con 'C', del verbo hacer." },
+            { word: "Jente", isCorrect: false, correction: "Gente", rule: "Se escribe con 'G' antes de 'E' o 'I'." },
+            { word: "Abia", isCorrect: false, correction: "Había", rule: "Proviene de 'haber', lleva 'H' y tilde en la 'í'." },
+            { word: "Iva", isCorrect: false, correction: "Iba", rule: "El pretérito imperfecto de 'ir' se escribe con 'B'." },
+            { word: "Caveza", isCorrect: false, correction: "Cabeza", rule: "Se escribe con 'B'." },
+            { word: "Bivir", isCorrect: false, correction: "Vivir", rule: "Ambas consonantes se escriben con 'V'." },
+            { word: "Vueno", isCorrect: false, correction: "Bueno", rule: "Se escribe con 'B' al inicio." },
+            { word: "Yave", isCorrect: false, correction: "Llave", rule: "Se escribe con doble 'L' (LL)." },
+            { word: "Ablar", isCorrect: false, correction: "Hablar", rule: "Derivado de la acción lingüística con 'H'." },
+            { word: "Exajerado", isCorrect: false, correction: "Exagerado", rule: "Lleva 'G' en su raíz etimológica." },
+            { word: "Correjir", isCorrect: false, correction: "Corregir", rule: "Los verbos terminados en -gir se escriben con 'G'." },
+            { word: "Biaje", isCorrect: false, correction: "Viaje", rule: "Lleva 'V' de inicio y 'J'." },
+            { word: "Sapato", isCorrect: false, correction: "Zapato", rule: "Se escribe con 'Z'." },
+            { word: "Uevo", isCorrect: false, correction: "Huevo", rule: "Todas las palabras que inician con diptongo 'ue' llevan 'H'." },
+            { word: "Queso", isCorrect: true }, // Correctas (No debes dispararles)
+            { word: "Hacer", isCorrect: true },
+            { word: "Gente", isCorrect: true },
+            { word: "Había", isCorrect: true },
+            { word: "Iba", isCorrect: true },
+            { word: "Cabeza", isCorrect: true },
+            { word: "Vivir", isCorrect: true },
+            { word: "Bueno", isCorrect: true },
+            { word: "Llave", isCorrect: true },
+            { word: "Hablar", isCorrect: true },
+            { word: "Exagerado", isCorrect: true },
+            { word: "Corregir", isCorrect: true },
+            { word: "Viaje", isCorrect: true },
+            { word: "Zapato", isCorrect: true },
+            { word: "Huevo", isCorrect: true },
+            
+            // Más pares difíciles
+            { word: "Nesesario", isCorrect: false, correction: "Necesario", rule: "Se escribe primero con 'C' y luego con 'S'." },
+            { word: "Necesario", isCorrect: true },
+            { word: "Decición", isCorrect: false, correction: "Decisión", rule: "Se escribe primero con 'C' y luego con 'S'." },
+            { word: "Decisión", isCorrect: true },
+            { word: "Aorrar", isCorrect: false, correction: "Ahorrar", rule: "Lleva 'H' intercalada." },
+            { word: "Ahorrar", isCorrect: true },
+            { word: "Coete", isCorrect: false, correction: "Cohete", rule: "Lleva 'H' intercalada después de la 'o'." },
+            { word: "Cohete", isCorrect: true },
+            { word: "Escrevir", isCorrect: false, correction: "Escribir", rule: "Lleva 'I' y se escribe con 'B'." },
+            { word: "Escribir", isCorrect: true },
+            { word: "Tanbién", isCorrect: false, correction: "También", rule: "Antes de la letra 'B' siempre se escribe 'M'." },
+            { word: "También", isCorrect: true },
+            { word: "Canpo", isCorrect: false, correction: "Campo", rule: "Antes de la letra 'P' siempre se escribe 'M'." },
+            { word: "Campo", isCorrect: true },
+            { word: "Gera", isCorrect: false, correction: "Guerra", rule: "Lleva 'u' muda y doble 'r' para sonido fuerte." },
+            { word: "Guerra", isCorrect: true },
+            { word: "Zanoria", isCorrect: false, correction: "Zanahoria", rule: "Se escribe con 'H' intercalada." },
+            { word: "Zanahoria", isCorrect: true },
+            { word: "Volber", isCorrect: false, correction: "Volver", rule: "Se escribe con 'V' en la segunda sílaba." },
+            { word: "Volver", isCorrect: true },
+            { word: "Estruendo", isCorrect: true },
+            { word: "Estructura", isCorrect: true }
+        ];
+
+        /* Clase para generar sonido en tiempo real sin usar archivos externos */
+        class SoundSynth {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playShoot() {
+                if (this.muted || !this.ctx) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                
+                // Ruido para la explosión del disparo
+                const bufferSize = this.ctx.sampleRate * 0.3;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource(buffer);
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1000, now);
+                filter.frequency.exponentialRampToValueAtTime(10, now + 0.25);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(1.0, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+
+                // Tono metálico de la pólvora
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+                
+                oscGain.gain.setValueAtTime(0.6, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+
+                osc.connect(oscGain);
+                oscGain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+
+            playWoodHit() {
+                if (this.muted || !this.ctx) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                
+                // Impacto de madera (Tono bajo sordo + ruido rápido)
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.exponentialRampToValueAtTime(10, now + 0.1);
+                
+                gain.gain.setValueAtTime(0.8, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.start(now);
+                osc.stop(now + 0.12);
+            }
+
+            playReload() {
+                if (this.muted || !this.ctx) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                
+                // Sonido mecánico metálico: 'Clack'
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(2500, now + 0.05);
+                
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            playDryFire() {
+                if (this.muted || !this.ctx) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                // Pequeño click agudo
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, now);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+
+            playCorrect() {
+                if (this.muted || !this.ctx) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                // Arpegio brillante hacia arriba
+                const notes = [440, 554, 659, 880];
+                notes.forEach((freq, index) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + index * 0.05);
+                    gain.gain.setValueAtTime(0.2, now + index * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + index * 0.05 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + index * 0.05);
+                    osc.stop(now + index * 0.05 + 0.2);
+                });
+            }
+
+            playWrong() {
+                if (this.muted || !this.ctx) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                // Tono de error grave descendente
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(90, now + 0.35);
+                
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        }
+
+        const audio = new SoundSynth();
+
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('game-container');
+
+        let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
+        let score = 0;
+        let lives = 5;
+        let level = 1;
+        let combo = 0;
+        let ammo = 6;
+        let isReloading = false;
+        let difficulty = 'EASY'; // EASY, HARD
+        let gameTime = 0;
+        let nextSpawnTime = 0;
+        let targets = [];
+        let particles = [];
+        let screenShake = 0;
+        let statsShotCount = 0;
+        let statsHitCorrectCount = 0;
+        let failedWordsReport = []; // Guardará las correcciones pedagógicas de lo fallado
+
+        // Guardar coordenadas de la mira
+        let mouseX = 0;
+        let mouseY = 0;
+
+        /* Ajustes de tamaño responsivos */
+        function resizeCanvas() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        /* Captura del puntero o pantallas táctiles */
+        function updatePointer(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (e.touches && e.touches[0]) {
+                mouseX = e.touches[0].clientX - rect.left;
+                mouseY = e.touches[0].clientY - rect.top;
+            } else {
+                mouseX = e.clientX - rect.left;
+                mouseY = e.clientY - rect.top;
+            }
+        }
+        canvas.addEventListener('mousemove', updatePointer);
+        canvas.addEventListener('touchmove', (e) => {
+            updatePointer(e);
+            e.preventDefault();
+        }, { passive: false });
+
+        // Clase para efectos de astillas y chispas
+        class WoodParticle {
+            constructor(x, y, color = '#a75d27') {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.8) * 8 - 2;
+                this.gravity = 0.25;
+                this.size = Math.random() * 4 + 2;
+                this.color = color;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.03 + 0.015;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.vy += this.gravity;
+                this.y += this.vy;
+                this.life -= this.decay;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        // Texto flotante de impacto (+100, ¡ERROR!, etc.)
+        class FloatingText {
+            constructor(text, x, y, color = '#fff', fontSize = '20px') {
+                this.text = text;
+                this.x = x;
+                this.y = y;
+                this.vy = -1.5;
+                this.color = color;
+                this.fontSize = fontSize;
+                this.life = 1.0;
+                this.decay = 0.02;
+            }
+
+            update() {
+                this.y += this.vy;
+                this.life -= this.decay;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 4;
+                ctx.font = `bold ${this.fontSize} Rye, cursive`;
+                ctx.textAlign = 'center';
+                ctx.strokeText(this.text, this.x, this.y);
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        // Agujero de bala sobre el fondo
+        class BulletHole {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.life = 1.0;
+                this.decay = 0.005; // Desaparece muy lento
+            }
+            update() {
+                this.life -= this.decay;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life * 0.7);
+                // Centro quemado
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+                // Fisuras radiales
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 4; i++) {
+                    const angle = (i * Math.PI) / 2 + Math.random() * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y);
+                    ctx.lineTo(this.x + Math.cos(angle) * 12, this.y + Math.sin(angle) * 12);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Clase para gestionar las dianas de madera que se mueven
+        class OrthographyTarget {
+            constructor() {
+                // Elige una palabra aleatoria de la base de datos
+                this.data = WORD_DATABASE[Math.floor(Math.random() * WORD_DATABASE.length)];
+                
+                // Parámetros de tamaño basados en la longitud de la palabra
+                this.word = this.data.word;
+                this.isCorrect = this.data.isCorrect;
+                
+                this.height = 65;
+                this.width = Math.max(120, this.word.length * 15 + 30);
+                
+                // Sentido del movimiento (Izquierda a Derecha o viceversa)
+                this.direction = Math.random() > 0.5 ? 1 : -1;
+                this.x = this.direction === 1 ? -this.width : canvas.width + this.width;
+                
+                // Altura aleatoria (mitad de pantalla hacia arriba)
+                this.y = Math.random() * (canvas.height * 0.55) + 100;
+                
+                // Velocidad escalada por nivel y dificultad
+                const baseSpeed = difficulty === 'EASY' ? 1.5 : 2.5;
+                const speedMultiplier = 1 + (level * 0.12);
+                this.vx = (baseSpeed * speedMultiplier) * this.direction;
+                this.vy = Math.sin(this.x * 0.02) * 0.5; // Ligero balanceo vertical
+                
+                this.swingTimer = Math.random() * 100;
+                this.isShot = false;
+            }
+
+            update() {
+                this.swingTimer += 0.03;
+                this.x += this.vx;
+                this.y += Math.sin(this.swingTimer) * 0.8;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                
+                // Efecto de sombra rústica
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetY = 6;
+                
+                // 1. Dibujar cuerdas que sostienen el cartel
+                ctx.strokeStyle = '#3d2511';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width * 0.25, this.y - 30);
+                ctx.lineTo(this.x + this.width * 0.25, this.y);
+                ctx.moveTo(this.x + this.width * 0.75, this.y - 30);
+                ctx.lineTo(this.x + this.width * 0.75, this.y);
+                ctx.stroke();
+
+                // 2. Dibujar cartelera principal de madera
+                const woodGrad = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.height);
+                woodGrad.addColorStop(0, '#a66e4e');
+                woodGrad.addColorStop(0.5, '#855135');
+                woodGrad.addColorStop(1, '#61361c');
+                
+                ctx.fillStyle = woodGrad;
+                ctx.strokeStyle = '#d4af37'; // Borde dorado de diana
+                ctx.lineWidth = 3;
+                
+                // Rectángulo redondeado para el cartel
+                const radius = 8;
+                ctx.beginPath();
+                ctx.moveTo(this.x + radius, this.y);
+                ctx.lineTo(this.x + this.width - radius, this.y);
+                ctx.quadraticCurveTo(this.x + this.width, this.y, this.x + this.width, this.y + radius);
+                ctx.lineTo(this.x + this.width, this.y + this.height - radius);
+                ctx.quadraticCurveTo(this.x + this.width, this.y + this.height, this.x + this.width - radius, this.y + this.height);
+                ctx.lineTo(this.x + radius, this.y + this.height);
+                ctx.quadraticCurveTo(this.x, this.y + this.height, this.x, this.y + this.height - radius);
+                ctx.lineTo(this.x, this.y + radius);
+                ctx.quadraticCurveTo(this.x, this.y, this.x + radius, this.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Textura de veta de madera simplificada
+                ctx.shadowColor = 'transparent'; // Desactivar sombra para detalles internos
+                ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(this.x + 10, this.y + 15);
+                ctx.lineTo(this.x + this.width - 10, this.y + 15);
+                ctx.moveTo(this.x + 10, this.y + 35);
+                ctx.lineTo(this.x + this.width - 10, this.y + 35);
+                ctx.moveTo(this.x + 10, this.y + 50);
+                ctx.lineTo(this.x + this.width - 10, this.y + 50);
+                ctx.stroke();
+
+                // Clavos metálicos en las esquinas
+                ctx.fillStyle = '#bbb';
+                ctx.beginPath();
+                ctx.arc(this.x + 10, this.y + 10, 3, 0, Math.PI*2);
+                ctx.arc(this.x + this.width - 10, this.y + 10, 3, 0, Math.PI*2);
+                ctx.arc(this.x + 10, this.y + this.height - 10, 3, 0, Math.PI*2);
+                ctx.arc(this.x + this.width - 10, this.y + this.height - 10, 3, 0, Math.PI*2);
+                ctx.fill();
+
+                // 3. Dibujar el texto de la palabra
+                ctx.font = 'bold 24px "Inter", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // Sombra de letra para legibilidad
+                ctx.fillStyle = '#000';
+                ctx.fillText(this.word, this.x + this.width / 2 + 1, this.y + this.height / 2 + 1);
+                
+                // Color según la dificultad o aspecto general rústico (Crema para que se vea claro)
+                ctx.fillStyle = '#fffdf0';
+                ctx.fillText(this.word, this.x + this.width / 2, this.y + this.height / 2);
+                
+                ctx.restore();
+            }
+
+            // Verificar si el punto clickeado golpea este cartel
+            checkHit(tx, ty) {
+                return tx >= this.x && tx <= this.x + this.width &&
+                       ty >= this.y && ty <= this.y + this.height;
+            }
+        }
+
+        function triggerReload() {
+            if (isReloading || ammo === 6) return;
+            isReloading = true;
+            audio.playReload();
+            document.getElementById('reload-icon').classList.add('spinning');
+            
+            setTimeout(() => {
+                ammo = 6;
+                isReloading = false;
+                document.getElementById('reload-icon').classList.remove('spinning');
+                updateAmmoHUD();
+            }, 500);
+        }
+
+        function updateAmmoHUD() {
+            const container = document.getElementById('bullets-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                if (i < ammo) {
+                    // Bala activa
+                    container.innerHTML += `<div class="w-3 h-7 bg-amber-500 rounded-b-md rounded-t-lg border border-yellow-200 shadow-md"></div>`;
+                } else {
+                    // Vaina vacía/espacio gastado
+                    container.innerHTML += `<div class="w-3 h-7 bg-zinc-800 rounded-b-md rounded-t-lg border border-zinc-700 shadow-inner"></div>`;
+                }
+            }
+        }
+
+        function processShoot(e) {
+            if (gameState !== 'PLAYING') return;
+            
+            // Si está recargando, no se puede disparar
+            if (isReloading) {
+                audio.playDryFire();
+                return;
+            }
+
+            // Si no tiene munición
+            if (ammo <= 0) {
+                audio.playDryFire();
+                triggerReload();
+                return;
+            }
+
+            // Realizar disparo
+            audio.playShoot();
+            ammo--;
+            statsShotCount++;
+            screenShake = 10; // Sacudida fuerte de pantalla
+            updatePointer(e);
+            updateAmmoHUD();
+
+            // Guardar agujero de bala en coordenadas de disparo
+            particles.push(new BulletHole(mouseX, mouseY));
+
+            let hitRegistered = false;
+
+            // Revisar si colisiona con algún cartel
+            for (let i = targets.length - 1; i >= 0; i--) {
+                let target = targets[i];
+                if (target.checkHit(mouseX, mouseY)) {
+                    hitRegistered = true;
+                    target.isShot = true;
+                    audio.playWoodHit();
+
+                    // Generar explosión de astillas
+                    for (let p = 0; p < 18; p++) {
+                        particles.push(new WoodParticle(mouseX, mouseY));
+                    }
+
+                    // Determinar valor ortográfico
+                    if (!target.isCorrect) {
+                        // ¡Falta de ortografía destruida correctamente!
+                        statsHitCorrectCount++;
+                        combo++;
+                        const pointsGained = 100 * combo;
+                        score += pointsGained;
+                        
+                        particles.push(new FloatingText(`+${pointsGained}`, target.x + target.width / 2, target.y, '#4ade80', '26px'));
+                        audio.playCorrect();
+
+                        // Actualizar nivel cada 1000 puntos
+                        let prevLevel = level;
+                        level = Math.floor(score / 1500) + 1;
+                        if (level > prevLevel) {
+                            particles.push(new FloatingText(`¡NIVEL ${level}!`, canvas.width / 2, canvas.height / 2, '#fbbf24', '40px'));
+                        }
+                    } else {
+                        // ¡Disparó a una palabra bien escrita! Error
+                        combo = 0;
+                        lives--;
+                        particles.push(new FloatingText(`¡INOCENTE!`, target.x + target.width / 2, target.y, '#f87171', '22px'));
+                        audio.playWrong();
+                        
+                        // Añadir informe de error de disparo
+                        failedWordsReport.push({
+                            mistake: `Disparaste a "${target.word}"`,
+                            correction: "¡Era correcta!",
+                            explanation: "No debías destruirla porque su escritura no tenía ninguna falta ortográfica."
+                        });
+
+                        checkGameOver();
+                    }
+
+                    // Quitar cartel
+                    targets.splice(i, 1);
+                    break;
+                }
+            }
+
+            // Animación del HUD de combo
+            updateHUD();
+        }
+
+        // Clics físicos y toques táctiles del mouse
+        canvas.addEventListener('mousedown', processShoot);
+
+        function checkGameOver() {
+            if (lives <= 0) {
+                gameState = 'GAMEOVER';
+                document.getElementById('screen-gameover').classList.remove('hidden');
+                
+                // Mostrar resultados
+                document.getElementById('final-score').innerText = score;
+                document.getElementById('final-level').innerText = level;
+                
+                // Calcular precisión
+                const accuracy = statsShotCount > 0 ? Math.round((statsHitCorrectCount / statsShotCount) * 100) : 0;
+                document.getElementById('final-accuracy').innerText = accuracy + '%';
+
+                // Llenar el diario de retroalimentación pedagógica
+                const containerList = document.getElementById('corrections-list');
+                containerList.innerHTML = '';
+
+                if (failedWordsReport.length === 0) {
+                    containerList.innerHTML = `<li class="text-green-400 text-center py-4 font-bold"><i class="fa-solid fa-trophy mr-1"></i> ¡Perfecto, Sheriff! Escribió un reporte intachable hoy sin ningún disparo erróneo.</li>`;
+                } else {
+                    failedWordsReport.forEach(item => {
+                        containerList.innerHTML += `
+                            <li class="border-b border-stone-800 pb-2">
+                                <span class="text-red-400 font-extrabold mr-1">❌ ${item.mistake}</span>
+                                <span class="text-green-400 font-extrabold mr-2">➡️ Correcto: ${item.correction}</span>
+                                <p class="text-stone-400 text-[11px] mt-0.5 leading-relaxed">${item.explanation}</p>
+                            </li>
+                        `;
+                    });
+                }
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('score-text').innerText = score.toString().padStart(5, '0');
+            document.getElementById('level-text').innerText = level;
+            
+            // Vidas (estrellas de sheriff)
+            const heartContainer = document.getElementById('heart-container');
+            heartContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                if (i < lives) {
+                    heartContainer.innerHTML += `<i class="fa-solid fa-star text-yellow-500 text-lg sm:text-2xl animate-pulse"></i>`;
+                } else {
+                    heartContainer.innerHTML += `<i class="fa-regular fa-star text-zinc-600 text-lg sm:text-2xl"></i>`;
+                }
+            }
+
+            // Combo
+            const badge = document.getElementById('combo-badge');
+            if (combo > 1) {
+                document.getElementById('combo-val').innerText = combo;
+                badge.classList.remove('scale-0');
+                badge.classList.add('scale-100');
+            } else {
+                badge.classList.remove('scale-100');
+                badge.classList.add('scale-0');
+            }
+        }
+
+        function drawDesertBackground(ctx) {
+            // 1. Cielo de Atardecer del Viejo Oeste (gradiente de cálido a naranja oscuro)
+            let skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGrad.addColorStop(0, '#fdba74'); // Naranja suave
+            skyGrad.addColorStop(0.4, '#f97316'); // Naranja vivo
+            skyGrad.addColorStop(0.8, '#c2410c'); // Naranja oscuro
+            skyGrad.addColorStop(1, '#431407'); // Suelo oscuro / café rojizo
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Montañas rocosas / Planicies lejanas (Siluetas)
+            ctx.fillStyle = '#652d11';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.7);
+            ctx.quadraticCurveTo(canvas.width * 0.15, canvas.height * 0.62, canvas.width * 0.3, canvas.height * 0.68);
+            ctx.quadraticCurveTo(canvas.width * 0.5, canvas.height * 0.55, canvas.width * 0.65, canvas.height * 0.66);
+            ctx.quadraticCurveTo(canvas.width * 0.8, canvas.height * 0.58, canvas.width, canvas.height * 0.72);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // 3. Montañas más cercanas (Cactus y detalles de siluetas)
+            ctx.fillStyle = '#441904';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.82);
+            ctx.lineTo(canvas.width * 0.1, canvas.height * 0.8);
+            ctx.lineTo(canvas.width * 0.25, canvas.height * 0.85);
+            ctx.lineTo(canvas.width * 0.5, canvas.height * 0.75);
+            ctx.lineTo(canvas.width * 0.7, canvas.height * 0.83);
+            ctx.lineTo(canvas.width * 0.85, canvas.height * 0.79);
+            ctx.lineTo(canvas.width, canvas.height * 0.86);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Dibujar cactus Saguaro silueteado
+            drawSaguaro(ctx, canvas.width * 0.15, canvas.height * 0.78, 50);
+            drawSaguaro(ctx, canvas.width * 0.82, canvas.height * 0.77, 65);
+
+            // 4. Baranda / Valla de Madera del Frente (Saloón delantero)
+            ctx.fillStyle = '#220b02';
+            ctx.fillRect(0, canvas.height * 0.88, canvas.width, canvas.height * 0.12);
+            
+            ctx.strokeStyle = '#140501';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.88);
+            ctx.lineTo(canvas.width, canvas.height * 0.88);
+            ctx.stroke();
+
+            // Postes de baranda en la valla
+            const posts = 6;
+            const gap = canvas.width / posts;
+            for (let i = 0; i <= posts; i++) {
+                ctx.fillRect(i * gap - 10, canvas.height * 0.83, 20, canvas.height * 0.05);
+            }
+        }
+
+        // Función ayudante para dibujar un cactus estilizado
+        function drawSaguaro(ctx, x, y, size) {
+            ctx.save();
+            ctx.fillStyle = '#220b02';
+            ctx.lineWidth = size * 0.2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#220b02';
+
+            // Tronco principal
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y - size);
+            ctx.stroke();
+
+            // Brazo izquierdo
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 0.4);
+            ctx.lineTo(x - size * 0.3, y - size * 0.4);
+            ctx.lineTo(x - size * 0.3, y - size * 0.8);
+            ctx.stroke();
+
+            // Brazo derecho
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 0.6);
+            ctx.lineTo(x + size * 0.3, y - size * 0.6);
+            ctx.lineTo(x + size * 0.3, y - size * 1.0);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawSheriffGunslinger(ctx) {
+            ctx.save();
+            
+            // El pistolero se ubica en la esquina inferior central
+            const pX = canvas.width / 2;
+            const pY = canvas.height - 15;
+
+            // Calcular ángulo hacia el puntero
+            const angle = Math.atan2(mouseY - pY, mouseX - pX);
+
+            // Dibujar el cuerpo del Sheriff
+            ctx.fillStyle = '#2a1a0a'; // Gabardina marrón
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 2;
+            
+            // Cuerpo silueta
+            ctx.beginPath();
+            ctx.ellipse(pX, pY + 30, 45, 60, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Estrella de oro de Sheriff brillante en el pecho derecho
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(pX + 20, pY + 15, 6, 0, Math.PI*2);
+            ctx.fill();
+
+            // Sombrero de Vaquero clásico
+            ctx.fillStyle = '#1f1307';
+            ctx.beginPath();
+            // Copa del sombrero
+            ctx.ellipse(pX, pY - 20, 22, 16, 0, Math.PI, 0);
+            ctx.fill();
+            // Ala del sombrero arqueada
+            ctx.beginPath();
+            ctx.ellipse(pX, pY - 14, 38, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // --- BRAZO Y REVOLVER ROTATIVO ---
+            ctx.translate(pX, pY - 5);
+            ctx.rotate(angle);
+
+            // Dibujar brazo extendido
+            ctx.fillStyle = '#2a1a0a';
+            ctx.fillRect(0, -10, 45, 14);
+
+            // Dibujar revólver moderno / silueta metálica
+            ctx.fillStyle = '#78716c'; // Cuerpo de acero
+            ctx.fillRect(40, -11, 24, 8); // Tambor del cañón
+            ctx.fillStyle = '#1c1917'; // Empuñadura
+            ctx.fillRect(40, -3, 6, 10);
+            ctx.fillStyle = '#444'; // Extremo del cañón largo
+            ctx.fillRect(58, -10, 20, 5);
+
+            ctx.restore();
+        }
+
+        // Bucle continuo de animación principal (Game Loop)
+        function update(time) {
+            gameTime = time;
+
+            ctx.save();
+            
+            // Aplicar efecto de Screen Shake (sacudida por disparos)
+            if (screenShake > 0) {
+                const dx = (Math.random() - 0.5) * screenShake;
+                const dy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(dx, dy);
+                screenShake *= 0.85; // Disipación rápida
+                if (screenShake < 0.5) screenShake = 0;
+            }
+
+            // Dibujar el escenario de fondo
+            drawDesertBackground(ctx);
+
+            if (gameState === 'PLAYING') {
+                // Controlar Spawn de nuevos carteles con palabras
+                if (time > nextSpawnTime) {
+                    targets.push(new OrthographyTarget());
+                    // Intervalo de aparición de acuerdo al nivel y dificultad
+                    const baseInterval = difficulty === 'EASY' ? 2400 : 1600;
+                    const speedMultiplier = Math.max(0.4, 1 - (level * 0.08));
+                    nextSpawnTime = time + (baseInterval * speedMultiplier);
+                }
+
+                // Actualizar y dibujar dianas de palabras
+                for (let i = targets.length - 1; i >= 0; i--) {
+                    let target = targets[i];
+                    target.update();
+                    target.draw(ctx);
+
+                    // Si el cartel abandona los bordes de la pantalla
+                    if ((target.direction === 1 && target.x > canvas.width) ||
+                        (target.direction === -1 && target.x < -target.width)) {
+                        
+                        // Si se escapó un cartel con faltas de ortografía: Castigo
+                        if (!target.isCorrect) {
+                            lives--;
+                            combo = 0;
+                            particles.push(new FloatingText("¡SE ESCAPÓ!", target.direction === 1 ? canvas.width - 100 : 100, target.y, '#fb7185', '22px'));
+                            audio.playWrong();
+                            
+                            failedWordsReport.push({
+                                mistake: `Escapó la palabra "${target.word}"`,
+                                correction: target.data.correction,
+                                explanation: `Era un error ortográfico. Explicación: ${target.data.rule}`
+                            });
+
+                            updateHUD();
+                            checkGameOver();
+                        }
+                        
+                        // Quitar del arreglo
+                        targets.splice(i, 1);
+                    }
+                }
+            }
+
+            // Actualizar y pintar efectos visuales (Astillas, Textos y marcas)
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let part = particles[i];
+                part.update();
+                part.draw(ctx);
+                if (part.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Dibujar al vaquero / sheriff apuntador en el primer plano
+            if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+                drawSheriffGunslinger(ctx);
+            }
+
+            // Dibujar mira telescópica en la posición del mouse
+            if (gameState === 'PLAYING') {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)'; // Mira amarilla con transparencia
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(mouseX, mouseY, 16, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Líneas internas
+                ctx.beginPath();
+                ctx.moveTo(mouseX - 24, mouseY); ctx.lineTo(mouseX + 24, mouseY);
+                ctx.moveTo(mouseX, mouseY - 24); ctx.lineTo(mouseX, mouseY + 24);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(update);
+        }
+
+        // Control de menú de dificultades
+        document.getElementById('btn-play-easy').addEventListener('click', () => startGame('EASY'));
+        document.getElementById('btn-play-hard').addEventListener('click', () => startGame('HARD'));
+
+        function startGame(diff) {
+            audio.init();
+            difficulty = diff;
+            score = 0;
+            lives = 5;
+            level = 1;
+            combo = 0;
+            ammo = 6;
+            isReloading = false;
+            targets = [];
+            particles = [];
+            failedWordsReport = [];
+            statsShotCount = 0;
+            statsHitCorrectCount = 0;
+
+            updateHUD();
+            updateAmmoHUD();
+
+            gameState = 'PLAYING';
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+        }
+
+        // Eventos del HUD de botones
+        document.getElementById('reload-btn').addEventListener('click', triggerReload);
+        
+        // Atajo teclado: Espacio para recargar
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                triggerReload();
+                e.preventDefault();
+            }
+        });
+
+        // Botón de volumen
+        const soundBtn = document.getElementById('sound-btn');
+        const soundIcon = document.getElementById('sound-icon');
+        soundBtn.addEventListener('click', () => {
+            audio.muted = !audio.muted;
+            if (audio.muted) {
+                soundIcon.className = 'fa-solid fa-volume-xmark text-lg';
+            } else {
+                soundIcon.className = 'fa-solid fa-volume-high text-lg';
+                audio.init();
+            }
+        });
+
+        // Botón de pausa
+        const pauseBtn = document.getElementById('pause-btn');
+        const screenPause = document.getElementById('screen-pause');
+        pauseBtn.addEventListener('click', togglePause);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+        document.getElementById('btn-quit').addEventListener('click', () => {
+            screenPause.classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+            gameState = 'START';
+        });
+
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                screenPause.classList.remove('hidden');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                screenPause.classList.add('hidden');
+            }
+        }
+
+        // Botones Game Over
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            startGame(difficulty);
+        });
+        document.getElementById('btn-menu').addEventListener('click', () => {
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+            gameState = 'START';
+        });
+
+        // Iniciar bucle de animación
+        requestAnimationFrame(update);
+    </script>
+</body>
+</html>

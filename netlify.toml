@@ -1,0 +1,34 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = []
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/.netlify/functions/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[redirects]]
+  from = "/mapa_de_aventura_literaria_3d_profesional"
+  to = "/mapa_de_aventura_literaria_3d_profesional.html"
+  status = 200
+
+[[redirects]]
+  from = "/oraculo"
+  to = "/or_culo_de_historias_3d.html"
+  status = 200
+
+[[redirects]]
+  from = "/heroes-villanos"
+  to = "/heroes-villanos.html"
+  status = 200

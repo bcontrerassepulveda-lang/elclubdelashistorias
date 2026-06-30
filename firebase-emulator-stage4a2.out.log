@@ -1,0 +1,108 @@
+[36m[1mi  emulators:[22m[39m Starting emulators: auth, functions, firestore
+[33m[1m!  functions:[22m[39m The following emulators are not running, calls to these services from the Functions emulator will affect production: [1mapphosting, database, hosting, pubsub, storage, dataconnect[22m
+[36m[1mi  firestore:[22m[39m Firestore Emulator logging to [1mfirestore-debug.log[22m
+[32m[1m+  firestore:[22m[39m Firestore Emulator was started in standard edition.
+[32m[1m+  firestore:[22m[39m Firestore Emulator UI websocket is running on 9150.
+[36m[1mi  functions:[22m[39m Watching "C:\Users\Benjamin Esteban\Documents\Codex\2026-06-08\quiero-que-crees-una-aplicaci-n\outputs\cuentos-colaborativos\functions" for Cloud Functions...
+[33m[1m! [22m[39m [1m[33mfunctions: [39m[22mpackage.json indicates an outdated version of firebase-functions. Please upgrade using [1mnpm install --save firebase-functions@latest[22m in your functions directory.
+[33m[1m! [22m[39m [1m[33mfunctions: [39m[22mPlease note that there will be breaking changes when you upgrade.
+[33m[1m!  functions:[22m[39m Your requested "node" version "20" doesn't match your global version "24". Using node@24 from host.
+Serving at port 8614
+
+[32m[1m+  functions:[22m[39m Loaded functions definitions from source: awardPergamins, purchaseReward, equipReward, unlockTitle, completeChallenge, recordGameCompletion.
+[32m[1m+  functions[us-central1-awardPergamins]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/cuentos-b4afc/us-central1/awardPergamins).
+[32m[1m+  functions[us-central1-purchaseReward]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/cuentos-b4afc/us-central1/purchaseReward).
+[32m[1m+  functions[us-central1-equipReward]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/cuentos-b4afc/us-central1/equipReward).
+[32m[1m+  functions[us-central1-unlockTitle]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/cuentos-b4afc/us-central1/unlockTitle).
+[32m[1m+  functions[us-central1-completeChallenge]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/cuentos-b4afc/us-central1/completeChallenge).
+[32m[1m+  functions[us-central1-recordGameCompletion]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/cuentos-b4afc/us-central1/recordGameCompletion).
+
+[90m┌─────────────────────────────────────────────────────────────┐[39m
+[90m│[39m [32m✔[39m  [1mAll emulators ready! It is now safe to connect your app.[22m [90m│[39m
+[90m│[39m [36mi[39m  View Emulator UI at [4m[1mhttp://127.0.0.1:4000/[22m[24m               [90m│[39m
+[90m└─────────────────────────────────────────────────────────────┘[39m
+
+[90m┌────────────────[39m[90m┬────────────────[39m[90m┬─────────────────────────────────┐[39m
+[90m│[39m[33m Emulator       [39m[90m│[39m[33m Host:Port      [39m[90m│[39m[33m View in Emulator UI             [39m[90m│[39m
+[90m├────────────────[39m[90m┼────────────────[39m[90m┼─────────────────────────────────┤[39m
+[90m│[39m Authentication [90m│[39m 127.0.0.1:9099 [90m│[39m [4m[1mhttp://127.0.0.1:4000/auth[22m[24m      [90m│[39m
+[90m├────────────────[39m[90m┼────────────────[39m[90m┼─────────────────────────────────┤[39m
+[90m│[39m Functions      [90m│[39m 127.0.0.1:5001 [90m│[39m [4m[1mhttp://127.0.0.1:4000/functions[22m[24m [90m│[39m
+[90m├────────────────[39m[90m┼────────────────[39m[90m┼─────────────────────────────────┤[39m
+[90m│[39m Firestore      [90m│[39m 127.0.0.1:8080 [90m│[39m [4m[1mhttp://127.0.0.1:4000/firestore[22m[24m [90m│[39m
+[90m└────────────────[39m[90m┴────────────────[39m[90m┴─────────────────────────────────┘[39m
+[90m  Emulator Hub host: 127.0.0.1 port: 4400[39m
+[90m  Other reserved ports:[39m 4500, 9150
+
+Issues? Report them at [4m[1mhttps://github.com/firebase/firebase-tools/issues[22m[24m and attach the *-debug.log files.
+ 
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-awardPergamins"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-awardPergamins" in 368.6333ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-awardPergamins"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-awardPergamins" in 79.7146ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-awardPergamins"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-awardPergamins" in 41.3633ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-purchaseReward"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-purchaseReward" in 368.3955ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-purchaseReward"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-purchaseReward" in 58.8792ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-purchaseReward"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-purchaseReward" in 89.1586ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-purchaseReward"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-purchaseReward" in 42.4175ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-equipReward"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-equipReward" in 462.9067ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-equipReward"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-equipReward" in 58.2717ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-unlockTitle"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-unlockTitle" in 419.2361ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-unlockTitle"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-unlockTitle" in 57.4321ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-recordGameCompletion"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-recordGameCompletion" in 385.789ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-recordGameCompletion"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-recordGameCompletion" in 63.0694ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-completeChallenge"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-completeChallenge" in 337.5058ms
+[36m[1mi  functions:[22m[39m Beginning execution of "us-central1-completeChallenge"
+[90m> [39m {"verifications":{"app":"MISSING","auth":"VALID"},"logging.googleapis.com/labels":{"firebase-log-type":"callable-request-verification"},"severity":"DEBUG","message":"Callable request verification passed"}
+[36m[1mi  functions:[22m[39m Finished "us-central1-completeChallenge" in 79.6442ms
+[33m[1m! [22m[39m [1m[33mfunctions: [39m[22mpackage.json indicates an outdated version of firebase-functions. Please upgrade using [1mnpm install --save firebase-functions@latest[22m in your functions directory.
+[33m[1m! [22m[39m [1m[33mfunctions: [39m[22mPlease note that there will be breaking changes when you upgrade.
+[33m[1m!  functions:[22m[39m Your requested "node" version "20" doesn't match your global version "24". Using node@24 from host.
+Serving at port 8582
+
+[32m[1m+  functions:[22m[39m Loaded functions definitions from source: awardPergamins, purchaseReward, equipReward, unlockTitle, equipTitle, completeChallenge, recordGameCompletion.
+[32m[1m+  functions[us-central1-equipTitle]:[22m[39m [1mhttp[22m function initialized (http://127.0.0.1:5001/cuentos-b4afc/us-central1/equipTitle).
+[36m[1mi  firestore:[22m[39m Change detected, updating rules...
+[33m[1m! [22m[39m [36mfirestore.rules[39m:[33m332[39m:[33m14[39m - [31mWARNING[39m Unused function: studentStatsClientWritableFields.
+[32m[1m+  firestore:[22m[39m Rules updated.
+[36m[1mi  firestore:[22m[39m Change detected, updating rules...
+[33m[1m! [22m[39m [36mfirestore.rules[39m:[33m295[39m:[33m14[39m - [31mWARNING[39m Unused function: studentStatsFields.
+[32m[1m+  firestore:[22m[39m Rules updated.
+[36m[1mi  firestore:[22m[39m Change detected, updating rules...
+[33m[1m! [22m[39m [36mfirestore.rules[39m:[33m295[39m:[33m14[39m - [31mWARNING[39m Unused function: studentStatsFields.
+[32m[1m+  firestore:[22m[39m Rules updated.
+[36m[1mi  firestore:[22m[39m Change detected, updating rules...
+[33m[1m! [22m[39m [36mfirestore.rules[39m:[33m295[39m:[33m14[39m - [31mWARNING[39m Unused function: studentStatsFields.
+[32m[1m+  firestore:[22m[39m Rules updated.
+[33m[1m! [22m[39m [1m[33mfunctions: [39m[22mpackage.json indicates an outdated version of firebase-functions. Please upgrade using [1mnpm install --save firebase-functions@latest[22m in your functions directory.
+[33m[1m! [22m[39m [1m[33mfunctions: [39m[22mPlease note that there will be breaking changes when you upgrade.
+[33m[1m!  functions:[22m[39m Your requested "node" version "20" doesn't match your global version "24". Using node@24 from host.
+Serving at port 8079
+
+[32m[1m+  functions:[22m[39m Loaded functions definitions from source: awardPergamins, purchaseReward, equipReward, unlockTitle, equipTitle, completeChallenge, recordGameCompletion.

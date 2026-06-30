@@ -1,0 +1,4 @@
+(node:14616) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:14616) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(node:14616) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN

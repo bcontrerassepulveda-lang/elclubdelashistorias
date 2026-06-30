@@ -1,0 +1,287 @@
+⬥ Injecting environment variable values for all scopes
+⬥ No app server detected. Using simple static server
+⬥ Running static server from "cuentos-colaborativos"
+⬥ Setting up local dev server
+
+⬥ Static server listening to 3999
+
+   ╭─────────────────────── ⬥  ────────────────────────╮
+   │                                                   │
+   │   Local dev server ready: http://localhost:8888   │
+   │                                                   │
+   ╰───────────────────────────────────────────────────╯
+
+⬥ Loaded function health
+⬥ Loaded function _http
+⬥ Loaded function _authorDecoration
+⬥ Loaded function equipReward
+⬥ Loaded function _firebaseAdmin
+⬥ Loaded function _auth
+⬥ Loaded function unlockTitle
+⬥ Loaded function firebaseAdminHealth
+⬥ Loaded function completeChallenge
+⬥ Loaded function purchaseReward
+⬥ Loaded function awardPergamins
+⬥ Loaded function recordGameCompletion
+⬥ Loaded function equipTitle
+⬥ Loaded function whoami
+Request from ::1: POST /.netlify/functions/awardPergamins
+Response with status 200 in 3782 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 3692 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 55 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 53 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 37 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 42 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 30 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 51 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 41 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 55 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 290 ms.
+Request from ::1: POST /.netlify/functions/awardPergamins
+Response with status 200 in 67 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 50 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 37 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 55 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 304 ms.
+Response with status 200 in 367 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 48 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 50 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 53 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 36 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 53 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 39 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 30 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 42 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 41 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 41 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 52 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 53 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 53 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 36 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 53 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 37 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 39 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 52 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 39 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 54 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 51 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 39 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 41 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 53 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 42 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 44 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 283 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 289 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 54 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 284 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 42 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 44 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 332 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 42 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 315 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 52 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 27 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 299 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 32 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 38 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 306 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 56 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 48 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 39 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 50 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 43 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 54 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 43 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 23 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 320 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 390 ms.
+Response with status 200 in 405 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 49 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 41 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 44 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 51 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 48 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 45 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 40 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 43 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 49 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 37 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 51 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 33 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 49 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 46 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 42 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 38 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 48 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 52 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 47 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 403 in 51 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 392 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 406 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 394 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 449 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 440 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 434 ms.
+Request from ::1: POST /.netlify/functions/equipTitle
+Response with status 200 in 426 ms.
+⬥ Reloading headers files from [ 'netlify.toml' ]
+⬥ Reloading redirect rules from [ 'netlify.toml' ]

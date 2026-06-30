@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Ortografía Ninja - Dojo de Letras</title>
+    <!-- Tailwind CSS para HUD y pantallas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconos orientales y ninja -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Shojumaru (Asian style) e Inter para legibilidad -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Shojumaru&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            overflow: hidden;
+            background-color: #1a0f07;
+        }
+        .ninja-font {
+            font-family: 'Shojumaru', cursive;
+        }
+        /* Botón estilo cartel de madera lacada roja japonesa */
+        .dojo-btn {
+            background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+            border: 3px solid #d97706;
+            box-shadow: 0 6px 0 #450a0a, 0 8px 20px rgba(0,0,0,0.6);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            transition: all 0.1s ease;
+            transform: translateY(0px);
+        }
+        .dojo-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #450a0a, 0 4px 10px rgba(0,0,0,0.6);
+        }
+        /* Marcos y pergaminos de interfaz */
+        .japanese-border {
+            border: 4px double #d97706;
+        }
+        /* Linternas Japonesas flotantes en la UI */
+        @keyframes sway {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        .lantern {
+            animation: sway 4s ease-in-out infinite;
+            transform-origin: top center;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen flex items-center justify-center">
+
+    <!-- CANVAS DEL JUEGO (Fondo, física, maderas, cortes y tinta) -->
+    <canvas id="game-canvas" class="absolute inset-0 w-full h-full block z-10"></canvas>
+
+    <!-- INTERFAZ DE USUARIO (HUD / PANTALLAS) -->
+    <div class="absolute inset-0 flex flex-col justify-between p-4 md:p-6 z-20 pointer-events-none select-none">
+        
+        <!-- HUD SUPERIOR (Estilo pergamino/madera oriental) -->
+        <div id="hud" class="w-full flex justify-between items-start hidden">
+            <!-- Puntuación y Racha (Pergamino colgante izquierdo) -->
+            <div class="flex flex-col gap-1 bg-[#1e140d]/90 border-2 border-amber-600 p-3 rounded-lg pointer-events-auto shadow-2xl max-w-xs text-amber-100">
+                <div class="flex items-center gap-3">
+                    <span class="ninja-font text-amber-500 text-xs tracking-wider">PUNTOS</span>
+                    <span id="score-val" class="text-white text-3xl font-black">0</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-zinc-400 text-xs font-bold uppercase tracking-wider">Combo:</span>
+                    <span id="streak-val" class="text-emerald-400 font-bold text-sm">0 (x1)</span>
+                </div>
+            </div>
+
+            <!-- Vidas estilo tres "X" rojas de Fruit Ninja en la esquina superior derecha -->
+            <div class="flex items-center gap-3 bg-black/40 px-4 py-2 rounded-full border border-amber-800/40 pointer-events-auto">
+                <span class="ninja-font text-amber-500 text-xs tracking-widest mr-1">VIDAS:</span>
+                <div id="lives-container" class="flex gap-2 text-3xl font-black">
+                    <!-- Representado por X rojas o grises -->
+                    <span class="text-zinc-600 transition-colors duration-300"><i class="fa-solid fa-xmark"></i></span>
+                    <span class="text-zinc-600 transition-colors duration-300"><i class="fa-solid fa-xmark"></i></span>
+                    <span class="text-zinc-600 transition-colors duration-300"><i class="fa-solid fa-xmark"></i></span>
+                </div>
+            </div>
+
+            <!-- Botón Pausa -->
+            <button id="pause-btn" class="pointer-events-auto w-12 h-12 flex items-center justify-center bg-[#29170c] border-2 border-amber-600 rounded-lg text-amber-500 hover:text-amber-400 hover:bg-[#3d2314] shadow-lg transition-all active:scale-95">
+                <i class="fa-solid fa-pause text-xl"></i>
+            </button>
+        </div>
+
+        <!-- NOTIFICACIONES Y RETROALIMENTACIÓN DE PALABRAS -->
+        <div id="feedback-toast" class="absolute left-1/2 top-28 transform -translate-x-1/2 pointer-events-none flex flex-col items-center gap-2 z-30 transition-all duration-300 opacity-0 scale-90">
+            <span id="toast-title" class="ninja-font text-3xl font-black tracking-wide"></span>
+            <span id="toast-desc" class="text-amber-100 text-sm bg-[#1a0f07]/95 px-6 py-3 rounded-xl border-2 border-amber-600 shadow-2xl max-w-sm text-center"></span>
+        </div>
+
+        <!-- PANTALLA DE INICIO (Estilo Dojo de Madera con Faroles) -->
+        <div id="screen-start" class="absolute inset-0 flex flex-col items-center justify-center bg-transparent pointer-events-auto p-4 text-center z-40">
+            <!-- Linternas decorativas animadas a los lados en pantallas grandes -->
+            <div class="hidden lg:flex absolute left-12 top-0 h-48 flex-col items-center lantern pointer-events-none">
+                <div class="w-1 h-12 bg-amber-800"></div>
+                <div class="bg-red-700 border-2 border-amber-500 rounded-xl p-4 text-amber-300 flex flex-col items-center shadow-lg">
+                    <span class="ninja-font text-xs">書</span>
+                    <div class="w-4 h-4 rounded-full bg-amber-500 my-1 animate-pulse"></div>
+                    <span class="ninja-font text-xs">道</span>
+                </div>
+            </div>
+            <div class="hidden lg:flex absolute right-12 top-0 h-48 flex-col items-center lantern pointer-events-none">
+                <div class="w-1 h-12 bg-amber-800"></div>
+                <div class="bg-red-700 border-2 border-amber-500 rounded-xl p-4 text-amber-300 flex flex-col items-center shadow-lg">
+                    <span class="ninja-font text-xs">忍</span>
+                    <div class="w-4 h-4 rounded-full bg-amber-500 my-1 animate-pulse"></div>
+                    <span class="ninja-font text-xs">者</span>
+                </div>
+            </div>
+
+            <div class="max-w-md w-full flex flex-col items-center gap-5 bg-[#180f0a]/95 border-4 double border-amber-600/60 p-8 rounded-3xl shadow-2xl backdrop-blur-sm">
+                <div class="relative mb-2">
+                    <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 text-amber-500 text-3xl animate-bounce">
+                        <i class="fa-solid fa-torii-gate"></i>
+                    </div>
+                    <h1 class="ninja-font text-red-600 text-5xl font-black tracking-wider leading-none drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)]">ORTOGRAFÍA</h1>
+                    <h2 class="ninja-font text-amber-500 text-6xl tracking-widest leading-none mt-2 drop-shadow-[0_4px_6px_rgba(0,0,0,0.8)]">NINJA</h2>
+                    <div class="text-xs text-amber-600/90 tracking-widest uppercase font-bold mt-1">Edición Tinta y Dojo</div>
+                </div>
+
+                <div class="bg-[#29170d] border border-amber-900/50 p-4 rounded-xl text-amber-100 text-sm leading-relaxed">
+                    <span class="text-red-500 font-bold block mb-1 text-base">⚠️ NUEVA MISIÓN NINJA:</span>
+                    ¡Saca tu katana! <strong class="text-emerald-400">Corta únicamente las palabras MALAS</strong> (con faltas de ortografía) para destruirlas. 
+                    <p class="mt-2">¡Deja caer sanas y salvas las palabras <strong class="text-amber-400">CORRECTAS</strong> sin tocarlas!</p>
+                </div>
+
+                <!-- Selección de Dificultad -->
+                <div class="w-full flex flex-col gap-3 mt-2">
+                    <span class="text-amber-500 font-bold text-xs uppercase tracking-widest">Elige tu Nivel de Concentración</span>
+                    <button id="btn-diff-easy" class="dojo-btn text-white font-bold py-4 px-6 rounded-xl text-lg flex items-center justify-between">
+                        <span class="ninja-font text-sm">Dojo Principiante</span>
+                        <span class="text-xs text-amber-200 font-normal">Palabras comunes</span>
+                    </button>
+                    <button id="btn-diff-hard" class="dojo-btn text-white font-bold py-4 px-6 rounded-xl text-lg flex items-center justify-between mt-1">
+                        <span class="ninja-font text-sm">Dojo Shogun</span>
+                        <span class="text-xs text-amber-200 font-normal">Reto legendario</span>
+                    </button>
+                </div>
+
+                <!-- Audio Switch -->
+                <button id="btn-audio-toggle" class="mt-2 flex items-center gap-2 text-amber-600 hover:text-amber-400 text-sm font-semibold transition-all">
+                    <i id="audio-icon" class="fa-solid fa-volume-high text-lg"></i>
+                    <span id="audio-text">Sonido: Activo</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE PAUSA (Meditación Zen) -->
+        <div id="screen-pause" class="absolute inset-0 flex flex-col items-center justify-center bg-black/85 pointer-events-auto hidden z-40">
+            <div class="max-w-xs w-full flex flex-col gap-4 text-center bg-[#1c110b] border-4 border-amber-700 p-8 rounded-2xl shadow-2xl">
+                <div class="text-amber-500 text-4xl mb-2"><i class="fa-solid fa-spa"></i></div>
+                <h3 class="ninja-font text-amber-500 text-3xl">MEDITACIÓN</h3>
+                <p class="text-zinc-400 text-xs mb-2">La mente en calma corta con mayor precisión.</p>
+                <button id="btn-resume" class="dojo-btn text-white font-bold py-3 px-6 rounded-xl text-lg">
+                    Reanudar Combate
+                </button>
+                <button id="btn-quit" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-400 font-bold py-3 px-6 rounded-xl text-base border border-zinc-700/30 transition-all">
+                    Abandonar Dojo
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE GAME OVER -->
+        <div id="screen-gameover" class="absolute inset-0 flex flex-col items-center justify-center bg-black/95 pointer-events-auto hidden z-40 p-4 text-center">
+            <div class="max-w-md w-full bg-[#180e09] border-4 border-red-700 p-8 rounded-3xl flex flex-col items-center gap-5 shadow-2xl">
+                <div class="text-red-600 text-6xl animate-bounce mb-1">
+                    <i class="fa-solid fa-gong"></i>
+                </div>
+                <h2 class="ninja-font text-red-500 text-4xl">Dojo Superado</h2>
+                <p class="text-amber-100/70 text-sm">Tu filo o tu discernimiento han flaqueado en esta sesión.</p>
+                
+                <div class="w-full bg-[#2c1a10] border border-amber-950 p-4 rounded-2xl flex justify-around text-center mt-2">
+                    <div>
+                        <span class="text-amber-600 text-xs block font-bold uppercase tracking-widest">Puntos</span>
+                        <span id="final-score" class="text-white text-3xl font-black">0</span>
+                    </div>
+                    <div class="w-[1px] bg-amber-950"></div>
+                    <div>
+                        <span class="text-amber-600 text-xs block font-bold uppercase tracking-widest">Racha Max</span>
+                        <span id="final-streak" class="text-sky-400 text-3xl font-black">0</span>
+                    </div>
+                </div>
+
+                <div class="w-full flex flex-col gap-3 mt-4">
+                    <button id="btn-restart" class="dojo-btn text-white font-bold py-4 px-6 rounded-xl text-lg">
+                        Volver al Combate
+                    </button>
+                    <button id="btn-menu" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 font-semibold py-3 px-6 rounded-xl text-base transition-all">
+                        Menú de Inicio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AUDIO SINTÉTICO (Web Audio API) -->
+    <script>
+        const audio = {
+            ctx: null,
+            enabled: true,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playSlice() {
+                if (!this.enabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(900, this.ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.12);
+            },
+            playCorrect() {
+                if (!this.enabled) return;
+                this.init();
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc1.type = 'sine';
+                osc2.type = 'sine';
+                osc1.frequency.setValueAtTime(523.25, this.ctx.currentTime); // C5
+                osc1.frequency.setValueAtTime(659.25, this.ctx.currentTime + 0.08); // E5
+                osc2.frequency.setValueAtTime(783.99, this.ctx.currentTime + 0.16); // G5
+                
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc1.start();
+                osc2.start();
+                osc1.stop(this.ctx.currentTime + 0.3);
+                osc2.stop(this.ctx.currentTime + 0.3);
+            },
+            playWrong() {
+                if (!this.enabled) return;
+                this.init();
+                // Sonido de Gong tradicional para el error
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(60, this.ctx.currentTime + 0.6);
+                gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.6);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.6);
+            }
+        };
+    </script>
+
+    <!-- MOTOR DEL JUEGO -->
+    <script>
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Banco de palabras clásicas para el dojo
+        // correct: true  -> Palabra BUENA (¡No cortar!)
+        // correct: false -> Palabra MALA (¡Cortar obligatoriamente!)
+        const wordBank = {
+            EASY: [
+                { word: 'Haber', correct: true, rule: 'Verbo infinitivo', fix: 'Haber está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Aver', correct: false, rule: 'Confusión con Haber', fix: '¡Excelente! Se escribe "Haber" o "A ver".' },
+                { word: 'Hacer', correct: true, rule: 'Lleva H inicial', fix: 'Hacer está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Acer', correct: false, rule: 'Falta H inicial', fix: '¡Bien cortado! Se escribe "Hacer" con H.' },
+                { word: 'Yendo', correct: true, rule: 'Gerundio de ir', fix: 'Yendo está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Iendo', correct: false, rule: 'Gerundio incorrecto', fix: '¡Buen tajo! Se escribe "Yendo" con Y.' },
+                { word: 'Vaca', correct: true, rule: 'Animal con V', fix: 'Vaca está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Baca', correct: false, rule: 'Equipaje', fix: '¡Correcto! "Baca" es el portaequipajes, no el animal.' },
+                { word: 'Ahí', correct: true, rule: 'Adverbio de lugar', fix: 'Ahí está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Ahy', correct: false, rule: 'No existe', fix: '¡Bien! "Ahy" no existe. Las correctas son Ahí/Hay/Ay.' },
+                { word: 'Tubo', correct: true, rule: 'Objeto cilíndrico', fix: 'Tubo está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Tuvo', correct: true, rule: 'Verbo tener', fix: 'Tuvo está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Hecho', correct: true, rule: 'Del verbo hacer', fix: 'Hecho está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Echo', correct: true, rule: 'Del verbo echar', fix: 'Echo está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Gente', correct: true, rule: 'Con G', fix: 'Gente está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Jente', correct: false, rule: 'Escrito con J', fix: '¡Excelente! Se escribe "Gente" con G.' },
+                { word: 'Cabe', correct: true, rule: 'Del verbo caber', fix: 'Cabe está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Cave', correct: true, rule: 'Del verbo cavar', fix: 'Cave está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Zapato', correct: true, rule: 'Con Z', fix: 'Zapato está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Sapato', correct: false, rule: 'Seseo incorrecto', fix: '¡Buen golpe! Se escribe "Zapato" con Z.' },
+            ],
+            HARD: [
+                { word: 'Decisión', correct: true, rule: 'C y luego S', fix: 'Decisión está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Desición', correct: false, rule: 'Seseo incorrecto', fix: '¡Bien cortado! Se escribe "Decisión" (C primero, luego S).' },
+                { word: 'Excepcional', correct: true, rule: 'Lleva XC', fix: 'Excepcional está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Exepcional', correct: false, rule: 'Falta la C', fix: '¡Excelente! Se escribe "Excepcional" con XC.' },
+                { word: 'Absorber', correct: true, rule: 'Termina en BER', fix: 'Absorber está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Absorver', correct: false, rule: 'Escrito con V', fix: '¡Buen tajo! Se escribe "Absorber" con B.' },
+                { word: 'Exagerar', correct: true, rule: 'Con G', fix: 'Exagerar está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Exajerar', correct: false, rule: 'Escrito con J', fix: '¡Excelente! Se escribe "Exagerar" con G.' },
+                { word: 'Zozobra', correct: true, rule: 'Lleva Z', fix: 'Zozobra está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Sosobra', correct: false, rule: 'Escrito con S', fix: '¡Buen golpe! Se escribe "Zozobra" con Z.' },
+                { word: 'Viciversa', correct: false, rule: 'Falta la E', fix: '¡Bien! Se escribe "Viceversa" con E.' },
+                { word: 'Viceversa', correct: true, rule: 'Prefijo vice-', fix: 'Viceversa está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Idiosincrasia', correct: true, rule: 'Termina en -sia', fix: 'Idiosincrasia está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Idiosincracias', correct: false, rule: 'Error común con C', fix: '¡Excelente! Se escribe "Idiosincrasia" con S al final.' },
+                { word: 'Privilegio', correct: true, rule: 'Con I en sílaba 2', fix: 'Privilegio está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Privelegio', correct: false, rule: 'Error con E', fix: '¡Buen tajo! Se escribe "Privilegio" con I.' },
+                { word: 'Suscripción', correct: true, rule: 'Lleva SC y CC', fix: 'Suscripción está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Suscrición', correct: false, rule: 'Falta la P', fix: '¡Correcto! Lleva la P: "Suscripción".' },
+                { word: 'Herbívoro', correct: true, rule: 'H, B y luego V', fix: 'Herbívoro está bien escrita. ¡No debiste cortarla!' },
+                { word: 'Herviboro', correct: false, rule: 'V y B cambiadas', fix: '¡Perfecto! Se escribe "Herbívoro" (B primero, luego V).' },
+            ]
+        };
+
+        // Estado Global del Juego
+        let gameState = 'START';
+        let difficulty = 'EASY';
+        let score = 0;
+        let lives = 3;
+        let streak = 0;
+        let maxStreak = 0;
+
+        // Gestión de Objetos
+        let activeWords = [];
+        let particles = [];
+        let splatters = [];   // Manchas permanentes/fading de tinta en la pared
+        let sakuraPetals = []; // Hojas de cerezo flotando en background
+        let slashLine = [];
+        let lastSpawnTime = 0;
+        let spawnInterval = 3200; // Velocidad de spawn lenta y cómoda
+
+        // Sistema de dimensiones dinámicas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initializeSakura();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Generar pétalos de Sakura iniciales
+        function initializeSakura() {
+            sakuraPetals = [];
+            for (let i = 0; i < 25; i++) {
+                sakuraPetals.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: 4 + Math.random() * 6,
+                    d: Math.random() * 50,
+                    v: 0.5 + Math.random() * 1, // Velocidad pausada
+                    swing: Math.random() * 2
+                });
+            }
+        }
+
+        // Clase Pergamino Japonés de Palabra (Tarjeta optimizada con salto de altura precisa)
+        class ActiveWord {
+            constructor(wordObj) {
+                this.text = wordObj.word;
+                this.correct = wordObj.correct;
+                this.rule = wordObj.rule;
+                this.fix = wordObj.fix;
+                
+                // Tamaño ampliado de tarjetas para legibilidad
+                this.width = 250; 
+                this.height = 95;
+                this.radius = 120; // Rango de colisión justo
+
+                // Lanzamiento desde la base del fondo
+                this.x = Math.random() * (canvas.width - this.width) + this.width/2;
+                this.y = canvas.height + this.height;
+
+                // FÍSICA DINÁMICA DE SALTO ZEN (Un poco más arriba de la mitad del canvas)
+                this.gravity = 0.085; // Gravedad constante súper fluida y suspendida
+
+                // Definimos el punto más alto del lanzamiento para que quede arriba de la mitad (35% al 45% desde arriba)
+                const peakY = canvas.height * (0.35 + Math.random() * 0.1); 
+                const distanceY = this.y - peakY;
+
+                // Cálculo físico de la velocidad inicial vertical necesaria: v = sqrt(2 * g * d)
+                this.vy = -Math.sqrt(2 * this.gravity * distanceY);
+
+                // Calculamos el tiempo estimado hasta la cima para que el movimiento de arco sea perfectamente armónico
+                const timeToPeak = Math.abs(this.vy) / this.gravity;
+                const targetX = canvas.width / 2 + (Math.random() - 0.5) * 280;
+                
+                // Velocidad horizontal ajustada armónicamente
+                this.vx = ((targetX - this.x) / timeToPeak) * (0.8 + Math.random() * 0.4);
+
+                this.rotation = (Math.random() - 0.5) * 0.2;
+                this.rotSpeed = (Math.random() - 0.5) * 0.006;
+
+                this.sliced = false;
+                this.sliceAngle = 0;
+                this.sliceTime = 0;
+                this.scale = 0;
+            }
+
+            update() {
+                if (!this.sliced) {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.vy += this.gravity;
+                    this.rotation += this.rotSpeed;
+
+                    if (this.scale < 1) this.scale += 0.08;
+                } else {
+                    this.sliceTime++;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.scale(this.scale, this.scale);
+
+                // Determinar colores de los extremos (estilo lacado madera roja / dorada)
+                const primaryColor = '#801818'; // Madera roja
+                const accentColor = '#d97706';  // Oro viejo
+
+                if (!this.sliced) {
+                    // Sombra del pergamino flotando
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+                    ctx.shadowBlur = 18;
+                    ctx.shadowOffsetY = 12;
+
+                    // Cuerpo del pergamino (Papel envejecido de caligrafía)
+                    const paperGrad = ctx.createLinearGradient(-this.width/2, 0, this.width/2, 0);
+                    paperGrad.addColorStop(0, '#ebd2a9');
+                    paperGrad.addColorStop(0.5, '#f5e2c3');
+                    paperGrad.addColorStop(1, '#ebd2a9');
+
+                    ctx.fillStyle = paperGrad;
+                    ctx.strokeStyle = accentColor;
+                    ctx.lineWidth = 3;
+
+                    ctx.beginPath();
+                    ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 8);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Bordes quemados / decoraciones rojas del pergamino
+                    ctx.strokeStyle = '#b91c1c';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(-this.width/2 + 6, -this.height/2 + 6, this.width - 12, this.height - 12);
+
+                    // Rodillos de madera en los extremos
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#291305';
+                    // Izquierdo
+                    ctx.fillRect(-this.width/2 - 10, -this.height/2 - 6, 10, this.height + 12);
+                    ctx.fillStyle = accentColor;
+                    ctx.fillRect(-this.width/2 - 12, -this.height/2 - 6, 2, this.height + 12);
+                    // Derecho
+                    ctx.fillStyle = '#291305';
+                    ctx.fillRect(this.width/2, -this.height/2 - 6, 10, this.height + 12);
+                    ctx.fillStyle = accentColor;
+                    ctx.fillRect(this.width/2 + 10, -this.height/2 - 6, 2, this.height + 12);
+
+                    // Sello imperial rojo sutil decorativo en el fondo (Hanko japonés)
+                    ctx.save();
+                    ctx.globalAlpha = 0.15;
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(30, -30, 25, 25);
+                    ctx.fillStyle = '#dc2626';
+                    ctx.font = 'bold 10px serif';
+                    ctx.fillText('寿', 42, -18);
+                    ctx.restore();
+
+                    // TEXTO DE LA PALABRA (Letra grande, clara y estilo pincelada tradicional)
+                    ctx.fillStyle = '#110905'; // Tinta negra Sumi
+                    ctx.shadowColor = 'rgba(255, 255, 255, 0.4)';
+                    ctx.shadowBlur = 4;
+                    ctx.font = 'bold 34px "Inter", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.text, 0, 0);
+
+                } else {
+                    // DIBUJAR PERGAMINO PARTIDO EN DOS MITADES (Tajo de espada)
+                    ctx.shadowBlur = 0;
+                    const splitOffset = this.sliceTime * 3.5;
+
+                    // Mitad Izquierda cayendo y rotando
+                    ctx.save();
+                    ctx.rotate(this.sliceAngle);
+                    ctx.translate(-splitOffset, -splitOffset * 0.3);
+
+                    const paperGradL = ctx.createLinearGradient(-this.width/2, 0, 0, 0);
+                    paperGradL.addColorStop(0, '#ebd2a9');
+                    paperGradL.addColorStop(1, '#dfc599');
+                    ctx.fillStyle = paperGradL;
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+
+                    ctx.beginPath();
+                    ctx.roundRect(-this.width/2, -this.height/2, this.width/2, this.height, [8, 0, 0, 8]);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Rodillo Madera Izquierdo
+                    ctx.fillStyle = '#291305';
+                    ctx.fillRect(-this.width/2 - 10, -this.height/2 - 6, 10, this.height + 12);
+
+                    // Texto cortado (Clip mitad izquierda)
+                    ctx.fillStyle = '#ef4444'; // Tinta de sangre / error
+                    ctx.font = 'bold 34px "Inter", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.save();
+                    ctx.rect(-this.width/2, -this.height/2, this.width/2, this.height);
+                    ctx.clip();
+                    ctx.fillText(this.text, 0, 0);
+                    ctx.restore();
+
+                    ctx.restore();
+
+                    // Mitad Derecha cayendo y rotando
+                    ctx.save();
+                    ctx.rotate(this.sliceAngle);
+                    ctx.translate(splitOffset, splitOffset * 0.3);
+
+                    const paperGradR = ctx.createLinearGradient(0, 0, this.width/2, 0);
+                    paperGradR.addColorStop(0, '#dfc599');
+                    paperGradR.addColorStop(1, '#ebd2a9');
+                    ctx.fillStyle = paperGradR;
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+
+                    ctx.beginPath();
+                    ctx.roundRect(0, -this.height/2, this.width/2, this.height, [0, 8, 8, 0]);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Rodillo Madera Derecho
+                    ctx.fillStyle = '#291305';
+                    ctx.fillRect(this.width/2, -this.height/2 - 6, 10, this.height + 12);
+
+                    // Texto cortado (Clip mitad derecha)
+                    ctx.fillStyle = '#ef4444';
+                    ctx.font = 'bold 34px "Inter", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.save();
+                    ctx.rect(0, -this.height/2, this.width/2, this.height);
+                    ctx.clip();
+                    ctx.fillText(this.text, 0, 0);
+                    ctx.restore();
+
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            // Detección de intersección del corte
+            checkSlice(p1, p2) {
+                if (this.sliced) return false;
+
+                const A = this.x - p1.x;
+                const B = this.y - p1.y;
+                const C = p2.x - p1.x;
+                const D = p2.y - p1.y;
+
+                const dot = A * C + B * D;
+                const lenSq = C * C + D * D;
+                let param = -1;
+                if (lenSq !== 0) param = dot / lenSq;
+
+                let xx, yy;
+                if (param < 0) {
+                    xx = p1.x;
+                    yy = p1.y;
+                } else if (param > 1) {
+                    xx = p2.x;
+                    yy = p2.y;
+                } else {
+                    xx = p1.x + param * C;
+                    yy = p1.y + param * D;
+                }
+
+                const dx = this.x - xx;
+                const dy = this.y - yy;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < this.radius) {
+                    this.sliced = true;
+                    this.sliceAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        // Clase Partículas de caligrafía y destellos
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.vx = (Math.random() - 0.5) * 8 * 0.6;
+                this.vy = (Math.random() - 0.5) * 8 * 0.6;
+                this.alpha = 1;
+                this.decay = 0.02 + Math.random() * 0.02;
+                this.size = 2 + Math.random() * 6;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Sistema de salpicadura de tinta caligráfica tradicional en la madera (Splatters)
+        class Splatter {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.alpha = 0.85;
+                this.decay = 0.001; // Dura bastante en la madera como manchas
+                this.points = [];
+                // Crear forma irregular de la salpicadura
+                const maxPoints = 8 + Math.round(Math.random() * 6);
+                for(let i=0; i<maxPoints; i++) {
+                    const angle = (i / maxPoints) * Math.PI * 2;
+                    const r = 20 + Math.random() * 45;
+                    this.points.push({
+                        x: Math.cos(angle) * r,
+                        y: Math.sin(angle) * r
+                    });
+                }
+            }
+            update() {
+                this.alpha -= this.decay;
+            }
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.points[0].x, this.y + this.points[0].y);
+                for (let i = 1; i < this.points.length; i++) {
+                    ctx.lineTo(this.x + this.points[i].x, this.y + this.points[i].y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function createSplatter(x, y, type) {
+            // Tinta verde/azul pacífico para sabiduría o tinta negra/roja carmesí para corte correcto
+            const color = (type === 'good') ? '#047857' : '#991b1b';
+            splatters.push(new Splatter(x, y, color));
+        }
+
+        function spawnParticles(x, y, color, count = 15) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        // Toast de Retroalimentación Ortográfica
+        const toast = document.getElementById('feedback-toast');
+        const toastTitle = document.getElementById('toast-title');
+        const toastDesc = document.getElementById('toast-desc');
+        let toastTimeout;
+
+        function showFeedback(isSuccess, title, desc) {
+            clearTimeout(toastTimeout);
+            
+            if (isSuccess) {
+                toastTitle.textContent = title;
+                toastTitle.className = "ninja-font text-3xl text-emerald-400 font-bold tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]";
+            } else {
+                toastTitle.textContent = title;
+                toastTitle.className = "ninja-font text-3xl text-red-500 font-bold tracking-widest drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]";
+            }
+            
+            toastDesc.textContent = desc;
+            toast.className = "absolute left-1/2 top-28 transform -translate-x-1/2 pointer-events-none flex flex-col items-center gap-2 z-30 transition-all duration-300 opacity-100 scale-100";
+
+            toastTimeout = setTimeout(() => {
+                toast.className = "absolute left-1/2 top-28 transform -translate-x-1/2 pointer-events-none flex flex-col items-center gap-2 z-30 transition-all duration-300 opacity-0 scale-90";
+            }, 3000);
+        }
+
+        // CONTROL DE TRAZO DE ESPADA (Katana Trail)
+        let isDrawing = false;
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function startSlash(e) {
+            isDrawing = true;
+            const pos = getMousePos(e);
+            slashLine = [pos];
+            audio.playSlice();
+        }
+
+        function moveSlash(e) {
+            if (!isDrawing) return;
+            const pos = getMousePos(e);
+            slashLine.push(pos);
+            if (slashLine.length > 8) slashLine.shift();
+
+            const p1 = slashLine[slashLine.length - 2];
+            const p2 = slashLine[slashLine.length - 1];
+
+            if (p1 && p2 && gameState === 'PLAYING') {
+                for (let i = activeWords.length - 1; i >= 0; i--) {
+                    const word = activeWords[i];
+                    if (word.checkSlice(p1, p2)) {
+                        handleWordSliced(word);
+                    }
+                }
+            }
+        }
+
+        function endSlash() {
+            isDrawing = false;
+        }
+
+        canvas.addEventListener('mousedown', startSlash);
+        canvas.addEventListener('mousemove', moveSlash);
+        window.addEventListener('mouseup', endSlash);
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startSlash(e);
+        }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            moveSlash(e);
+        }, { passive: false });
+        canvas.addEventListener('touchend', endSlash);
+
+        // LÓGICA DE JUEGO CRUCIAL (Destruir palabras malas, perdonar palabras correctas)
+        function handleWordSliced(word) {
+            if (word.correct) {
+                // MAL: Rebanó una palabra correcta (Se equivocó)
+                lives--;
+                streak = 0;
+                audio.playWrong();
+                spawnParticles(word.x, word.y, '#f87171', 25);
+                createSplatter(word.x, word.y, 'bad');
+                showFeedback(false, '¡HONOR PERDIDO!', `"${word.text}" es correcta. ${word.fix}`);
+                updateLivesUI();
+                checkGameOver();
+            } else {
+                // BIEN: Destruyó con éxito un error ortográfico
+                score += 10 * Math.max(1, Math.floor(streak / 5));
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                
+                audio.playCorrect();
+                spawnParticles(word.x, word.y, '#34d399', 20);
+                createSplatter(word.x, word.y, 'good');
+                showFeedback(true, '¡ERROR DESTRUIDO!', `Falta eliminada. ${word.fix}`);
+            }
+            updateHUD();
+        }
+
+        function updateLivesUI() {
+            const spans = document.querySelectorAll('#lives-container span');
+            // Las vidas perdidas en Fruit Ninja se marcan con una cruz "X" roja brillante
+            for (let i = 0; i < 3; i++) {
+                if (i < (3 - lives)) {
+                    // Vida perdida -> Cruz roja vibrante
+                    spans[i].className = "text-red-600 drop-shadow-[0_0_10px_#ef4444] transition-colors duration-300";
+                } else {
+                    // Vida activa -> Cruz gris apagada
+                    spans[i].className = "text-zinc-700 transition-colors duration-300";
+                }
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('score-val').textContent = score;
+            const multiplier = Math.max(1, Math.floor(streak / 5));
+            document.getElementById('streak-val').textContent = `${streak} (x${multiplier})`;
+        }
+
+        function checkGameOver() {
+            if (lives <= 0) {
+                gameState = 'GAMEOVER';
+                document.getElementById('final-score').textContent = score;
+                document.getElementById('final-streak').textContent = maxStreak;
+                document.getElementById('hud').classList.add('hidden');
+                document.getElementById('screen-gameover').classList.remove('hidden');
+            }
+        }
+
+        // RENDERIZADO DEL BUCLE PRINCIPAL
+        function loop(timestamp) {
+            // Fondo de Madera Dojo con estilo de alta calidad
+            drawDojoWoodWall();
+
+            // Dibujar las manchas de tinta adheridas a la madera
+            for (let i = splatters.length - 1; i >= 0; i--) {
+                const sp = splatters[i];
+                sp.update();
+                sp.draw();
+                if (sp.alpha <= 0) splatters.splice(i, 1);
+            }
+
+            // Pétalos de Sakura cayendo suavemente
+            drawSakuraPetals();
+
+            if (gameState === 'PLAYING') {
+                // Control de Lanzamiento de pergaminos
+                if (timestamp - lastSpawnTime > spawnInterval) {
+                    spawnWord();
+                    lastSpawnTime = timestamp;
+                    // Progresión de spawn reducida
+                    spawnInterval = Math.max(1600, 3200 - score * 4);
+                }
+
+                // Actualizar pergaminos
+                for (let i = activeWords.length - 1; i >= 0; i--) {
+                    const word = activeWords[i];
+                    word.update();
+                    word.draw();
+
+                    // Si cae fuera de la pantalla por debajo
+                    if (word.y > canvas.height + 150) {
+                        if (!word.sliced) {
+                            if (word.correct) {
+                                // BIEN: Dejó pasar una palabra correcta intacta
+                                score += 5;
+                                streak++;
+                                if (streak > maxStreak) maxStreak = streak;
+                                audio.playCorrect();
+                                showFeedback(true, '¡SABIDURÍA ZEN!', `Bien hecho, la palabra correcta "${word.text}" pasó en paz.`);
+                                updateHUD();
+                            } else {
+                                // MAL: Se le escapó un error ortográfico sin rebanar
+                                lives--;
+                                streak = 0;
+                                audio.playWrong();
+                                showFeedback(false, '¡ERROR ESCAPADO!', `Debiste destruir la palabra incorrecta "${word.text}"`);
+                                updateLivesUI();
+                                updateHUD();
+                                checkGameOver();
+                            }
+                        }
+                        activeWords.splice(i, 1);
+                    }
+                }
+            } else {
+                // En pantallas inmóviles dibujar pergaminos estáticos para ambiente
+                activeWords.forEach(word => word.draw());
+            }
+
+            // Dibujar partículas
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.update();
+                p.draw();
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            // Trazado brillante de la espada del Shogun
+            drawSwordTrail();
+
+            requestAnimationFrame(loop);
+        }
+
+        // TEXTURA DE PARED DE MADERA (Canvas procedimental de Dojo)
+        function drawDojoWoodWall() {
+            // Fondo general marrón madera
+            ctx.fillStyle = '#261205';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Tablones horizontales
+            const plankHeight = 120;
+            ctx.strokeStyle = '#150902';
+            ctx.lineWidth = 4;
+            
+            for (let y = 0; y < canvas.height; y += plankHeight) {
+                // Color ligeramente variante para cada tablón
+                ctx.fillStyle = (Math.floor(y/plankHeight) % 2 === 0) ? '#2c1507' : '#231004';
+                ctx.fillRect(0, y, canvas.width, plankHeight);
+                ctx.strokeRect(-2, y, canvas.width + 4, plankHeight);
+
+                // Dibujar vetas suaves de la madera
+                ctx.save();
+                ctx.globalAlpha = 0.08;
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, y + 30);
+                ctx.bezierCurveTo(canvas.width*0.2, y+20, canvas.width*0.5, y+45, canvas.width, y+25);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, y + plankHeight - 30);
+                ctx.bezierCurveTo(canvas.width*0.3, y+plankHeight-15, canvas.width*0.7, y+plankHeight-40, canvas.width, y+plankHeight-20);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Sombra ambiental en las esquinas (Vignette)
+            const vign = ctx.createRadialGradient(canvas.width/2, canvas.height/2, Math.min(canvas.width, canvas.height)*0.3, canvas.width/2, canvas.height/2, Math.max(canvas.width, canvas.height)*0.8);
+            vign.addColorStop(0, 'rgba(0,0,0,0)');
+            vign.addColorStop(1, 'rgba(0,0,0,0.85)');
+            ctx.fillStyle = vign;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Dibujar pétalos de cerezo flotando (Sakura)
+        function drawSakuraPetals() {
+            ctx.save();
+            ctx.fillStyle = '#ffb7c5'; // Rosa sakura clásico
+            ctx.globalAlpha = 0.65;
+            
+            for (let i = 0; i < sakuraPetals.length; i++) {
+                const p = sakuraPetals[i];
+                p.y += p.v;
+                p.x += Math.sin(p.swing) * 0.5;
+                p.swing += 0.01;
+
+                if (p.y > canvas.height) {
+                    p.y = -10;
+                    p.x = Math.random() * canvas.width;
+                }
+
+                ctx.beginPath();
+                // Forma orgánica de pétalo ovalado
+                ctx.ellipse(p.x, p.y, p.r, p.r * 1.5, Math.PI / 4 + Math.sin(p.swing)*0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // Dibujar el trazo brillante de la Katana
+        function drawSwordTrail() {
+            if (slashLine.length < 2) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(slashLine[0].x, slashLine[0].y);
+            
+            for (let i = 1; i < slashLine.length; i++) {
+                ctx.lineTo(slashLine[i].x, slashLine[i].y);
+            }
+
+            ctx.strokeStyle = '#facc15'; // Estela dorada celestial
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.shadowColor = '#d97706';
+            ctx.shadowBlur = 12;
+            ctx.stroke();
+
+            // Centro blanco afilado de la hoja
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.shadowBlur = 0;
+            ctx.stroke();
+
+            ctx.restore();
+
+            if (!isDrawing && slashLine.length > 0) {
+                slashLine.shift();
+            }
+        }
+
+        function spawnWord() {
+            const list = wordBank[difficulty];
+            const randomWordObj = list[Math.floor(Math.random() * list.length)];
+            activeWords.push(new ActiveWord(randomWordObj));
+        }
+
+        // FLUJO Y ARRANQUE DEL JUEGO
+        function startGame(selectedDifficulty) {
+            difficulty = selectedDifficulty;
+            score = 0;
+            lives = 3;
+            streak = 0;
+            maxStreak = 0;
+            activeWords = [];
+            particles = [];
+            splatters = [];
+            slashLine = [];
+            spawnInterval = 3400; // Intervalo de inicio muy cómodo
+            lastSpawnTime = performance.now();
+            
+            updateLivesUI();
+            updateHUD();
+
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            
+            gameState = 'PLAYING';
+        }
+
+        document.getElementById('btn-diff-easy').addEventListener('click', () => {
+            startGame('EASY');
+        });
+        document.getElementById('btn-diff-hard').addEventListener('click', () => {
+            startGame('HARD');
+        });
+
+        // Toggle Sonido
+        const audioBtn = document.getElementById('btn-audio-toggle');
+        const audioIcon = document.getElementById('audio-icon');
+        const audioText = document.getElementById('audio-text');
+        
+        audioBtn.addEventListener('click', () => {
+            audio.enabled = !audio.enabled;
+            if (!audio.enabled) {
+                audioText.textContent = "Sonido: Silenciado";
+                audioIcon.className = 'fa-solid fa-volume-xmark text-lg text-zinc-500';
+            } else {
+                audioText.textContent = "Sonido: Activo";
+                audioIcon.className = 'fa-solid fa-volume-high text-lg';
+                audio.init();
+            }
+        });
+
+        const pauseBtn = document.getElementById('pause-btn');
+        const screenPause = document.getElementById('screen-pause');
+        pauseBtn.addEventListener('click', togglePause);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+        document.getElementById('btn-quit').addEventListener('click', () => {
+            screenPause.classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+            gameState = 'START';
+        });
+
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                screenPause.classList.remove('hidden');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                screenPause.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            startGame(difficulty);
+        });
+        document.getElementById('btn-menu').addEventListener('click', () => {
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+            gameState = 'START';
+        });
+
+        // Configuración inicial de arranque
+        resizeCanvas();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>

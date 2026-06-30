@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meteoritos Ortográficos - ¡Salva la Tierra!</title>
+    <!-- Tailwind CSS para diseño fluido y elegante -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron para títulos Sci-Fi, Inter para lectura ortográfica limpia -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Efecto de brillo de neón */
+        .neon-border {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+        .neon-text-green {
+            text-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+        }
+        .neon-text-red {
+            text-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden select-none">
+
+<!-- Contenedor Principal del Dashboard de Juego -->
+<div class="flex-1 flex flex-col md:flex-row h-full max-h-screen">
+    
+    <!-- LADO IZQUIERDO: Panel de Control del Juego y Lienzo Canvas -->
+    <div class="flex-1 flex flex-col relative bg-slate-900 border-r border-slate-800">
+        <!-- Barra de Estado Superior -->
+        <header class="bg-slate-950 p-4 border-b border-slate-800 flex justify-between items-center z-10">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">🚀</span>
+                <div>
+                    <h1 class="font-orbitron text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400 leading-none">
+                        METEORITOS ORTOGRÁFICOS
+                    </h1>
+                    <span class="text-xs text-slate-400 tracking-wider">Misión: ¡Destruye solo los errores!</span>
+                </div>
+            </div>
+            
+            <!-- Controles rápidos y Marcadores -->
+            <div class="flex items-center gap-6">
+                <div class="text-center">
+                    <span class="text-xs text-slate-400 block uppercase font-semibold">Puntaje</span>
+                    <span id="score-display" class="font-orbitron text-2xl font-bold text-yellow-400">0000</span>
+                </div>
+                <div class="text-center">
+                    <span class="text-xs text-slate-400 block uppercase font-semibold">Escudos</span>
+                    <div id="shields-container" class="flex gap-1 justify-center mt-1">
+                        <span class="text-blue-400 text-lg">❤️</span>
+                        <span class="text-blue-400 text-lg">❤️</span>
+                        <span class="text-blue-400 text-lg">❤️</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Contenedor del Canvas y overlays táctiles -->
+        <div class="flex-1 relative flex items-center justify-center bg-black overflow-hidden" id="canvas-container">
+            <!-- Canvas del Juego -->
+            <canvas id="game-canvas" class="block cursor-crosshair max-w-full max-h-full"></canvas>
+
+            <!-- Pantalla de Inicio -->
+            <div id="start-screen" class="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-6 text-center z-20">
+                <div class="max-w-md bg-slate-900/80 p-8 rounded-2xl border border-blue-500/30 backdrop-blur-md neon-border">
+                    <span class="text-6xl mb-4 block animate-bounce">☄️</span>
+                    <h2 class="font-orbitron text-2xl font-black text-blue-400 mb-2">¡INVASIÓN INMINENTE!</h2>
+                    <p class="text-sm text-slate-300 mb-6 leading-relaxed">
+                        Los meteoritos amenazan la Tierra con palabras escritas. Tu nave orbital <strong class="text-red-400">solo debe disparar a los errores ortográficos</strong>.
+                        <br><br>
+                        ¡Atención! Todos los meteoritos lucen idénticos en el radar. Debes <strong class="text-yellow-400">leer la palabra</strong> para saber si destruirla o dejarla pasar de forma segura.
+                    </p>
+                    <div class="bg-slate-950 p-4 rounded-xl text-left text-xs mb-6 space-y-2 border border-slate-800">
+                        <p class="font-semibold text-yellow-400">⌨️ CONTROLES:</p>
+                        <p>📱 <strong>Móvil/Touch:</strong> Arrastra para mover y apunta tu nave de forma automática hacia donde presiones.</p>
+                        <p>💻 <strong>Teclado:</strong> Flechas <kbd class="px-1.5 py-0.5 bg-slate-800 rounded">Izquierda</kbd> y <kbd class="px-1.5 py-0.5 bg-slate-800 rounded">Derecha</kbd> o <kbd class="px-1.5 py-0.5 bg-slate-800 rounded">A</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded">D</kbd> para moverte. <kbd class="px-3 py-0.5 bg-slate-800 rounded">Espacio</kbd> para disparar.</p>
+                    </div>
+                    <button id="start-btn" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 py-4 px-8 rounded-xl font-bold tracking-wide transition-all transform hover:scale-105 shadow-lg active:scale-95">
+                        INICIAR MISIÓN DE DEFENSA
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pantalla de Game Over -->
+            <div id="gameover-screen" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center z-20 hidden">
+                <div class="max-w-md bg-slate-900/90 p-8 rounded-2xl border border-red-500/30 backdrop-blur-md">
+                    <span class="text-6xl mb-4 block">💥</span>
+                    <h2 class="font-orbitron text-3xl font-black text-red-500 mb-2">ESCUDOS DESTRUIDOS</h2>
+                    <p class="text-slate-300 mb-4">La atmósfera terrestre ha colapsado ante la lluvia de errores.</p>
+                    <div class="bg-slate-950 p-4 rounded-xl mb-6">
+                        <p class="text-xs text-slate-400 uppercase tracking-widest mb-1">Puntuación Final</p>
+                        <p id="final-score" class="font-orbitron text-4xl font-black text-yellow-400">0000</p>
+                    </div>
+                    <button id="restart-btn" class="w-full bg-gradient-to-r from-red-500 to-orange-600 hover:from-red-600 hover:to-orange-700 py-4 px-8 rounded-xl font-bold tracking-wide transition-all transform hover:scale-105 shadow-lg active:scale-95">
+                        REINTENTAR OPERACIÓN
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controles táctiles adicionales en el pie para móviles -->
+        <div class="md:hidden bg-slate-950 p-4 border-t border-slate-800 flex justify-between items-center">
+            <button id="touch-left-btn" class="w-16 h-16 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 rounded-full flex items-center justify-center text-2xl select-none">◀</button>
+            <button id="touch-shoot-btn" class="flex-1 mx-4 h-16 bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 active:scale-95 rounded-full font-bold uppercase tracking-wider select-none text-white shadow-lg shadow-red-500/20 flex items-center justify-center gap-2">
+                <span>💥</span> DISPARAR
+            </button>
+            <button id="touch-right-btn" class="w-16 h-16 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 rounded-full flex items-center justify-center text-2xl select-none">▶</button>
+        </div>
+    </div>
+
+    <!-- LADO DERECHO: Bitácora Pedagógica y de Ortografía -->
+    <div class="w-full md:w-80 lg:w-96 bg-slate-950 p-6 flex flex-col h-full max-h-screen border-t md:border-t-0 border-slate-800">
+        <!-- Tarjeta de Feedback Activo de Ortografía -->
+        <div class="mb-6">
+            <h3 class="font-orbitron text-xs font-bold text-slate-400 tracking-wider uppercase mb-3 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+                Análisis en Tiempo Real
+            </h3>
+            <div id="feedback-panel" class="bg-slate-900 border border-slate-800 rounded-xl p-4 min-h-[140px] flex flex-col justify-center transition-all duration-300">
+                <p id="feedback-placeholder" class="text-sm text-slate-400 text-center italic">Esperando impactos en el escudo o disparos precisos...</p>
+                <div id="feedback-content" class="hidden">
+                    <span id="feedback-badge" class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md mb-2"></span>
+                    <h4 id="feedback-word" class="font-orbitron text-lg font-bold mb-1"></h4>
+                    <p id="feedback-rule" class="text-xs text-slate-300 leading-relaxed"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bitácora Permanente de Aprendizaje -->
+        <div class="flex-1 flex flex-col overflow-hidden min-h-[200px]">
+            <h3 class="font-orbitron text-xs font-bold text-slate-400 tracking-wider uppercase mb-3 flex items-center justify-between">
+                <span>📓 Historial de Misión</span>
+                <span id="log-count" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full text-[10px]">0</span>
+            </h3>
+            
+            <div id="rules-log" class="flex-1 overflow-y-auto space-y-3 pr-2 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
+                <!-- Se poblará dinámicamente con las reglas aprendidas/falladas -->
+                <div class="text-center py-6 text-xs text-slate-500">
+                    Tu bitácora registrará las reglas ortográficas de las palabras con las que juegues.
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pie del Panel Educativo -->
+        <div class="mt-6 pt-4 border-t border-slate-800 text-center">
+            <div class="flex items-center justify-center gap-2 text-xs text-slate-400">
+                <span>🔋 Nivel Actual:</span>
+                <span id="level-display" class="font-bold text-blue-400">Fácil</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Diccionario pedagógico balanceado con más de 140 palabras (70+ correctas y 70+ incorrectas) de múltiples categorías.
+const WORD_DATABASE = [
+    // === CATEGORÍA: B / V ===
+    { word: "Bicicleta", correct: true, rule: "Se escribe con 'B' las combinaciones con 'bl' y 'br', además del prefijo 'bici-'.", category: "B/V" },
+    { word: "Bisicleta", correct: false, correction: "Bicicleta", rule: "¡Incorrecto! 'Bicicleta' se escribe con 'B' al inicio y 'C' en su sílaba intermedia.", category: "B/V" },
+    { word: "Viento", correct: true, rule: "Se escribe con 'V'. Las palabras derivadas de 'viento' (ventolera, ventilador) también conservan la 'V'.", category: "B/V" },
+    { word: "Biento", correct: false, correction: "Viento", rule: "¡Incorrecto! Proviene del latín 'ventus', por ende se escribe siempre con 'V'.", category: "B/V" },
+    { word: "Abajo", correct: true, rule: "Es un adverbio de lugar que se escribe siempre con 'B'.", category: "B/V" },
+    { word: "Avajo", correct: false, correction: "Abajo", rule: "¡Incorrecto! El término 'avajo' no existe; el adverbio correcto se escribe con 'B'.", category: "B/V" },
+    { word: "Hervir", correct: true, rule: "Es una excepción a la regla general de los verbos terminados en '-bir'. Se escribe con 'V'.", category: "B/V" },
+    { word: "Herbir", correct: false, correction: "Hervir", rule: "¡Incorrecto! El verbo 'hervir' es una excepción y se escribe con 'V' (igual que 'servir' y 'vivir').", category: "B/V" },
+    { word: "Escribir", correct: true, rule: "Se escriben con 'B' todos los verbos terminados en '-bir' (como escribir, subir, prohibir).", category: "B/V" },
+    { word: "Escrivir", correct: false, correction: "Escribir", rule: "¡Incorrecto! Los verbos terminados en '-bir' se escriben con 'B' (excepto hervir, servir y vivir).", category: "B/V" },
+    { word: "Vivir", correct: true, rule: "Es otra excepción a la regla de verbos terminados en '-bir'. Se escribe con 'V'.", category: "B/V" },
+    { word: "Bibir", correct: false, correction: "Vivir", rule: "¡Incorrecto! El verbo 'vivir' y sus conjugaciones se escriben rigurosamente con 'V'.", category: "B/V" },
+    { word: "Servir", correct: true, rule: "Excepción a los verbos terminados en '-bir'. Se escribe con 'V'.", category: "B/V" },
+    { word: "Serbir", correct: false, correction: "Servir", rule: "¡Incorrecto! El verbo 'servir' pertenece al selecto grupo de excepciones que se escriben con 'V'.", category: "B/V" },
+    { word: "Buscar", correct: true, rule: "Se escriben con 'B' todas las palabras que comienzan con las sílabas 'bus-', 'bur-' y 'buz-'.", category: "B/V" },
+    { word: "Vuscar", correct: false, correction: "Buscar", rule: "¡Incorrecto! Las palabras que inician con 'bus-' se escriben estrictamente con 'B'.", category: "B/V" },
+    { word: "Burbuja", correct: true, rule: "Comienza con la sílaba 'bur-', la cual por regla ortográfica exige el uso de la 'B'.", category: "B/V" },
+    { word: "Vurbuja", correct: false, correction: "Burbuja", rule: "¡Incorrecto! La raíz 'bur-' requiere el uso de 'B' al inicio (burbuja, burla).", category: "B/V" },
+    { word: "Vulnerable", correct: true, rule: "Proviene de la raíz latina 'vulnerabilis' y se escribe siempre con 'V' al inicio.", category: "B/V" },
+    { word: "Bulnerable", correct: false, correction: "Vulnerable", rule: "¡Incorrecto! Se escribe con 'V'. No confundas con la regla de 'bur-', aquí la raíz es 'vul-'.", category: "B/V" },
+    { word: "Obvio", correct: true, rule: "Se escribe con 'V' después de las consonantes 'B', 'D' y 'N' (como en obvio, advertencia, enviar).", category: "B/V" },
+    { word: "Ovio", correct: false, correction: "Obvio", rule: "¡Incorrecto! 'Obvio' cuenta con el prefijo 'ob-' seguido de 'v', produciendo la combinación 'bv'.", category: "B/V" },
+    { word: "Advertencia", correct: true, rule: "Se escribe con 'V' después de la consonante 'D' (ad-vertencia).", category: "B/V" },
+    { word: "Adbertencia", correct: false, correction: "Advertencia", rule: "¡Incorrecto! Por regla, se escribe 'V' inmediatamente después de la letra 'D'.", category: "B/V" },
+    { word: "Enviar", correct: true, rule: "Se escribe con 'V' después de la consonante 'N' (en-viar).", category: "B/V" },
+    { word: "Enbiar", correct: false, correction: "Enviar", rule: "¡Incorrecto! Se escribe con 'V' después de 'N'. Recuerda que la combinación 'mb' es para otras palabras.", category: "B/V" },
+    { word: "Lluvia", correct: true, rule: "Las palabras que comienzan con la sílaba 'llu-' suelen llevar 'V' (lluvia, llavero).", category: "B/V" },
+    { word: "Llubia", correct: false, correction: "Lluvia", rule: "¡Incorrecto! 'Lluvia' y sus derivados (lluvioso, llovizna) se escriben con 'V'.", category: "B/V" },
+    { word: "Anduvo", correct: true, rule: "Los pretéritos indefinidos de los verbos andar, tener y estar se escriben con 'V' (anduvo, tuvo, estuvo).", category: "B/V" },
+    { word: "Andubo", correct: false, correction: "Anduvo", rule: "¡Incorrecto! Las terminaciones del pretérito de andar llevan 'V' (anduvo, anduviste).", category: "B/V" },
+
+    // === CATEGORÍA: C / S / Z ===
+    { word: "Zapatos", correct: true, rule: "Se escribe con 'Z' delante de las vocales 'a', 'o', 'u' para representar el fonema fricativo sordo.", category: "C/S/Z" },
+    { word: "Sapatos", correct: false, correction: "Zapatos", rule: "¡Incorrecto! 'Zapatos' se escribe originalmente con 'Z'. Evita el seseo escrito.", category: "C/S/Z" },
+    { word: "Cabeza", correct: true, rule: "Se escribe con 'Z' por derivar de raíces románicas específicas. Se usa 'Z' antes de la 'a'.", category: "C/S/Z" },
+    { word: "Cabesa", correct: false, correction: "Cabeza", rule: "¡Incorrecto! 'Cabeza' se escribe con 'Z', no te dejes confundir por la pronunciación.", category: "C/S/Z" },
+    { word: "Cesta", correct: true, rule: "El sonido sordo se representa con 'C' ante las vocales 'e' e 'i'.", category: "C/S/Z" },
+    { word: "Zesta", correct: false, correction: "Cesta", rule: "¡Incorrecto! El objeto contenedor 'cesta' se escribe con 'C' al inicio.", category: "C/S/Z" },
+    { word: "Hacer", correct: true, rule: "Los verbos terminados en '-cer' (excepto toser, coser, aser) se escriben siempre con 'C'.", category: "C/S/Z" },
+    { word: "Hazer", correct: false, correction: "Hacer", rule: "¡Incorrecto! El infinitivo del verbo 'hacer' se escribe rigurosamente con 'C'.", category: "C/S/Z" },
+    { word: "Decidir", correct: true, rule: "Proviene de la raíz latina 'decidere'. Se escribe con 'C' en su primera sílaba.", category: "C/S/Z" },
+    { word: "Desidir", correct: false, correction: "Decidir", rule: "¡Incorrecto! 'Decidir' se escribe con 'C' tras la primera 'e'.", category: "C/S/Z" },
+    { word: "Peces", correct: true, rule: "Los plurales de palabras que en singular terminan en 'Z' se escriben con 'C' (pez -> peces).", category: "C/S/Z" },
+    { word: "Peses", correct: false, correction: "Peces", rule: "¡Incorrecto! El plural del sustantivo 'pez' cambia la 'Z' por 'C' antes de la 'e'.", category: "C/S/Z" },
+    { word: "Lápices", correct: true, rule: "El plural de las palabras terminadas en 'Z' cambia a 'C' (lápiz -> lápices) y mantiene el acento.", category: "C/S/Z" },
+    { word: "Lápises", correct: false, correction: "Lápices", rule: "¡Incorrecto! Al pasar al plural, la 'Z' de 'lápiz' se transforma en 'C'.", category: "C/S/Z" },
+    { word: "Analizar", correct: true, rule: "Se escriben con 'Z' los verbos con sufijo '-izar' que denotan acción (analizar, realizar).", category: "C/S/Z" },
+    { word: "Analisar", correct: false, correction: "Analizar", rule: "¡Incorrecto! Los verbos que terminan con la acción '-izar' van con 'Z'.", category: "C/S/Z" },
+    { word: "Análisis", correct: true, rule: "El sustantivo 'análisis' es una palabra esdrújula que se escribe con 'S' en ambas sílabas.", category: "C/S/Z" },
+    { word: "Analizis", correct: false, correction: "Análisis", rule: "¡Incorrecto! 'Análisis' lleva 'S' y además requiere tilde en la primera 'a' por ser esdrújula.", category: "C/S/Z" },
+    { word: "Expresión", correct: true, rule: "Se escribe con '-sión' las palabras que derivan de adjetivos o sustantivos terminados en '-so', '-sor', '-sivo' (expreso -> expresión).", category: "C/S/Z" },
+    { word: "Expreción", correct: false, correction: "Expresión", rule: "¡Incorrecto! Deriva de 'expreso', por lo que su terminación correcta es '-sión' con 'S'.", category: "C/S/Z" },
+    { word: "Canción", correct: true, rule: "Se escribe con '-ción' cuando las palabras derivan de otras que terminan en '-to', '-tor', '-do' o '-dor' (canto -> canción).", category: "C/S/Z" },
+    { word: "Cansión", correct: false, correction: "Canción", rule: "¡Incorrecto! Proviene de 'canto', de modo que adopta la terminación '-ción' con 'C'.", category: "C/S/Z" },
+    { word: "Comprensión", correct: true, rule: "Se escribe con 'S' porque deriva del adjetivo 'comprensivo' (terminación en -sivo).", category: "C/S/Z" },
+    { word: "Comprención", correct: false, correction: "Comprensión", rule: "¡Incorrecto! Deriva de 'comprensivo', por lo que exige el sufijo '-sión' con 'S'.", category: "C/S/Z" },
+    { word: "Decisión", correct: true, rule: "Deriva del adjetivo 'decisivo' o del verbo 'decidir'. Se escribe con 'S' en su terminación.", category: "C/S/Z" },
+    { word: "Decición", correct: false, correction: "Decisión", rule: "¡Incorrecto! La terminación de 'decisión' se escribe con 'S', no con 'C'.", category: "C/S/Z" },
+    { word: "Agradecer", correct: true, rule: "Los verbos cuyo infinitivo termina en '-ecer' se escriben con 'C' (agradecer, pertenecer).", category: "C/S/Z" },
+    { word: "Agradezer", correct: false, correction: "Agradecer", rule: "¡Incorrecto! La terminación de infinitivos '-ecer' se escribe siempre con 'C'.", category: "C/S/Z" },
+    { word: "Sencillo", correct: true, rule: "Se escribe con 'S' al inicio. No hay regla de 'Z' o 'C' para el sonido inicial en esta palabra.", category: "C/S/Z" },
+    { word: "Zencillo", correct: false, correction: "Sencillo", rule: "¡Incorrecto! La palabra 'sencillo' se escribe originalmente con 'S'.", category: "C/S/Z" },
+
+    // === CATEGORÍA: H ===
+    { word: "Huevo", correct: true, rule: "Se escriben con 'H' todas las palabras que comienzan con los diptongos 'ia', 'ie', 'ue', 'ui'.", category: "H" },
+    { word: "Uevo", correct: false, correction: "Huevo", rule: "¡Incorrecto! Falta la 'H' inicial obligatoria ante el diptongo 'ue' (huevo, hueso).", category: "H" },
+    { word: "Hijo", correct: true, rule: "Proviene de la evolución del latín 'filius' a la 'H' muda castellana. Se escribe con 'H'.", category: "H" },
+    { word: "Ijo", correct: false, correction: "Hijo", rule: "¡Incorrecto! 'Hijo' requiere 'H' inicial obligatoria en español.", category: "H" },
+    { word: "Zanahoria", correct: true, rule: "Tiene una 'H' intermedia intercalada que actúa de separador silábico mudo.", category: "H" },
+    { word: "Zanaoria", correct: false, correction: "Zanahoria", rule: "¡Incorrecto! Olvidaste la 'H' intercalada entre las vocales 'a' y 'o' de 'zanahoria'.", category: "H" },
+    { word: "Hablar", correct: true, rule: "Todas las formas del verbo 'hablar' se escriben con 'H' inicial por raíz etimológica.", category: "H" },
+    { word: "Ablar", correct: false, correction: "Hablar", rule: "¡Incorrecto! El infinitivo del verbo 'hablar' requiere siempre llevar 'H' inicial.", category: "H" },
+    { word: "Hielo", correct: true, rule: "Lleva 'H' inicial obligatoria por iniciar con el diptongo 'ie'.", category: "H" },
+    { word: "Ielo", correct: false, correction: "Hielo", rule: "¡Incorrecto! Las palabras que comienzan por el diptongo 'ie' se escriben con 'H'.", category: "H" },
+    { word: "Huida", correct: true, rule: "Se escribe con 'H' por iniciar con el diptongo 'ui'.", category: "H" },
+    { word: "Uida", correct: false, correction: "Huida", rule: "¡Incorrecto! Requiere 'H' inicial por comenzar con el diptongo 'ui'.", category: "H" },
+    { word: "Hecho", correct: true, rule: "Forma del verbo 'hacer' (participio), la cual se escribe con 'H' inicial.", category: "H" },
+    { word: "Echo", correct: false, correction: "Hecho", rule: "¡Incorrecto! Aunque 'echo' existe (del verbo echar), para referirse al suceso o acción de hacer se requiere 'Hecho' con 'H'.", category: "H" },
+    { word: "Echar", correct: true, rule: "El verbo 'echar' (tirar o deponer) jamás lleva 'H' al inicio.", category: "H" },
+    { word: "Hechar", correct: false, correction: "Echar", rule: "¡Incorrecto! El verbo 'echar' no lleva 'H'. Recuerda el dicho: 'Se echa la hache al suelo'.", category: "H" },
+    { word: "Haber", correct: true, rule: "El verbo auxiliar 'haber' se escribe con 'H' y además con 'B'.", category: "H" },
+    { word: "Aber", correct: false, correction: "Haber", rule: "¡Incorrecto! No confundir 'a ver' (mirar) con el verbo 'haber', el cual requiere 'H' y 'B'.", category: "H" },
+    { word: "Ahorrar", correct: true, rule: "Lleva una 'H' intercalada que separa la 'a' de la 'o'.", category: "H" },
+    { word: "Aorrar", correct: false, correction: "Ahorrar", rule: "¡Incorrecto! 'Ahorrar' se escribe con una 'H' muda intercalada.", category: "H" },
+    { word: "Hospital", correct: true, rule: "Se escriben con 'H' las palabras que empiezan por los prefijos 'host-' y 'hosp-' (hospital, hostería).", category: "H" },
+    { word: "Ospital", correct: false, correction: "Hospital", rule: "¡Incorrecto! Las palabras que inician con 'hosp-' deben llevar 'H'.", category: "H" },
+    { word: "Humano", correct: true, rule: "Se escriben con 'H' las palabras que empiezan por 'hum-' seguido de una vocal.", category: "H" },
+    { word: "Umano", correct: false, correction: "Humano", rule: "¡Incorrecto! La sílaba inicial 'hum-' seguida de vocal exige llevar 'H'.", category: "H" },
+    { word: "Hormiga", correct: true, rule: "Proviene del latín 'formica'. Conserva la 'H' inicial como sustituta histórica de la 'F'.", category: "H" },
+    { word: "Ormiga", correct: false, correction: "Hormiga", rule: "¡Incorrecto! El sustantivo 'hormiga' requiere llevar 'H' inicial.", category: "H" },
+
+    // === CATEGORÍA: G / J ===
+    { word: "Gente", correct: true, rule: "Se escribe con 'G' antes de 'e' o 'i' en la mayoría de palabras que contienen la secuencia 'gen-'.", category: "G/J" },
+    { word: "Jente", correct: false, correction: "Gente", rule: "¡Incorrecto! El término 'gente' se escribe obligatoriamente con 'G'.", category: "G/J" },
+    { word: "Viaje", correct: true, rule: "Las palabras terminadas en '-aje' o '-eje' se escriben siempre con 'J' (viaje, garaje, peaje).", category: "G/J" },
+    { word: "Viage", correct: false, correction: "Viaje", rule: "¡Incorrecto! Las palabras castellanas con la terminación '-aje' se escriben con 'J'.", category: "G/J" },
+    { word: "Berenjena", correct: true, rule: "Es una palabra de origen árabe que se escribe con 'J' antes de la 'e'.", category: "G/J" },
+    { word: "Berengena", correct: false, correction: "Berenjena", rule: "¡Incorrecto! 'Berenjena' se escribe con 'J', no con 'G'.", category: "G/J" },
+    { word: "Extranjero", correct: true, rule: "Las palabras que terminan en los sufijos '-jero' o '-jera' se escriben con 'J' (extranjero, consejera).", category: "G/J" },
+    { word: "Extrangero", correct: false, correction: "Extranjero", rule: "¡Incorrecto! La terminación '-jero' exige ser escrita con 'J'.", category: "G/J" },
+    { word: "Ligero", correct: true, rule: "Es una de las pocas excepciones a la regla de palabras terminadas en '-jero'. Se escribe con 'G'.", category: "G/J" },
+    { word: "Lijero", correct: false, correction: "Ligero", rule: "¡Incorrecto! 'Ligero' es una excepción y se escribe con 'G' en vez de 'J'.", category: "G/J" },
+    { word: "Corregir", correct: true, rule: "Los verbos que terminan en '-ger' y '-gir' se escriben con 'G' en su infinitivo (corregir, proteger).", category: "G/J" },
+    { word: "Correjir", correct: false, correction: "Corregir", rule: "¡Incorrecto! La terminación verbal '-gir' se escribe con 'G'.", category: "G/J" },
+    { word: "Crujir", correct: true, rule: "Es una excepción a la regla de los verbos terminados en '-gir'. Se escribe con 'J'.", category: "G/J" },
+    { word: "Crugir", correct: false, correction: "Crujir", rule: "¡Incorrecto! El verbo 'crujir' se escribe con 'J' por ser una excepción clave.", category: "G/J" },
+    { word: "Tejer", correct: true, rule: "Es otra excepción notable de la regla de verbos terminados en '-ger'. Se escribe con 'J'.", category: "G/J" },
+    { word: "Teger", correct: false, correction: "Tejer", rule: "¡Incorrecto! El verbo 'tejer' es una de las excepciones y se escribe con 'J'.", category: "G/J" },
+    { word: "Escoger", correct: true, rule: "Los infinitivos terminados en '-ger' se escriben con 'G' (escoger, encoger).", category: "G/J" },
+    { word: "Escojer", correct: false, correction: "Escoger", rule: "¡Incorrecto! Se escribe con 'G' porque los verbos terminados en '-ger' usan esa consonante.", category: "G/J" },
+    { word: "Gimnasio", correct: true, rule: "Las palabras que inician con 'gim-' se escriben con 'G' (gimnasia, gimnasta).", category: "G/J" },
+    { word: "Jimnasio", correct: false, correction: "Gimnasio", rule: "¡Incorrecto! Se escribe con 'G' al inicio por comenzar con la raíz 'gim-'.", category: "G/J" },
+    { word: "Garaje", correct: true, rule: "Se escribe con 'J' por su terminación en '-aje', derivada de préstamos lingüísticos.", category: "G/J" },
+    { word: "Garage", correct: false, correction: "Garaje", rule: "¡Incorrecto! Aunque en francés se escriba con 'g', en español la adaptación es 'garaje' con 'J'.", category: "G/J" },
+    { word: "Reloj", correct: true, rule: "Se escribe con 'J' en su terminación singular (plural: relojes).", category: "G/J" },
+    { word: "Relog", correct: false, correction: "Reloj", rule: "¡Incorrecto! Las palabras que terminan en sonido de 'J' sorda se escriben con 'J', no con 'G'.", category: "G/J" },
+
+    // === CATEGORÍA: TILDES Y ACENTUACIÓN ===
+    { word: "Árbol", correct: true, rule: "Es una palabra llana que termina en consonante distinta de 'N' o 'S', por lo que lleva tilde en la 'A'.", category: "Tildes" },
+    { word: "Arbol", correct: false, correction: "Árbol", rule: "¡Incorrecto! Requiere tilde en la 'A' por ser llana terminada en una consonante que no es 'N' ni 'S'.", category: "Tildes" },
+    { word: "Café", correct: true, rule: "Es una palabra aguda terminada en vocal, por lo que lleva tilde obligatoria en la última sílaba.", category: "Tildes" },
+    { word: "Cafe", correct: false, correction: "Café", rule: "¡Incorrecto! Falta la tilde en la 'E' por ser palabra aguda terminada en vocal.", category: "Tildes" },
+    { word: "Música", correct: true, rule: "Es una palabra esdrújula. Todas las palabras esdrújulas llevan tilde sin excepción.", category: "Tildes" },
+    { word: "Musica", correct: false, correction: "Música", rule: "¡Incorrecto! Requiere tilde en la 'U' por ser una palabra esdrújula.", category: "Tildes" },
+    { word: "Sábado", correct: true, rule: "Es una palabra esdrújula y, por ende, lleva acento ortográfico en la antepenúltima sílaba.", category: "Tildes" },
+    { word: "Sabado", correct: false, correction: "Sábado", rule: "¡Incorrecto! Al ser palabra esdrújula, debe llevar tilde en la primera 'A'.", category: "Tildes" },
+    { word: "Lápiz", correct: true, rule: "Es una palabra llana terminada en 'Z' (consonante distinta de 'N' o 'S'), por lo tanto lleva tilde.", category: "Tildes" },
+    { word: "Lapiz", correct: false, correction: "Lápiz", rule: "¡Incorrecto! Lleva tilde en la 'A' por ser llana terminada en una consonante que no es 'N' ni 'S'.", category: "Tildes" },
+    { word: "Fácil", correct: true, rule: "Es una palabra llana terminada en 'L', lo que exige tilde en la antepenúltima sílaba.", category: "Tildes" },
+    { word: "Facil", correct: false, correction: "Fácil", rule: "¡Incorrecto! Requiere tilde en la 'A' por las reglas de acentuación de las llanas.", category: "Tildes" },
+    { word: "Día", correct: true, rule: "Lleva tilde para deshacer el diptongo (hiato de vocal cerrada tónica 'í' y vocal abierta 'a').", category: "Tildes" },
+    { word: "Dia", correct: false, correction: "Día", rule: "¡Incorrecto! El hiato requiere tilde en la 'I' para romper la unión silábica natural.", category: "Tildes" },
+    { word: "Sofá", correct: true, rule: "Palabra aguda que termina en vocal; requiere tilde en la 'A'.", category: "Tildes" },
+    { word: "Sofa", correct: false, correction: "Sofá", rule: "¡Incorrecto! Las palabras agudas que terminan en vocal deben llevar tilde obligatoriamente.", category: "Tildes" },
+    { word: "Teléfono", correct: true, rule: "Palabra esdrújula que siempre se acentúa en la sílaba 'lé'.", category: "Tildes" },
+    { word: "Telefono", correct: false, correction: "Teléfono", rule: "¡Incorrecto! Al ser palabra esdrújula, debe llevar tilde en la segunda 'E'.", category: "Tildes" },
+
+    // === CATEGORÍA: Y / LL ===
+    { word: "Yegua", correct: true, rule: "Se escribe con 'Y' al inicio por raíz léxica del latín equa.", category: "Y/LL" },
+    { word: "Llegua", correct: false, correction: "Yegua", rule: "¡Incorrecto! El animal hembra del caballo se escribe estrictamente con 'Y'.", category: "Y/LL" },
+    { word: "Yema", correct: true, rule: "Se escribe con 'Y'. Se usa para designar la parte central del huevo o la punta del dedo.", category: "Y/LL" },
+    { word: "Llema", correct: false, correction: "Yema", rule: "¡Incorrecto! 'Yema' se escribe con 'Y', no te confundas con la pronunciación del yeísmo.", category: "Y/LL" },
+    { word: "Proyecto", correct: true, rule: "Se escribe con 'Y' la sílaba 'yec' tras el prefijo 'pro-' (proyecto, inyectar).", category: "Y/LL" },
+    { word: "Prollecto", correct: false, correction: "Proyecto", rule: "¡Incorrecto! La sílaba intermedia de esta palabra se escribe con 'Y'.", category: "Y/LL" },
+    { word: "Inyección", correct: true, rule: "Lleva 'Y' porque se encuentra tras la consonante 'N' en el prefijo 'in-'.", category: "Y/LL" },
+    { word: "Inllección", correct: false, correction: "Inyección", rule: "¡Incorrecto! Se escribe con 'Y' y además lleva tilde en la 'O' por ser aguda terminada en 'N'.", category: "Y/LL" },
+    { word: "Arroyo", correct: true, rule: "Significa riachuelo o corriente de agua, y se escribe con 'Y'.", category: "Y/LL" },
+    { word: "Arrollo", correct: false, correction: "Arroyo", rule: "¡Incorrecto! Aunque 'arrollo' existe (del verbo arrollar), el sustantivo que designa un riachuelo es 'Arroyo' con 'Y'.", category: "Y/LL" },
+    { word: "Caballo", correct: true, rule: "Se escribe con 'Ll' por su origen etimológico medieval.", category: "Y/LL" },
+    { word: "Cabayo", correct: false, correction: "Caballo", rule: "¡Incorrecto! El animal 'caballo' se escribe obligatoriamente con doble 'L' ('Ll').", category: "Y/LL" },
+    { word: "Castillo", correct: true, rule: "Los sustantivos y adjetivos terminados en los sufijos '-illo' o '-illa' se escriben con 'Ll'.", category: "Y/LL" },
+    { word: "Castiyo", correct: false, correction: "Castillo", rule: "¡Incorrecto! El sufijo diminutivo o nominal '-illo' se escribe siempre con 'Ll'.", category: "Y/LL" },
+    { word: "Cuchillo", correct: true, rule: "Se escribe con 'Ll' por terminar en el sufijo nominal '-illo'.", category: "Y/LL" },
+    { word: "Cuchiyo", correct: false, correction: "Cuchillo", rule: "¡Incorrecto! La palabra 'cuchillo' termina con el sufijo instrumental '-illo' con 'Ll'.", category: "Y/LL" },
+    { word: "Maravilla", correct: true, rule: "Las terminaciones de palabras en '-illa' se escriben con 'Ll'.", category: "Y/LL" },
+    { word: "Maraviya", correct: false, correction: "Maravilla", rule: "¡Incorrecto! El sustantivo 'maravilla' exige la grafía 'Ll' en su sílaba final.", category: "Y/LL" }
+];
+
+// Creación de efectos de sonido sintetizados dinámicamente mediante el navegador. No requiere hosting externo de audio.
+class SoundController {
+    constructor() {
+        this.ctx = null;
+    }
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+    playLaser() {
+        if (!this.ctx) return;
+        let osc = this.ctx.createOscillator();
+        let gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.15);
+        
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.15);
+    }
+    playExplosion() {
+        if (!this.ctx) return;
+        let osc = this.ctx.createOscillator();
+        let gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(20, this.ctx.currentTime + 0.3);
+        
+        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+        
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.3);
+    }
+    playSuccess() {
+        if (!this.ctx) return;
+        let now = this.ctx.currentTime;
+        let osc = this.ctx.createOscillator();
+        let gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(880, now + 0.1);
+        
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+        
+        osc.start();
+        osc.stop(now + 0.25);
+    }
+    playFailure() {
+        if (!this.ctx) return;
+        let now = this.ctx.currentTime;
+        let osc = this.ctx.createOscillator();
+        let gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.setValueAtTime(110, now + 0.15);
+        
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.45);
+        
+        osc.start();
+        osc.stop(now + 0.45);
+    }
+}
+const sounds = new SoundController();
+
+// Preparar el lienzo de renderizado con adaptabilidad High-DPI y diseño responsive.
+const canvas = document.getElementById("game-canvas");
+const ctx = canvas.getContext("2d");
+const canvasContainer = document.getElementById("canvas-container");
+
+function resizeCanvas() {
+    // Escalamiento dinámico para mantener la nitidez y evitar estiramientos no deseados
+    const dpr = window.devicePixelRatio || 1;
+    const width = canvasContainer.clientWidth;
+    const height = canvasContainer.clientHeight;
+    
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    
+    ctx.scale(dpr, dpr);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+let score = 0;
+let shields = 3;
+let level = 1;
+let gameActive = false;
+let wordsLogged = [];
+
+// Entidades del Juego
+let ship = {
+    x: 0,
+    y: 0,
+    width: 50,
+    height: 40,
+    speed: 7,
+    targetX: null // Control por apuntado del mouse/touch
+};
+
+let meteorites = [];
+let lasers = [];
+let particles = [];
+let stars = [];
+
+// Inicialización de Fondo de Estrellas
+for (let i = 0; i < 60; i++) {
+    stars.push({
+        x: Math.random() * canvasContainer.clientWidth,
+        y: Math.random() * canvasContainer.clientHeight,
+        size: Math.random() * 2 + 0.5,
+        speed: Math.random() * 1.5 + 0.2
+    });
+}
+
+// Variables del Teclado
+const keys = { ArrowLeft: false, ArrowRight: false, KeyA: false, KeyD: false, Space: false };
+
+// Soporte de Teclado
+window.addEventListener("keydown", (e) => {
+    if (e.code in keys) {
+        keys[e.code] = true;
+        if (e.code === 'Space' && gameActive) {
+            e.preventDefault(); // Evita scroll de pantalla
+            shootLaser();
+        }
+    }
+});
+window.addEventListener("keyup", (e) => {
+    if (e.code in keys) keys[e.code] = false;
+});
+
+// Soporte de ratón y táctil en el Canvas
+canvas.addEventListener("mousemove", (e) => {
+    if (!gameActive) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvasContainer.clientWidth / rect.width;
+    ship.targetX = (e.clientX - rect.left) * scaleX;
+});
+
+canvas.addEventListener("mousedown", (e) => {
+    if (!gameActive) return;
+    sounds.init();
+    shootLaser();
+});
+
+// Soporte táctil en pantalla móvil
+canvas.addEventListener("touchstart", (e) => {
+    if (!gameActive) return;
+    sounds.init();
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvasContainer.clientWidth / rect.width;
+    ship.targetX = (touch.clientX - rect.left) * scaleX;
+    shootLaser();
+}, { passive: true });
+
+canvas.addEventListener("touchmove", (e) => {
+    if (!gameActive) return;
+    const touch = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvasContainer.clientWidth / rect.width;
+    ship.targetX = (touch.clientX - rect.left) * scaleX;
+}, { passive: true });
+
+// Botones virtuales en pantalla móvil
+document.getElementById("touch-left-btn").addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    keys.ArrowLeft = true;
+}, { passive: false });
+document.getElementById("touch-left-btn").addEventListener("touchend", () => {
+    keys.ArrowLeft = false;
+});
+
+document.getElementById("touch-right-btn").addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    keys.ArrowRight = true;
+}, { passive: false });
+document.getElementById("touch-right-btn").addEventListener("touchend", () => {
+    keys.ArrowRight = false;
+});
+
+document.getElementById("touch-shoot-btn").addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    sounds.init();
+    shootLaser();
+}, { passive: false });
+
+let meteoriteTimer = 0;
+let meteoriteInterval = 1600; // Milisegundos entre caídas iniciales
+let lastSpawnZone = 0; // Para alternar columnas (0: Izquierda, 1: Centro, 2: Derecha)
+
+function spawnMeteorite() {
+    const width = canvasContainer.clientWidth;
+    // Seleccionar palabra aleatoria
+    const wordData = WORD_DATABASE[Math.floor(Math.random() * WORD_DATABASE.length)];
+    
+    // Evitar que aparezcan dos iguales simultáneamente para evitar duplicados repetitivos
+    if (meteorites.some(m => m.text === wordData.word)) return;
+
+    // Calcular velocidad basada en nivel
+    const baseSpeed = 1.4 + (level * 0.25);
+    const speed = baseSpeed + Math.random() * 0.4;
+    const radius = 35 + Math.random() * 8;
+
+    // Distribución aleatoria inteligente por carriles (Izquierda, Centro, Derecha)
+    let zone = Math.floor(Math.random() * 3);
+    if (zone === lastSpawnZone) {
+        zone = (zone + 1) % 3; // Forzar cambio de carril para evitar solapamientos
+    }
+    lastSpawnZone = zone;
+
+    // Calcular coordenadas X basadas en la zona elegida
+    const zoneWidth = width / 3;
+    const minX = zone * zoneWidth + radius;
+    const maxX = (zone + 1) * zoneWidth - radius;
+    const x = minX + Math.random() * (maxX - minX);
+
+    meteorites.push({
+        x: x,
+        y: -50,
+        radius: radius,
+        speed: speed,
+        text: wordData.word,
+        isCorrect: wordData.correct,
+        rule: wordData.rule,
+        category: wordData.category,
+        correction: wordData.correction || null,
+        angle: 0,
+        rotationSpeed: (Math.random() - 0.5) * 0.02
+    });
+}
+
+function shootLaser() {
+    sounds.playLaser();
+    lasers.push({
+        x: ship.x,
+        y: ship.y - ship.height,
+        speed: 13, // Láser veloz para responder al ritmo del juego
+        radius: 4
+    });
+}
+
+function createExplosion(x, y, color) {
+    sounds.playExplosion();
+    const particleCount = 25;
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 4;
+        particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: Math.random() * 3 + 1,
+            color: color,
+            alpha: 1,
+            decay: 0.015 + Math.random() * 0.02
+        });
+    }
+}
+
+function logSpellingRule(word, correct, rule, wasDestroyed) {
+    // Añadir regla a la bitácora educativa del panel derecho
+    const logContainer = document.getElementById("rules-log");
+    const countBadge = document.getElementById("log-count");
+    
+    // Si la lista de la bitácora tiene el texto marcador por defecto, limpiarla
+    if (wordsLogged.length === 0) {
+        logContainer.innerHTML = "";
+    }
+
+    // Evitar duplicar la misma palabra inmediatamente en la lista para no cansar al jugador
+    if (wordsLogged.some(item => item.word === word)) return;
+
+    wordsLogged.unshift({ word, correct, rule });
+    countBadge.innerText = wordsLogged.length;
+
+    // Construir interfaz para el historial
+    const card = document.createElement("div");
+    card.className = `p-3 rounded-lg text-xs leading-relaxed border transition-all duration-300 transform scale-95 ${
+        wasDestroyed 
+            ? (correct ? "bg-red-950/40 border-red-500/40 text-red-100 animate-pulse" : "bg-green-950/40 border-green-500/40 text-green-100")
+            : (correct ? "bg-indigo-950/40 border-indigo-500/40 text-indigo-100" : "bg-amber-950/40 border-amber-500/40 text-amber-100")
+    }`;
+
+    // Título y cuerpo del historial
+    let icon = "⚠️";
+    let statusText = "";
+    if (wasDestroyed) {
+        if (correct) {
+            statusText = "¡Error! Palabra correcta destruida";
+            icon = "❌";
+        } else {
+            statusText = "¡Gran disparo! Error neutralizado";
+            icon = "✅";
+        }
+    } else {
+        if (correct) {
+            statusText = "Paso seguro de palabra correcta";
+            icon = "🛡️";
+        } else {
+            statusText = "¡Alerta! Un error impactó la Tierra";
+            icon = "💥";
+        }
+    }
+
+    card.innerHTML = `
+        <div class="flex justify-between items-center mb-1 font-semibold">
+            <span>${icon} ${statusText}</span>
+            <span class="opacity-90 font-bold font-mono bg-slate-950/60 px-1.5 py-0.5 rounded text-yellow-400">${word}</span>
+        </div>
+        <p class="text-slate-300 font-sans">${rule}</p>
+    `;
+
+    // Insertar al inicio de la bitácora
+    logContainer.insertBefore(card, logContainer.firstChild);
+
+    // Actualizar Panel Educativo Central (Sección Activa)
+    const feedbackPanel = document.getElementById("feedback-panel");
+    const placeholder = document.getElementById("feedback-placeholder");
+    const feedbackContent = document.getElementById("feedback-content");
+    const feedbackBadge = document.getElementById("feedback-badge");
+    const feedbackWord = document.getElementById("feedback-word");
+    const feedbackRule = document.getElementById("feedback-rule");
+
+    placeholder.classList.add("hidden");
+    feedbackContent.classList.remove("hidden");
+
+    // Estilos dinámicos para el Panel en base al resultado
+    feedbackWord.innerText = word;
+    feedbackRule.innerText = rule;
+
+    if (wasDestroyed && !correct) {
+        // Correcto: Destruyó error
+        feedbackPanel.className = "bg-green-950/50 border border-green-500 rounded-xl p-4 min-h-[140px] flex flex-col justify-center transition-all duration-300 neon-border shadow-green-500/10";
+        feedbackBadge.className = "inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md mb-2 bg-green-500 text-black";
+        feedbackBadge.innerText = "¡IMPACTO PRECISO!";
+    } else if (wasDestroyed && correct) {
+        // Incorrecto: Destruyó correcta
+        feedbackPanel.className = "bg-red-950/50 border border-red-500 rounded-xl p-4 min-h-[140px] flex flex-col justify-center transition-all duration-300 neon-border shadow-red-500/10";
+        feedbackBadge.className = "inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md mb-2 bg-red-500 text-white";
+        feedbackBadge.innerText = "¡ALERTA: DESTRUIDA UNA CORRECTA!";
+    } else if (!wasDestroyed && correct) {
+        // Correcto: Dejó pasar correcta
+        feedbackPanel.className = "bg-blue-950/50 border border-blue-500 rounded-xl p-4 min-h-[140px] flex flex-col justify-center transition-all duration-300 neon-border shadow-blue-500/10";
+        feedbackBadge.className = "inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md mb-2 bg-blue-500 text-white";
+        feedbackBadge.innerText = "¡SABIA ELECCIÓN DE PASO!";
+    } else {
+        // Incorrecto: Dejó pasar error
+        feedbackPanel.className = "bg-amber-950/50 border border-amber-500 rounded-xl p-4 min-h-[140px] flex flex-col justify-center transition-all duration-300 neon-border shadow-amber-500/10";
+        feedbackBadge.className = "inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-md mb-2 bg-amber-500 text-black";
+        feedbackBadge.innerText = "¡EL ERROR DAÑÓ LOS ESCUDOS!";
+    }
+}
+
+function updateGame() {
+    const width = canvasContainer.clientWidth;
+    const height = canvasContainer.clientHeight;
+
+    // Actualizar fondo de estrellas
+    stars.forEach(star => {
+        star.y += star.speed;
+        if (star.y > height) {
+            star.y = 0;
+            star.x = Math.random() * width;
+        }
+    });
+
+    // Actualizar posición de la Nave
+    if (ship.targetX !== null) {
+        const diff = ship.targetX - ship.x;
+        ship.x += diff * 0.15; // Suavizado de movimiento interactivo
+    } else {
+        if (keys.ArrowLeft || keys.KeyA) ship.x = Math.max(ship.width/2, ship.x - ship.speed);
+        if (keys.ArrowRight || keys.KeyD) ship.x = Math.min(width - ship.width/2, ship.x + ship.speed);
+    }
+    ship.y = height - 50;
+
+    // Actualizar Lasers de la nave
+    for (let i = lasers.length - 1; i >= 0; i--) {
+        const l = lasers[i];
+        l.y -= l.speed;
+        if (l.y < 0) {
+            lasers.splice(i, 1);
+        }
+    }
+
+    // Actualizar Partículas
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+            particles.splice(i, 1);
+        }
+    }
+
+    // Progresión de dificultad basada en puntuación
+    level = Math.min(5, Math.floor(score / 120) + 1);
+    document.getElementById("level-display").innerText = `Nivel ${level} (${level === 1 ? 'Fácil' : level === 2 ? 'Normal' : level === 3 ? 'Intermedio' : level === 4 ? 'Avanzado' : 'Experto'})`;
+    
+    // Intervalo de spawn rápido y ágil
+    meteoriteInterval = Math.max(650, 1500 - (level * 200));
+
+    // Generar nuevos meteoritos periódicamente
+    meteoriteTimer += 1000 / 60;
+    if (meteoriteTimer >= meteoriteInterval) {
+        spawnMeteorite();
+        meteoriteTimer = 0;
+    }
+
+    // Actualizar Meteoritos
+    for (let i = meteorites.length - 1; i >= 0; i--) {
+        const m = meteorites[i];
+        m.y += m.speed;
+        m.angle += m.rotationSpeed;
+
+        // Detección de impacto del meteorito con el suelo de la Tierra (base de la pantalla)
+        if (m.y - m.radius > height) {
+            if (m.isCorrect) {
+                // Correcto: Buena decisión al dejarlo pasar, suma puntos
+                score += 5;
+                sounds.playSuccess();
+                logSpellingRule(m.text, m.isCorrect, m.rule, false);
+            } else {
+                // Incorrecto: Dejaste caer una falta de ortografía a la Tierra
+                shields--;
+                sounds.playFailure();
+                createExplosion(m.x, height - 10, "#ef4444");
+                logSpellingRule(m.text, m.isCorrect, m.rule, false);
+                updateShieldsUI();
+                if (shields <= 0) endGame();
+            }
+            meteorites.splice(i, 1);
+            continue;
+        }
+
+        // Colisión entre Lasers y Meteoritos
+        for (let j = lasers.length - 1; j >= 0; j--) {
+            const l = lasers[j];
+            const dist = Math.hypot(l.x - m.x, l.y - m.y);
+            
+            // Detección matemática simple de colisión circular extendida
+            if (dist < m.radius + l.radius) {
+                lasers.splice(j, 1); // Remover laser
+                
+                if (!m.isCorrect) {
+                    // Correcto: Destruyó una palabra errónea
+                    score += 10;
+                    createExplosion(m.x, m.y, "#22c55e");
+                    logSpellingRule(m.text, m.isCorrect, m.rule, true);
+                } else {
+                    // Incorrecto: Destruyó una palabra perfectamente correcta
+                    shields--;
+                    createExplosion(m.x, m.y, "#ef4444");
+                    logSpellingRule(m.text, m.isCorrect, m.rule, true);
+                    updateShieldsUI();
+                    if (shields <= 0) endGame();
+                }
+                
+                meteorites.splice(i, 1); // Remover meteorito destruido
+                break;
+            }
+        }
+    }
+
+    // Actualizar marcador visual del DOM
+    document.getElementById("score-display").innerText = String(score).padStart(4, '0');
+}
+
+function updateShieldsUI() {
+    const container = document.getElementById("shields-container");
+    container.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+        const shieldSpan = document.createElement("span");
+        if (i < shields) {
+            shieldSpan.innerText = "❤️";
+            shieldSpan.className = "text-blue-400 text-lg transition-transform transform scale-100 hover:scale-110";
+        } else {
+            shieldSpan.innerText = "🖤";
+            shieldSpan.className = "text-slate-700 text-lg opacity-40";
+        }
+        container.appendChild(shieldSpan);
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvasContainer.clientWidth, canvasContainer.clientHeight);
+
+    // 1. Dibujar el Espacio Estrellado
+    ctx.fillStyle = "#ffffff";
+    stars.forEach(star => {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // 2. Dibujar las Estelas de Partículas
+    particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // 3. Dibujar la Nave Orbital del Jugador
+    ctx.save();
+    ctx.translate(ship.x, ship.y);
+    
+    // Dibujar propulsores ardientes
+    if (Math.random() > 0.3) {
+        ctx.fillStyle = "#ff4500";
+        ctx.beginPath();
+        ctx.moveTo(-10, 15);
+        ctx.lineTo(0, 25 + Math.random() * 8);
+        ctx.lineTo(10, 15);
+        ctx.closePath();
+        ctx.fill();
+    }
+    
+    // Cuerpo principal de la nave en diseño vectorial Sci-Fi
+    ctx.strokeStyle = "#3b82f6";
+    ctx.lineWidth = 3;
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.moveTo(0, -ship.height / 2); // Punta superior de la nave
+    ctx.lineTo(ship.width / 2, ship.height / 2);
+    ctx.lineTo(ship.width / 4, ship.height / 4);
+    ctx.lineTo(-ship.width / 4, ship.height / 4);
+    ctx.lineTo(-ship.width / 2, ship.height / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Luces de la cabina
+    ctx.fillStyle = "#60a5fa";
+    ctx.beginPath();
+    ctx.arc(0, -5, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Dibujar Rayos Láser
+    lasers.forEach(l => {
+        ctx.save();
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = "#3b82f6";
+        ctx.fillStyle = "#60a5fa";
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, l.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // 5. Dibujar Meteoritos (CON BORDES ABSOLUTAMENTE IDÉNTICOS PARA EVITAR EL TRUCO)
+    meteorites.forEach(m => {
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.angle);
+
+        // Estela orbital del meteorito (Mismo brillo sutil para ambos para no revelar pistas)
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = "rgba(100, 116, 139, 0.5)";
+
+        // Forma rocosa del asteroide dibujado dinámicamente con color neutro
+        ctx.fillStyle = "#334155"; // Piedra oscura espacial
+        ctx.strokeStyle = "#475569"; // Bordes de roca gris espacial neutro para TODO tipo de palabras
+        ctx.lineWidth = 2.5;
+        
+        ctx.beginPath();
+        // Vértices irregulares para darle aspecto de roca natural
+        const vertexCount = 8;
+        for (let i = 0; i < vertexCount; i++) {
+            const angle = (i / vertexCount) * Math.PI * 2;
+            const factor = 0.85 + Math.sin(i * 1.5) * 0.15; // Deformación controlada
+            const rx = Math.cos(angle) * m.radius * factor;
+            const ry = Math.sin(angle) * m.radius * factor;
+            if (i === 0) ctx.moveTo(rx, ry);
+            else ctx.lineTo(rx, ry);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Pequeño cráter en el meteorito para mayor textura realista
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(-m.radius * 0.3, -m.radius * 0.2, m.radius * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // 6. Dibujar texto de las palabras (No rotatorio para que sea perfectamente legible)
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        
+        ctx.font = "bold 15px 'Inter', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // Sombra de fondo negra detrás del texto para alta legibilidad en el espacio
+        ctx.shadowColor = "#000000";
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#000000";
+        ctx.strokeText(m.text, 0, 0);
+
+        // Color de letra blanco suave universal
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(m.text, 0, 0);
+        ctx.restore();
+    });
+}
+
+let animationFrameId = null;
+
+function gameLoop() {
+    if (!gameActive) return;
+    updateGame();
+    draw();
+    animationFrameId = requestAnimationFrame(gameLoop);
+}
+
+function startGame() {
+    // Restablecer valores base del juego
+    score = 0;
+    shields = 3;
+    level = 1;
+    meteorites = [];
+    lasers = [];
+    particles = [];
+    wordsLogged = [];
+    meteoriteTimer = 0;
+    
+    // Limpiar bitácora
+    document.getElementById("rules-log").innerHTML = `
+        <div class="text-center py-6 text-xs text-slate-500">
+            Misión iniciada. Esperando impactos para bitácora...
+        </div>
+    `;
+    document.getElementById("log-count").innerText = "0";
+    document.getElementById("score-display").innerText = "0000";
+    document.getElementById("level-display").innerText = "Nivel 1 (Fácil)";
+    updateShieldsUI();
+
+    // Reiniciar UI de Feedback
+    document.getElementById("feedback-placeholder").classList.remove("hidden");
+    document.getElementById("feedback-content").classList.add("hidden");
+    document.getElementById("feedback-panel").className = "bg-slate-900 border border-slate-800 rounded-xl p-4 min-h-[140px] flex flex-col justify-center transition-all duration-300";
+
+    // Ocultar overlays
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("gameover-screen").classList.add("hidden");
+
+    // Activar juego y loop
+    gameActive = true;
+    sounds.init();
+    
+    // Posicionar nave en el centro inicial
+    ship.x = canvasContainer.clientWidth / 2;
+    ship.targetX = null;
+
+    if (animationFrameId) cancelAnimationFrame(animationFrameId);
+    gameLoop();
+}
+
+function endGame() {
+    gameActive = false;
+    if (animationFrameId) cancelAnimationFrame(animationFrameId);
+    
+    document.getElementById("final-score").innerText = String(score).padStart(4, '0');
+    document.getElementById("gameover-screen").classList.remove("hidden");
+}
+
+// Vinculación de botones del DOM
+document.getElementById("start-btn").addEventListener("click", startGame);
+document.getElementById("restart-btn").addEventListener("click", startGame);
+
+// Disparador de redibujo ante la carga inicial
+window.onload = function() {
+    resizeCanvas();
+    draw();
+};
+</script>
+</body>
+</html>

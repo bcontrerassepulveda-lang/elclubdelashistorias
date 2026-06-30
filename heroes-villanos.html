@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Forja de Héroes y Villanos</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Bangers&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        comic: ['Bangers', 'cursive'],
+                    },
+                    colors: {
+                        hero: {
+                            light: '#eff6ff',
+                            dark: '#1e3a8a',
+                        },
+                        villain: {
+                            light: '#111827',
+                            dark: '#030712',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Bloquear el scroll para mantener todo en 1 pantalla */
+        body {
+            transition: background-color 0.8s ease, color 0.8s ease;
+            overflow: hidden; /* Evita que el usuario tenga que bajar */
+            height: 100dvh; /* Usa viewport height dinámico */
+            position: relative;
+        }
+
+        /* Temas de Fondo */
+        body.theme-hero {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            color: #1e3a8a;
+        }
+        body.theme-villain {
+            background: linear-gradient(135deg, #111827 0%, #030712 100%);
+            color: #d1d5db;
+        }
+
+        /* Estilos de la Lista y Transiciones */
+        .trait-item {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Resaltado Amarillo (Héroe) */
+        .highlight-hero {
+            background-color: #fde047 !important; /* Amarillo */
+            border-color: #eab308 !important;
+            color: #1e3a8a !important;
+            opacity: 1 !important;
+            transform: scale(1.03) translateX(10px);
+            box-shadow: 0 10px 25px -5px rgba(234, 179, 8, 0.4);
+        }
+        .highlight-hero .icon-container {
+            background-color: rgba(30, 58, 138, 0.15) !important;
+            color: #1e3a8a !important;
+        }
+
+        /* Resaltado Verde (Villano) */
+        .highlight-villain {
+            background-color: #a3e635 !important; /* Verde Ácido */
+            border-color: #65a30d !important;
+            color: #052e16 !important;
+            opacity: 1 !important;
+            transform: scale(1.03) translateX(10px);
+            box-shadow: 0 10px 25px -5px rgba(132, 204, 22, 0.4);
+        }
+        .highlight-villain .icon-container {
+            background-color: rgba(5, 46, 22, 0.15) !important;
+            color: #052e16 !important;
+        }
+
+        /* Switch Toggle */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #84cc16;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #7e22ce;
+        }
+
+        /* Canvas de fondo */
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Animación de la sinopsis */
+        .synopsis-box {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease-out;
+            display: none;
+        }
+        .synopsis-box.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* El modal padre tiene altura limitada: esta composición reserva espacio real para la sinopsis. */
+        .forge-layout {
+            align-items: stretch !important;
+            justify-content: center;
+        }
+
+        .forge-controls {
+            min-height: 0;
+            justify-content: flex-start;
+        }
+
+        #forgeBtn {
+            width: auto !important;
+            max-width: 100%;
+            padding: 0.65rem 1.5rem !important;
+            font-size: clamp(1.2rem, 2.6vh, 1.75rem) !important;
+            line-height: 1.05;
+        }
+
+        #synopsisContainer {
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        @media (min-width: 768px) {
+            .forge-layout {
+                padding: 1.1rem 1.75rem !important;
+                gap: 1.75rem !important;
+            }
+
+            #mainTitle {
+                margin-bottom: 0.25rem;
+                font-size: clamp(2.2rem, 6vh, 4rem) !important;
+            }
+
+            #mainDesc {
+                margin-bottom: 0.75rem !important;
+                font-size: clamp(0.78rem, 1.8vh, 1rem) !important;
+                line-height: 1.35;
+            }
+
+            .forge-mode-switch {
+                margin-bottom: 0.8rem !important;
+            }
+
+            #synopsisContainer {
+                flex: 1 1 auto;
+                margin-top: 0.8rem !important;
+                padding: 0.9rem !important;
+            }
+
+            #synopsisTitle {
+                margin-bottom: 0.4rem !important;
+                font-size: clamp(1rem, 2.2vh, 1.25rem) !important;
+            }
+
+            #synopsisText {
+                font-size: clamp(0.78rem, 1.75vh, 0.98rem) !important;
+                line-height: 1.35 !important;
+            }
+
+            #synopsisContainer button {
+                margin-top: 0.55rem !important;
+            }
+        }
+
+        @media (max-width: 767px) {
+            body {
+                height: auto;
+                min-height: 100dvh;
+                overflow-x: hidden;
+                overflow-y: auto;
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+
+            .forge-layout {
+                height: auto !important;
+                min-height: 100dvh;
+                align-items: center !important;
+                justify-content: flex-start !important;
+                gap: 1rem !important;
+                padding: 4.5rem 1rem 1.25rem !important;
+            }
+
+            .forge-controls { flex: 0 0 auto; }
+            #mainTitle { margin-bottom: .35rem; font-size: 2.55rem !important; }
+            #mainDesc { margin-bottom: .8rem !important; line-height: 1.35; }
+            .forge-mode-switch { margin-bottom: 1rem !important; }
+            #forgeBtn { width: 100% !important; min-height: 52px; }
+            #traitsList { flex: 0 0 auto; padding-bottom: 1rem; }
+            .trait-item { min-height: 58px; }
+            #synopsisContainer { max-height: none; overflow: visible; }
+        }
+    </style>
+</head>
+
+<body class="theme-hero antialiased selection:bg-yellow-300 selection:text-black">
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Estructura de 2 columnas para que todo encaje sin bajar -->
+    <div class="forge-layout h-full w-full max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-center p-4 md:p-8 gap-6 md:gap-12 relative z-10">
+        
+        <!-- PANEL IZQUIERDO: Controles y Sinopsis -->
+        <div class="forge-controls flex-1 w-full flex flex-col items-center md:items-start text-center md:text-left">
+            
+            <h1 class="font-comic text-4xl md:text-6xl lg:text-7xl mb-2 tracking-wider transition-colors duration-500 leading-none" id="mainTitle">
+                LA FORJA DE <br class="hidden md:block"/><span class="text-yellow-500" id="titleSpan">HÉROES</span>
+            </h1>
+            <p class="text-sm md:text-base max-w-md mb-6 opacity-80" id="mainDesc">
+                El destino del mundo está en tus manos. Define las luces y sombras de tu próximo gran protagonista.
+            </p>
+
+            <!-- Switch de Tema -->
+            <div class="forge-mode-switch flex items-center justify-center md:justify-start space-x-4 mb-8">
+                <span class="text-lg font-bold font-comic text-blue-600 dark:text-blue-400" id="labelHero">HÉROE</span>
+                <div class="relative inline-block w-16 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" name="toggle" id="themeToggle" class="toggle-checkbox absolute block w-8 h-8 rounded-full bg-white border-4 appearance-none cursor-pointer transition-all duration-300 z-10 top-0 left-0 border-blue-500" onclick="switchTheme()"/>
+                    <label for="themeToggle" class="toggle-label block overflow-hidden h-8 rounded-full bg-blue-500 cursor-pointer transition-colors duration-300"></label>
+                </div>
+                <span class="text-lg font-bold font-comic text-gray-400" id="labelVillain">VILLANO</span>
+            </div>
+
+            <!-- Botón Forjar -->
+            <button id="forgeBtn" onclick="forgeCharacter()" class="w-full md:w-auto relative overflow-hidden font-comic text-2xl md:text-3xl px-8 py-4 rounded-full text-white bg-blue-600 hover:bg-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.6)] transform transition hover:scale-105 active:scale-95 group">
+                <span class="relative z-10"><i class="fas fa-hammer mr-2"></i> ¡FORJAR PERSONAJE!</span>
+                <div class="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-20 group-hover:animate-[shine_1s_infinite]"></div>
+            </button>
+
+            <!-- Contenedor de Sinopsis (Aparece al final) -->
+            <div id="synopsisContainer" class="synopsis-box w-full mt-6 p-5 rounded-2xl relative overflow-hidden backdrop-blur-md">
+                <div class="absolute inset-0 bg-white/60 dark:bg-black/60 z-0 border-2" id="synopsisBg"></div>
+                <div class="relative z-10">
+                    <h2 class="font-comic text-xl mb-2 border-b-2 pb-1 inline-block" id="synopsisTitle">SINOPSIS DEL CUENTO</h2>
+                    <p id="synopsisText" class="text-sm md:text-base leading-tight italic font-medium"></p>
+                    <button onclick="copyToClipboard()" class="mt-3 px-4 py-1.5 rounded text-xs font-bold flex items-center gap-2 hover:bg-black/10 dark:hover:bg-white/10 transition border border-current">
+                        <i class="fas fa-copy"></i> Copiar historia
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- PANEL DERECHO: Lista de Atributos -->
+        <div class="flex-1 w-full max-w-lg flex flex-col gap-2 md:gap-3" id="traitsList">
+            
+            <!-- Item 1 -->
+            <div class="trait-item relative flex items-center p-2 md:p-3 rounded-xl border-2 border-transparent bg-white/40 dark:bg-black/40 backdrop-blur-sm opacity-50">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 icon-container mr-3 md:mr-4 shrink-0">
+                    <i class="fas fa-mask"></i>
+                </div>
+                <div class="text-left flex-1 min-w-0">
+                    <h3 class="text-[10px] md:text-xs uppercase tracking-wider font-bold opacity-70">Nombre en Clave</h3>
+                    <p class="text-base md:text-lg font-bold slot-value leading-tight truncate" id="slot-name">---</p>
+                </div>
+            </div>
+
+            <!-- Item 2 -->
+            <div class="trait-item relative flex items-center p-2 md:p-3 rounded-xl border-2 border-transparent bg-white/40 dark:bg-black/40 backdrop-blur-sm opacity-50">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 icon-container mr-3 md:mr-4 shrink-0">
+                    <i class="fas fa-user-secret"></i>
+                </div>
+                <div class="text-left flex-1 min-w-0">
+                    <h3 class="text-[10px] md:text-xs uppercase tracking-wider font-bold opacity-70">La Máscara</h3>
+                    <p class="text-sm md:text-base font-bold slot-value leading-tight truncate" id="slot-alterEgo">---</p>
+                </div>
+            </div>
+
+            <!-- Item 3 -->
+            <div class="trait-item relative flex items-center p-2 md:p-3 rounded-xl border-2 border-transparent bg-white/40 dark:bg-black/40 backdrop-blur-sm opacity-50">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 icon-container mr-3 md:mr-4 shrink-0">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <div class="text-left flex-1 min-w-0">
+                    <h3 class="text-[10px] md:text-xs uppercase tracking-wider font-bold opacity-70">Habilidad Singular</h3>
+                    <p class="text-sm md:text-base font-bold slot-value leading-tight truncate" id="slot-power">---</p>
+                </div>
+            </div>
+
+            <!-- Item 4 -->
+            <div class="trait-item relative flex items-center p-2 md:p-3 rounded-xl border-2 border-transparent bg-white/40 dark:bg-black/40 backdrop-blur-sm opacity-50">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 icon-container mr-3 md:mr-4 shrink-0">
+                    <i class="fas fa-heart-crack"></i>
+                </div>
+                <div class="text-left flex-1 min-w-0">
+                    <h3 class="text-[10px] md:text-xs uppercase tracking-wider font-bold opacity-70">Debilidad Crítica</h3>
+                    <p class="text-sm md:text-base font-bold slot-value leading-tight truncate" id="slot-weakness">---</p>
+                </div>
+            </div>
+
+            <!-- Item 5 -->
+            <div class="trait-item relative flex items-center p-2 md:p-3 rounded-xl border-2 border-transparent bg-white/40 dark:bg-black/40 backdrop-blur-sm opacity-50">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 icon-container mr-3 md:mr-4 shrink-0">
+                    <i class="fas fa-book-journal-whills"></i>
+                </div>
+                <div class="text-left flex-1 min-w-0">
+                    <h3 class="text-[10px] md:text-xs uppercase tracking-wider font-bold opacity-70">Tragedia de Origen</h3>
+                    <p class="text-sm md:text-base font-bold slot-value leading-tight truncate" id="slot-origin">---</p>
+                </div>
+            </div>
+
+            <!-- Item 6 -->
+            <div class="trait-item relative flex items-center p-2 md:p-3 rounded-xl border-2 border-transparent bg-white/40 dark:bg-black/40 backdrop-blur-sm opacity-50">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 icon-container mr-3 md:mr-4 shrink-0">
+                    <i class="fas fa-dungeon"></i>
+                </div>
+                <div class="text-left flex-1 min-w-0">
+                    <h3 class="text-[10px] md:text-xs uppercase tracking-wider font-bold opacity-70">La Guarida</h3>
+                    <p class="text-sm md:text-base font-bold slot-value leading-tight truncate" id="slot-lair">---</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Datos (Database)
+        const db = {
+            hero: {
+                names: [
+                    "Centinela Solar", "Capitana Nova", "Espectro de Luz", "Dama Carmesí", "Guardián de Jade",
+                    "Voltio", "Quasar", "Valquiria de Neón", "Escudo de Plata", "Halcón de Acero",
+                    "Eco Cuántico", "Titán de Cristal", "Estrella del Alba", "Sombra Justiciera", "Mago del Tiempo"
+                ],
+                alterEgos: [
+                    "Periodista muy tímido", "Profesora con miopía", "Chef perfeccionista", "Millonario con insomnio", "Estudiante con tres trabajos",
+                    "Paseador de perros", "Mecánico endeudado", "Bibliotecario taciturno", "Atleta olímpico retirado", "Paramédico nocturno",
+                    "Músico callejero", "Programador freelance", "Jardinero botánico", "Actriz de teatro", "Guardaespaldas novato"
+                ],
+                powers: [
+                    "Manipular la gravedad inanimada", "Rebobinar el tiempo 5 segundos", "Tecnopatía (hablar con IA)", "Crear escudos irrompibles", "Absorber energía y devolverla",
+                    "Sanar absorbiendo heridas", "Moverse a velocidad del sonido", "Controlar el magnetismo animal", "Crear portales de bolsillo", "Leer memorias al tacto",
+                    "Transformarse en humo", "Modificar la densidad de su cuerpo", "Hablar con todas las especies", "Controlar la luz ambiental", "Proyectar emociones"
+                ],
+                weaknesses: [
+                    "Música clásica anula su poder", "Tiene un código estricto que impide mentir", "El agua salada drena su energía", "Depende de un artefacto de luz solar", "Sufre de acrofobia paralizante",
+                    "Pierde recuerdos al usar su don", "Siente empatía extrema al dolor rival", "Necesita dormir 12 horas seguidas", "Sus poderes fallan si tiene hambre", "El cobre le causa alergia letal",
+                    "Pierde la vista en presencia de magia", "Se debilita con los insultos verbales", "Tiene una batería corporal muy limitada", "No puede cruzar corrientes de agua", "Sufre fobia a espacios cerrados"
+                ],
+                origins: [
+                    "Su mentor desapareció en un portal", "Sobrevivió a un accidente de tren", "Falló al salvar a su mejor amigo", "Halló un artefacto alienígena", "Recibió el llamado de una deidad antigua",
+                    "Participó en un experimento médico", "Heredó el manto a regañadientes", "Un rayo cósmico impactó su cuerpo", "Nació en una dimensión extinta", "Hizo una promesa en el lecho de muerte",
+                    "Descubrió una conspiración global", "Despertó tras siglos de letargo", "Un ser de luz le otorgó poderes", "Desarrolló una mutación genética tardía", "Escapó de un laboratorio secreto"
+                ],
+                lairs: [
+                    "Estación de metro abandonada", "Ático de un rascacielos", "Observatorio en la montaña", "Sótano de una pizzería", "Nave espacial en un lago",
+                    "Dojo tras una cascada", "Vagón de tren dimensional", "Biblioteca mágica oculta", "Faro en la costa brumosa", "Invernadero subterráneo",
+                    "Torre de reloj victoriana", "Refugio nuclear remodelado", "Cueva de cristal resonante", "Granja aislada del mundo", "Garaje de taller mecánico"
+                ]
+            },
+            villain: {
+                names: [
+                    "Doctor Colapso", "Barón Vacío", "Señor de la Ceniza", "Reina Veneno", "Mente Maestra",
+                    "Sombra Nocturna", "Profeta Roto", "Cráneo de Cristal", "Eco de Hierro", "Dama del Caos",
+                    "El Relojero", "Maestro de Marionetas", "Leviatán", "Espectro Carmesí", "Rey de Espinas"
+                ],
+                alterEgos: [
+                    "Político carismático amado", "Directora de ONG benéfica", "Científico del alcantarillado", "Crítico de arte esnob", "Niño prodigio aburrido",
+                    "Juez implacable y respetado", "Alcalde de la ciudad", "Presentador de televisión", "Cirujano de élite", "Heredera de una fortuna",
+                    "Dueño de parque de atracciones", "Falso líder espiritual", "Jefe de policía corrupto", "Abogado de celebridades", "Psiquiatra de criminales"
+                ],
+                powers: [
+                    "Controlar pesadillas ajenas", "Cristalizar la sangre", "Anular poderes en 10 metros", "Crear ilusiones sólidas", "Absorber miedos para crecer",
+                    "Manipular la fricción", "Invocar clones temporales", "Convertir sonido en fuego", "Borrar identidades de la mente", "Animar objetos inanimados",
+                    "Controlar el clima localmente", "Generar campos de decadencia", "Hipnosis a través de pantallas", "Transformar emociones en toxina", "Alterar la gravedad local"
+                ],
+                weaknesses: [
+                    "Tiene un ego descomunal que subestima", "Necesita consumir oro para vivir", "Sufre obsesión por dejar acertijos", "Siente terror absoluto a los espejos", "No puede abandonar su ciudad natal",
+                    "Sufre ataques de ira que le ciegan", "Tiene alergia a las flores comunes", "No soporta la luz de la luna llena", "Su propio poder envejece su cuerpo", "Necesita aprobación del público",
+                    "Su mente es vulnerable a las campanas", "Sufre paranoia extrema y desconfianza", "Pierde totalmente su poder en el silencio", "Tiene miedo irracional al fuego", "Depende vitalmente de un bastón"
+                ],
+                origins: [
+                    "Sufrió rechazo por su aspecto", "Un héroe destruyó su hogar", "Descubrió que el mundo es simulación", "Sufrió la traición de su propia familia", "Cree que debe dominar para salvar",
+                    "Un hechizo oscuro corrompió su alma", "Perdió su trabajo injustamente", "Sufrió abandono en otra dimensión", "El sistema le arrebató a su familia", "Visiones terribles del futuro lo enloquecieron",
+                    "Escuchó los susurros de un dios oscuro", "Buscó la inmortalidad a cualquier costo", "Sobrevivió a un experimento militar fallido", "Robó un poder para curarse", "Su propio pueblo le condenó al exilio"
+                ],
+                lairs: [
+                    "Corporación fantasma", "Catedral sumergida", "Dirigible entre las nubes", "Fábrica de juguetes", "Volcán dormido",
+                    "Subsótano del Banco", "Castillo de espejos", "Mansión victoriana embrujada", "Red de túneles secretos", "Laboratorio orbital",
+                    "Antiguo manicomio abandonado", "Isla artificial móvil", "Bóveda en el Ártico", "Penthouse hipertecnológico", "Casino flotante"
+                ]
+            }
+        };
+
+        let currentTheme = 'hero';
+        let isForging = false;
+        
+        const themeToggle = document.getElementById('themeToggle');
+        const mainTitle = document.getElementById('mainTitle');
+        const titleSpan = document.getElementById('titleSpan');
+        const mainDesc = document.getElementById('mainDesc');
+        const labelHero = document.getElementById('labelHero');
+        const labelVillain = document.getElementById('labelVillain');
+        const forgeBtn = document.getElementById('forgeBtn');
+        const synopsisContainer = document.getElementById('synopsisContainer');
+        const synopsisText = document.getElementById('synopsisText');
+
+        function switchTheme() {
+            if (isForging) {
+                themeToggle.checked = !themeToggle.checked; 
+                return;
+            }
+
+            const isVillain = themeToggle.checked;
+            currentTheme = isVillain ? 'villain' : 'hero';
+            
+            // Ocultar sinopsis y resetear lista
+            synopsisContainer.style.display = 'none';
+            synopsisContainer.classList.remove('visible');
+            resetListItems();
+
+            document.body.className = `theme-${currentTheme} antialiased selection:bg-yellow-300 selection:text-black`;
+            
+            if (isVillain) {
+                titleSpan.textContent = "VILLANOS";
+                titleSpan.className = "text-lime-500 glitch-text inline-block relative";
+                mainDesc.textContent = "Crea un antagonista misterioso y descubre qué problema traerá a la historia.";
+                
+                labelVillain.classList.replace('text-gray-400', 'text-purple-500');
+                labelHero.classList.replace('text-blue-600', 'text-gray-400');
+                labelHero.classList.remove('dark:text-blue-400');
+
+                forgeBtn.className = "w-full md:w-auto relative overflow-hidden font-comic text-2xl md:text-3xl px-8 py-4 rounded-full text-black bg-lime-500 hover:bg-lime-400 shadow-[0_0_20px_rgba(132,204,22,0.6)] transform transition hover:scale-105 active:scale-95 group";
+                forgeBtn.innerHTML = `<span class="relative z-10"><i class="fas fa-skull mr-2"></i> ¡CREAR ANTAGONISTA!</span>
+                <div class="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-40 group-hover:animate-[shine_1s_infinite]"></div>`;
+
+                updateIconColors('text-purple-400', 'bg-purple-500/20');
+                document.getElementById('synopsisBg').className = 'absolute inset-0 bg-gray-900/80 border-2 border-purple-800 z-0';
+                document.getElementById('synopsisTitle').className = 'font-comic text-xl mb-2 border-b-2 border-lime-500 text-lime-500 pb-1 inline-block';
+
+            } else {
+                titleSpan.textContent = "HÉROES";
+                titleSpan.className = "text-yellow-500";
+                mainDesc.textContent = "El destino del mundo está en tus manos. Define las luces y sombras de tu protagonista.";
+                
+                labelHero.classList.replace('text-gray-400', 'text-blue-600');
+                labelHero.classList.add('dark:text-blue-400');
+                labelVillain.classList.replace('text-purple-500', 'text-gray-400');
+
+                forgeBtn.className = "w-full md:w-auto relative overflow-hidden font-comic text-2xl md:text-3xl px-8 py-4 rounded-full text-white bg-blue-600 hover:bg-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.6)] transform transition hover:scale-105 active:scale-95 group";
+                forgeBtn.innerHTML = `<span class="relative z-10"><i class="fas fa-hammer mr-2"></i> ¡FORJAR PERSONAJE!</span>
+                <div class="absolute top-0 -inset-full h-full w-1/2 z-5 block transform -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-20 group-hover:animate-[shine_1s_infinite]"></div>`;
+
+                updateIconColors('text-blue-600', 'bg-blue-500/20');
+                document.getElementById('synopsisBg').className = 'absolute inset-0 bg-white/80 border-2 border-blue-200 z-0';
+                document.getElementById('synopsisTitle').className = 'font-comic text-xl mb-2 border-b-2 border-yellow-500 text-blue-800 pb-1 inline-block';
+            }
+            initParticles();
+        }
+
+        function updateIconColors(textColor, bgColor) {
+            const icons = document.querySelectorAll('.icon-container');
+            icons.forEach(container => {
+                container.className = `w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center text-lg md:text-xl icon-container mr-3 md:mr-4 shrink-0 ${textColor} ${bgColor}`;
+            });
+        }
+
+        function resetListItems() {
+            document.querySelectorAll('.trait-item').forEach(item => {
+                item.classList.remove('highlight-hero', 'highlight-villain');
+                item.querySelector('.slot-value').textContent = '---';
+            });
+        }
+
+        async function forgeCharacter() {
+            if (isForging) return;
+            isForging = true;
+            
+            // UI bloqueada mientras se forja
+            forgeBtn.disabled = true;
+            forgeBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            synopsisContainer.style.display = 'none';
+            synopsisContainer.classList.remove('visible');
+            
+            resetListItems();
+
+            const slots = [
+                { id: 'slot-name', data: db[currentTheme].names },
+                { id: 'slot-alterEgo', data: db[currentTheme].alterEgos },
+                { id: 'slot-power', data: db[currentTheme].powers },
+                { id: 'slot-weakness', data: db[currentTheme].weaknesses },
+                { id: 'slot-origin', data: db[currentTheme].origins },
+                { id: 'slot-lair', data: db[currentTheme].lairs }
+            ];
+
+            const finalResults = [];
+            const cycleIntervals = [];
+
+            // 1. Iniciar efecto de ruleta (todas las ranuras giran a la vez)
+            for (let i = 0; i < slots.length; i++) {
+                const slot = slots[i];
+                const el = document.getElementById(slot.id);
+                // Cambiar el texto cada 50-80ms para generar el efecto de azar rápido
+                const intervalId = setInterval(() => {
+                    el.textContent = slot.data[Math.floor(Math.random() * slot.data.length)];
+                }, 50 + Math.random() * 30); 
+                cycleIntervals.push(intervalId);
+            }
+
+            // 2. Bucle progresivo: detener una ranura cada 1 segundo
+            for (let i = 0; i < slots.length; i++) {
+                // Esperar exactamente 1 segundo
+                await new Promise(resolve => setTimeout(resolve, 1000));
+
+                const slot = slots[i];
+                const el = document.getElementById(slot.id);
+                
+                // Detener el giro de ESTA ranura específica
+                clearInterval(cycleIntervals[i]);
+
+                // Asignar el valor final
+                const finalItem = slot.data[Math.floor(Math.random() * slot.data.length)];
+                finalResults.push(finalItem);
+                el.textContent = finalItem;
+
+                // Aplicar color de resaltado según el bando elegido
+                const parentRow = el.closest('.trait-item');
+                if (currentTheme === 'hero') {
+                    parentRow.classList.add('highlight-hero');
+                } else {
+                    parentRow.classList.add('highlight-villain');
+                }
+            }
+
+            // 3. Una vez revelados todos, esperar medio segundo y mostrar la sinopsis
+            setTimeout(() => {
+                generateSynopsis(finalResults);
+                synopsisContainer.style.display = 'block';
+
+                const [name, alterEgo, power, weakness, origin, lair] = finalResults;
+                const plainSynopsis = synopsisText.textContent || synopsisText.innerText || '';
+                window.parent.postMessage({
+                    type: 'CHARACTER_FORGE_RESULT',
+                    payload: {
+                        kind: currentTheme,
+                        name,
+                        alterEgo,
+                        power,
+                        weakness,
+                        origin,
+                        lair,
+                        synopsis: plainSynopsis
+                    }
+                }, window.location.origin);
+                
+                // Pequeño delay para permitir que la animación CSS se active
+                setTimeout(() => {
+                    synopsisContainer.classList.add('visible');
+                }, 50);
+
+                isForging = false;
+                forgeBtn.disabled = false;
+                forgeBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }, 500);
+        }
+
+        function generateSynopsis(results) {
+            const [name, alterEgo, power, weakness, origin, lair] = results;
+            let text = "";
+
+            if (currentTheme === 'hero') {
+                text = `Como <strong class="text-blue-700 underline decoration-yellow-400">${alterEgo.toLowerCase()}</strong>, nadie sospecha que es en realidad <strong class="text-blue-700 underline decoration-yellow-400">${name}</strong>. Debe usar su poder de <strong class="text-blue-700 underline decoration-yellow-400">${power.toLowerCase()}</strong>, exponiéndose a su debilidad: <strong class="text-blue-700 underline decoration-yellow-400">${weakness.toLowerCase()}</strong>. Su historia comenzó porque <strong class="text-blue-700 underline decoration-yellow-400">${origin.toLowerCase()}</strong>, y ahora opera desde <strong class="text-blue-700 underline decoration-yellow-400">${lair.toLowerCase()}</strong>.`;
+            } else {
+                text = `Bajo la fachada de <strong class="text-lime-500 underline decoration-purple-600">${alterEgo.toLowerCase()}</strong>, la amenaza conocida como <strong class="text-lime-500 underline decoration-purple-600">${name}</strong> teje el caos. Con su don de <strong class="text-lime-500 underline decoration-purple-600">${power.toLowerCase()}</strong>, sería imparable si no fuera por un detalle: <strong class="text-lime-500 underline decoration-purple-600">${weakness.toLowerCase()}</strong>. Su cruzada inició porque <strong class="text-lime-500 underline decoration-purple-600">${origin.toLowerCase()}</strong>, y hoy ataca desde <strong class="text-lime-500 underline decoration-purple-600">${lair.toLowerCase()}</strong>.`;
+            }
+
+            synopsisText.innerHTML = text;
+        }
+
+        function copyToClipboard() {
+            const tempDiv = document.createElement("div");
+            tempDiv.innerHTML = synopsisText.innerHTML;
+            const textToCopy = tempDiv.textContent || tempDiv.innerText || "";
+            
+            try {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    const btn = document.querySelector('.synopsis-box button');
+                    const originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-check text-green-500"></i> ¡Copiado!';
+                    setTimeout(() => { btn.innerHTML = originalHtml; }, 2000);
+                });
+            } catch (err) {
+                const textArea = document.createElement("textarea");
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand("Copy");
+                textArea.remove();
+            }
+        }
+
+        // --- SISTEMA DE PARTÍCULAS ---
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor(isVillain) { this.reset(isVillain, true); }
+            reset(isVillain, initRandomY = false) {
+                this.isVillain = isVillain;
+                this.x = Math.random() * canvas.width;
+                this.y = initRandomY ? Math.random() * canvas.height : (isVillain ? -10 : canvas.height + 10);
+                this.size = Math.random() * 3 + 1;
+                
+                if (!isVillain) {
+                    this.speedY = -(Math.random() * 1 + 0.5);
+                    this.speedX = (Math.random() - 0.5) * 0.5;
+                    this.color = Math.random() > 0.5 ? 'rgba(245, 158, 11, ' : 'rgba(59, 130, 246, '; 
+                } else {
+                    this.speedY = (Math.random() * 1.5 + 0.5);
+                    this.speedX = (Math.random() - 0.5) * 2;
+                    this.color = Math.random() > 0.5 ? 'rgba(132, 204, 22, ' : 'rgba(126, 34, 206, '; 
+                }
+                this.opacity = Math.random() * 0.4 + 0.1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.isVillain) this.x += (Math.random() - 0.5) * 1;
+
+                if (!this.isVillain && this.y < -10) this.reset(false);
+                if (this.isVillain && this.y > canvas.height + 10) this.reset(true);
+                if (this.x < -10 || this.x > canvas.width + 10) this.reset(this.isVillain);
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color + this.opacity + ')';
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            const isVillain = currentTheme === 'villain';
+            particles = [];
+            const numParticles = window.innerWidth < 768 ? 30 : 80;
+            for (let i = 0; i < numParticles; i++) particles.push(new Particle(isVillain));
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener('resize', () => { resizeCanvas(); initParticles(); });
+        window.onload = () => {
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            // Evitar problemas de salto visual configurando colores oscuros nativos iniciales
+            updateIconColors('text-blue-600', 'bg-blue-500/20');
+        };
+
+        tailwind.config.theme.extend.keyframes = {
+            shine: { '100%': { left: '125%' } }
+        };
+    </script>
+</body>
+</html>

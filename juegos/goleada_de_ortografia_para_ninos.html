@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goleada de Ortografía - Primaria</title>
+    <style>
+        /* Variables y Reseteo */
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --dark: #0f172a;
+            --light: #f8fafc;
+            --font-main: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-main);
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--dark);
+            color: var(--light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Contenedor Principal */
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            height: 100vh;
+            max-height: 900px;
+            background-color: var(--dark);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Pantallas (Inicio / Fin) */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--dark);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            transition: opacity 0.3s;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Cabecera / Marcador */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background-color: #1e293b;
+            border-bottom: 4px solid #0f172a;
+            z-index: 10;
+        }
+
+        .score-board {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .score-goles {
+            color: #4ade80;
+            text-shadow: 0 0 10px rgba(74, 222, 128, 0.4);
+        }
+
+        .score-fallos {
+            color: #f87171;
+            text-shadow: 0 0 10px rgba(248, 113, 113, 0.4);
+        }
+
+        .progress {
+            font-size: 1.2rem;
+            color: #94a3b8;
+            font-weight: bold;
+            background: #0f172a;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+        }
+
+        /* === ESTADIO Y CANCHA === */
+        #stadium {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+            border-bottom: 5px solid #fff;
+        }
+
+        /* Butacas / Hinchada (Fondo Superior) */
+        #stands {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background-color: #0b1120;
+            /* Patrón de puntos simulando público en el estadio */
+            background-image:
+                radial-gradient(circle at 10px 10px, #f87171 2.5px, transparent 3px),
+                radial-gradient(circle at 30px 15px, #60a5fa 2.5px, transparent 3px),
+                radial-gradient(circle at 50px 10px, #facc15 2.5px, transparent 3px),
+                radial-gradient(circle at 20px 25px, #4ade80 2.5px, transparent 3px),
+                radial-gradient(circle at 40px 25px, #c084fc 2.5px, transparent 3px);
+            background-size: 60px 40px;
+            border-bottom: 4px solid #1e293b;
+            z-index: 1;
+        }
+
+        /* Pasto (Fondo Inferior) */
+        #pitch {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background: repeating-linear-gradient(0deg,
+                    #14532d,
+                    #14532d 15%,
+                    #166534 15%,
+                    #166534 30%);
+            z-index: 1;
+        }
+
+        /* Líneas de la Cancha */
+        .penalty-box {
+            position: absolute;
+            bottom: 0;
+            left: 20%;
+            width: 60%;
+            height: 80%;
+            border: 3px solid rgba(255, 255, 255, 0.6);
+            border-bottom: none;
+            z-index: 2;
+        }
+
+        .penalty-spot {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 15px;
+            height: 15px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            z-index: 2;
+        }
+
+        /* Arco */
+        #goal-post {
+            position: absolute;
+            bottom: 50%;
+            /* Sentado justo sobre la línea que divide pasto y butacas */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 55%;
+            height: 35%;
+            border: 8px solid #cbd5e1;
+            /* Postes blancos/plateados */
+            border-bottom: none;
+            /* Malla del arco */
+            background-image:
+                linear-gradient(45deg, rgba(255, 255, 255, 0.4) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.4) 75%, rgba(255, 255, 255, 0.4)),
+                linear-gradient(45deg, rgba(255, 255, 255, 0.4) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.4) 75%, rgba(255, 255, 255, 0.4));
+            background-size: 16px 16px;
+            background-position: 0 0, 8px 8px;
+            z-index: 3;
+            box-shadow: inset 0 10px 30px rgba(0, 0, 0, 0.6), 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Arquero */
+        #goalkeeper {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform: translate(-50%, 10%);
+            /* Posición inicial centro */
+            font-size: 4.5rem;
+            z-index: 4;
+            transition: all 0.4s ease-out;
+            filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.5));
+        }
+
+        /* Pelota */
+        #ball {
+            position: absolute;
+            bottom: 14%;
+            /* Justo sobre el punto penal */
+            left: 50%;
+            transform: translate(-50%, 0) scale(1) rotate(0deg);
+            font-size: 2.8rem;
+            z-index: 5;
+            /* Curva de animación más realista para un tiro */
+            transition: all 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+            filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.6));
+        }
+
+        /* === ÁREA DE PREGUNTAS === */
+        #question-area {
+            background-color: var(--dark);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            min-height: 42%;
+            position: relative;
+        }
+
+        #question-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+            color: #f1f5f9;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.8rem;
+            flex: 1;
+        }
+
+        .option-btn {
+            background-color: #1e293b;
+            color: var(--light);
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #2563eb;
+            border-color: #60a5fa;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(37, 99, 235, 0.4);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .correct-btn {
+            background-color: var(--success) !important;
+            border-color: #4ade80 !important;
+            color: white;
+            box-shadow: 0 0 15px rgba(22, 163, 74, 0.5);
+        }
+
+        .incorrect-btn {
+            background-color: var(--danger) !important;
+            border-color: #f87171 !important;
+            color: white;
+        }
+
+        /* === MODAL DE FEEDBACK (Automático) === */
+        #feedback-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            animation: fadeIn 0.4s;
+        }
+
+        .feedback-modal {
+            background-color: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 16px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+            transform: scale(0.9);
+            animation: popIn 0.3s forwards;
+        }
+
+        .fb-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+
+        .fb-gol {
+            color: #4ade80;
+            text-shadow: 0 0 15px rgba(74, 222, 128, 0.5);
+        }
+
+        .fb-atajada {
+            color: #f87171;
+            text-shadow: 0 0 15px rgba(248, 113, 113, 0.5);
+        }
+
+        .fb-explanation {
+            font-size: 1.05rem;
+            line-height: 1.5;
+            color: #cbd5e1;
+            margin-bottom: 1.5rem;
+            text-align: left;
+            background: #0f172a;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .loader-bar {
+            width: 100%;
+            height: 6px;
+            background-color: #334155;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .loader-fill {
+            height: 100%;
+            background-color: #60a5fa;
+            width: 0%;
+            animation: loadTime 3.5s linear forwards;
+        }
+
+        /* Botones Globales */
+        .btn {
+            background: linear-gradient(135deg, var(--primary), #1d4ed8);
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 1rem;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
+        }
+
+        /* Textos de Inicio y Fin */
+        .title-main {
+            font-size: 3rem;
+            color: #60a5fa;
+            margin-bottom: 1rem;
+            font-weight: 900;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            font-size: 1.15rem;
+            color: #cbd5e1;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .end-stats {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 1.5rem 0;
+            background: #1e293b;
+            padding: 1rem 2rem;
+            border-radius: 16px;
+            border: 2px solid #334155;
+        }
+
+        /* Animaciones CSS */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes loadTime {
+            from {
+                width: 0%;
+            }
+
+            to {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #question-text {
+                font-size: 1.05rem;
+            }
+
+            .option-btn {
+                padding: 0.8rem;
+                font-size: 0.95rem;
+            }
+
+            .title-main {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-container">
+        <!-- PANTALLA DE INICIO -->
+        <div id="screen-start" class="screen">
+            <div style="font-size: 5rem; margin-bottom: 1rem; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5));">⚽🥅🏟️
+            </div>
+            <h1 class="title-main">GOLEADA ORTOGRÁFICA</h1>
+            <p class="subtitle">
+                ¡El estadio está lleno y es tu turno de patear los penales!<br>
+                Demuestra cuánto sabes sobre ortografía, letras correctas y palabras tramposas.<br><br>
+                <span style="color:#4ade80; font-weight:bold;">¡Si respondes bien, será un GOLAZO al ángulo!</span><br>
+                <span style="color:#f87171; font-weight:bold;">Si te equivocas, ¡el portero atrapará tu disparo!</span><br><br>
+                ¡Tienes 20 tiros para convertirte en la estrella goleadora del equipo!
+            </p>
+            <button class="btn" onclick="startGame()">¡PATEAR EL PRIMER PENAL!</button>
+        </div>
+
+        <!-- INTERFAZ DE JUEGO -->
+        <header id="game-header" class="hidden">
+            <div class="progress" id="progress-text">Tiro 1 / 20</div>
+            <div class="score-board">
+                <div class="score-goles">⚽ <span id="score-goles-text">0</span></div>
+                <div class="score-fallos">🧤 <span id="score-fallos-text">0</span></div>
+            </div>
+        </header>
+
+        <!-- CANCHA VISUAL -->
+        <div id="stadium" class="hidden">
+            <div id="stands"></div> <!-- Hinchada -->
+            <div id="pitch"> <!-- Pasto y Líneas -->
+                <div class="penalty-box"></div>
+                <div class="penalty-spot"></div>
+            </div>
+
+            <div id="goal-post"></div>
+            <div id="goalkeeper">🧍‍♂️</div>
+            <div id="ball">⚽</div>
+        </div>
+
+        <!-- ÁREA DE PREGUNTAS -->
+        <div id="question-area" class="hidden">
+            <div id="question-text">¿Cargando pregunta...?</div>
+            <div class="options-grid" id="options-container">
+                <!-- Botones inyectados por JS -->
+            </div>
+
+            <!-- Overlay de Explicación (Modal Centrado Automático) -->
+            <div id="feedback-overlay" class="hidden">
+                <div class="feedback-modal">
+                    <div id="fb-title" class="fb-title">¡GOLAZO!</div>
+                    <div id="fb-explanation" class="fb-explanation">Explicación aquí.</div>
+                    <div style="color: #94a3b8; font-weight: 600; font-size: 0.9rem;">Siguiente tiro en camino...</div>
+                    <div class="loader-bar">
+                        <div class="loader-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS -->
+        <div id="screen-end" class="screen hidden">
+            <div id="end-emoji"
+                style="font-size: 5rem; margin-bottom: 1rem; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5));">🏆</div>
+            <h1 class="title-main" id="end-title">¡TANDA FINALIZADA!</h1>
+            <div class="end-stats">
+                <span class="score-goles" id="final-goles">0 ⚽</span> -
+                <span class="score-fallos" id="final-atajadas">0 🧤</span>
+            </div>
+            <p class="subtitle" id="end-message" style="font-size: 1.3rem; font-weight: bold;"></p>
+            <button class="btn" onclick="location.reload()">Jugar la Revancha ↻</button>
+        </div>
+    </div>
+
+    <script>
+        // BASE DE DATOS: 20 Preguntas de Ortografía española para niños de 10 años
+        const questions = [
+            {
+                q: "Completa la frase: «¡Vamos ________ ver qué hay de comer!».",
+                options: ["a ver", "haber", "aber", "ha ver"],
+                ans: 0,
+                exp: "'A ver' se usa para mirar o comprobar algo. 'Haber' es un verbo que significa existencia (como 'tiene que haber...')."
+            },
+            {
+                q: "Mi abuelo vive en una casa muy ________.",
+                options: ["bonita", "vonita", "bonitah", "vonitah"],
+                ans: 0,
+                exp: "La palabra 'bonita' se escribe siempre con 'b'."
+            },
+            {
+                q: "¿Cuál de estas palabras está escrita correctamente?",
+                options: ["Asul", "Azul", "Acul", "Hazul"],
+                ans: 1,
+                exp: "'Azul' se escribe con 'z' al final y no lleva 'h' inicial."
+            },
+            {
+                q: "Los nombres de personas como 'Pedro' o 'Sofía' deben empezar con...",
+                options: ["Letra minúscula", "Letra mayúscula", "Cualquiera sirve", "Negrita"],
+                ans: 1,
+                exp: "¡Correcto! Los nombres propios siempre comienzan con letra mayúscula."
+            },
+            {
+                q: "Completa el grito: «¡________! Me golpeé el dedito del pie».",
+                options: ["¡Ay!", "¡Hay!", "¡Ahí!", "¡Ahi!"],
+                ans: 0,
+                exp: "'¡Ay!' es una exclamación de dolor. 'Hay' es del verbo haber ('hay dulces') y 'ahí' indica un lugar."
+            },
+            {
+                q: "Me encanta comer ricas galletas de ________.",
+                options: ["gengibre", "jengibre", "jenjibre", "gengibre"],
+                ans: 1,
+                exp: "'Jengibre' se escribe con 'j' inicial y con 'g' en la segunda sílaba."
+            },
+            {
+                q: "¿Cuál de estas palabras lleva tilde porque es esdrújula (su fuerza de voz está en la antepenúltima sílaba)?",
+                options: ["Pajaro", "Pájaro", "Pajaró", "Pajáro"],
+                ans: 1,
+                exp: "'Pájaro' es esdrújula. Recuerda que ¡todas las palabras esdrújulas llevan tilde!"
+            },
+            {
+                q: "En verano nos encanta tomar agua fría con ________.",
+                options: ["ielo", "hielo", "jielo", "yelo"],
+                ans: 1,
+                exp: "'Hielo' se escribe con 'h' muda al principio."
+            },
+            {
+                q: "Completa la pregunta: «¿________ no fuiste a jugar ayer al parque?»",
+                options: ["Por qué", "Porque", "Por que", "Porqué"],
+                ans: 0,
+                exp: "Para hacer preguntas usamos 'Por qué' separado y con tilde en la 'e'."
+            },
+            {
+                q: "Ayer cayó una fuerte ________ que mojó todo el jardín.",
+                options: ["yuvia", "lluvia", "llubia", "yubia"],
+                ans: 1,
+                exp: "'Lluvia' se escribe con doble 'll' al inicio y con 'v' corta."
+            },
+            {
+                q: "¿Cómo se escribe el plural de la palabra 'pez'?",
+                options: ["pezes", "peces", "peses", "pecez"],
+                ans: 1,
+                exp: "Las palabras que terminan en 'z' cambian la 'z' por 'c' cuando se transforman en plural (pez -> peces)."
+            },
+            {
+                q: "¡Qué divertido! Mañana haremos un ________ escolar.",
+                options: ["viaje", "biaje", "viaje", "biaxe"],
+                ans: 0,
+                exp: "'Viaje' se escribe con 'v' y con 'j'."
+            },
+            {
+                q: "¿Cómo debes escribir los signos de interrogación para hacer una pregunta en español?",
+                options: [
+                    "Solo al final de la oración (?).",
+                    "Al inicio y al final de la oración (¿ ?).",
+                    "No son necesarios.",
+                    "Solo al inicio (¿)."
+                ],
+                ans: 1,
+                exp: "En español es obligatorio abrir la pregunta con '¿' y cerrarla con '?'."
+            },
+            {
+                q: "Hoy tengo que ________ mi tarea de ciencias antes de salir.",
+                options: ["hacer", "acer", "aser", "haser"],
+                ans: 0,
+                exp: "El verbo 'hacer' se escribe con 'h' inicial y con 'c'."
+            },
+            {
+                q: "La palabra 'ca___pana' se escribe con la letra...",
+                options: ["m (campana)", "n (canpana)", "v (cavpana)", "z (cazpana)"],
+                ans: 0,
+                exp: "¡Regla de oro! Antes de las letras 'p' y 'b', siempre se escribe la letra 'm'."
+            },
+            {
+                q: "El animal que ladra alegremente es un ________.",
+                options: ["pero", "perro", "peho", "perro con j"],
+                ans: 1,
+                exp: "Usamos la doble 'rr' (sonido fuerte) en medio de las vocales para escribir 'perro'. Si pones una sola, diría 'pero'."
+            },
+            {
+                q: "Para cenar, mi mamá preparó un rico bocadillo de ________.",
+                options: ["queso", "ceso", "kueso", "cheso"],
+                ans: 0,
+                exp: "La palabra 'queso' se escribe con 'q' seguida de la 'u' (que no suena)."
+            },
+            {
+                q: "Completa la oración: «¡Los soldados ganaron la gran ________!»",
+                options: ["guerra", "gerra", "juerra", "guerria"],
+                ans: 0,
+                exp: "Para que la 'g' suene suave con la 'e', debemos poner una 'u' intermedia silenciosa: 'guerra'."
+            },
+            {
+                q: "La casa está ________ de ladrillos y madera.",
+                options: ["hecha", "echa", "escha", "hesha"],
+                ans: 0,
+                exp: "'Hecha' viene del verbo 'hacer', por eso lleva 'h'. 'Echa' viene de tirar o arrojar ('echa la basura')."
+            },
+            {
+                q: "¿Cuál de estas palabras agudas lleva tilde correctamente en la última sílaba?",
+                options: ["Raton", "Ratón", "Ráton", "Ratonn"],
+                ans: 1,
+                exp: "'Ratón' lleva tilde porque las palabras agudas que terminan en N, S o vocal siempre deben llevar tilde."
+            }
+        ];
+
+        // VARIABLES DE ESTADO
+        let currentQuestion = 0;
+        let goals = 0;
+        let saves = 0;
+        const totalQuestions = 20;
+
+        // ELEMENTOS DEL DOM
+        const uiStart = document.getElementById('screen-start');
+        const uiHeader = document.getElementById('game-header');
+        const uiStadium = document.getElementById('stadium');
+        const uiQuestionArea = document.getElementById('question-area');
+        const uiEnd = document.getElementById('screen-end');
+
+        const textProgress = document.getElementById('progress-text');
+        const textGoles = document.getElementById('score-goles-text');
+        const textFallos = document.getElementById('score-fallos-text');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+
+        const elBall = document.getElementById('ball');
+        const elKeeper = document.getElementById('goalkeeper');
+        const fbOverlay = document.getElementById('feedback-overlay');
+        const fbTitle = document.getElementById('fb-title');
+        const fbExp = document.getElementById('fb-explanation');
+
+        // INICIAR JUEGO
+        function startGame() {
+            uiStart.classList.add('hidden');
+            uiHeader.classList.remove('hidden');
+            uiStadium.classList.remove('hidden');
+            uiQuestionArea.classList.remove('hidden');
+
+            // Randomizar opciones internamente (Fisher-Yates)
+            questions.forEach(q => {
+                let optsWithIndex = q.options.map((opt, i) => ({ text: opt, isCorrect: i === q.ans }));
+                for (let i = optsWithIndex.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [optsWithIndex[i], optsWithIndex[j]] = [optsWithIndex[j], optsWithIndex[i]];
+                }
+                q.shuffledOpts = optsWithIndex;
+            });
+
+            loadQuestion();
+        }
+
+        // CARGAR PREGUNTA
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            textProgress.innerText = `Tiro ${currentQuestion + 1} / ${totalQuestions}`;
+            questionText.innerText = q.q;
+
+            // Reset de posiciones en cancha para estar listos para el tiro
+            elBall.style.transition = 'none';
+            elKeeper.style.transition = 'none';
+            elBall.style.left = '50%';
+            elBall.style.bottom = '14%';
+            elBall.style.transform = 'translate(-50%, 0) scale(1) rotate(0deg)';
+            elKeeper.style.left = '50%';
+            elKeeper.style.bottom = '50%';
+            elKeeper.style.transform = 'translate(-50%, 10%)';
+            elKeeper.innerText = '🧍‍♂️'; // Postura inicial relajada
+
+            // Forzar reflow para que el CSS aplique el reset inmediatamente
+            void elBall.offsetWidth;
+
+            optionsContainer.innerHTML = '';
+
+            q.shuffledOpts.forEach((optInfo) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = optInfo.text;
+                btn.onclick = () => processAnswer(optInfo.isCorrect, btn, q.exp, q.shuffledOpts);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // PROCESAR RESPUESTA Y ANIMAR TANDA DE PENALES
+        function processAnswer(isCorrect, btnClicked, explanation, allOpts) {
+            // Deshabilitar todos los botones para evitar clicks dobles
+            const btns = optionsContainer.querySelectorAll('button');
+            btns.forEach((btn, index) => {
+                btn.disabled = true;
+                // Mostrar la correcta siempre
+                if (allOpts[index].isCorrect) {
+                    btn.classList.add('correct-btn');
+                }
+            });
+
+            if (!isCorrect) {
+                btnClicked.classList.add('incorrect-btn');
+            }
+
+            // Restaurar transiciones para la animación del tiro
+            elBall.style.transition = 'all 0.6s cubic-bezier(0.2, 0.8, 0.3, 1)';
+            elKeeper.style.transition = 'all 0.4s ease-out';
+
+            if (isCorrect) {
+                goals++;
+                textGoles.innerText = goals;
+
+                // === ANIMACIÓN GOL ===
+                // El balón va hacia el ángulo (izquierda o derecha). El arquero se lanza al lado opuesto.
+                const isLeftGoal = Math.random() > 0.5;
+
+                // Disparo directo a la red (uso de porcentajes referenciados al estadio)
+                elBall.style.left = isLeftGoal ? '30%' : '70%';
+                elBall.style.bottom = '65%'; // Altura media-alta dentro del arco
+                elBall.style.transform = `translate(-50%, 0) scale(0.6) rotate(${isLeftGoal ? '-' : ''}720deg)`;
+
+                // Arquero volando al lado equivocado
+                elKeeper.style.left = isLeftGoal ? '70%' : '30%';
+                elKeeper.style.bottom = '55%';
+                elKeeper.style.transform = `translate(-50%, 0) rotate(${isLeftGoal ? '60deg' : '-60deg'})`;
+                elKeeper.innerText = '🤸‍♂️';
+
+                setTimeout(() => showFeedback(true, explanation), 1200);
+
+            } else {
+                saves++;
+                textFallos.innerText = saves;
+
+                // === ANIMACIÓN ATAJADA ===
+                // El arquero adivina el lado y tapa el balón.
+                const sides = ['left', 'center', 'right'];
+                const side = sides[Math.floor(Math.random() * sides.length)];
+
+                let targetLeft = '50%';
+                let keeperRot = '0deg';
+
+                if (side === 'left') {
+                    targetLeft = '35%'; keeperRot = '-25deg';
+                } else if (side === 'right') {
+                    targetLeft = '65%'; keeperRot = '25deg';
+                }
+
+                // El balón va hacia donde está el arquero
+                elBall.style.left = targetLeft;
+                elBall.style.bottom = '55%';
+                elBall.style.transform = `translate(-50%, 0) scale(0.7) rotate(360deg)`;
+
+                // El arquero se interpone
+                elKeeper.style.left = targetLeft;
+                elKeeper.style.bottom = '55%';
+                elKeeper.style.transform = `translate(-50%, 0) rotate(${keeperRot}) scale(1.1)`;
+                elKeeper.innerText = '🧤';
+
+                setTimeout(() => showFeedback(false, explanation), 1200);
+            }
+        }
+
+        // MOSTRAR FEEDBACK Y TEMPORIZADOR AUTO-AVANCE
+        function showFeedback(isCorrect, explanation) {
+            fbOverlay.classList.remove('hidden');
+
+            // Reiniciar barra de tiempo
+            const loader = fbOverlay.querySelector('.loader-fill');
+            loader.style.animation = 'none';
+            loader.offsetHeight; /* Trigger reflow */
+            loader.style.animation = 'loadTime 3.5s linear forwards';
+
+            fbExp.innerText = explanation;
+
+            if (isCorrect) {
+                fbTitle.innerText = "¡GOLAZO!";
+                fbTitle.className = "fb-title fb-gol";
+            } else {
+                fbTitle.innerText = "¡ATAJADA!";
+                fbTitle.className = "fb-title fb-atajada";
+            }
+
+            // Auto avanzar al cerrar el modal (3.5 segundos)
+            setTimeout(() => {
+                fbOverlay.classList.add('hidden');
+                nextQuestion();
+            }, 3500);
+        }
+
+        // AVANZAR O TERMINAR
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion >= totalQuestions) {
+                endGame();
+            } else {
+                loadQuestion();
+            }
+        }
+
+        // FIN DEL JUEGO
+        function endGame() {
+            uiHeader.classList.add('hidden');
+            uiStadium.classList.add('hidden');
+            uiQuestionArea.classList.add('hidden');
+            uiEnd.classList.remove('hidden');
+
+            document.getElementById('final-goles').innerText = `${goals} ⚽`;
+            document.getElementById('final-atajadas').innerText = `${saves} 🧤`;
+
+            const msgEl = document.getElementById('end-message');
+            const emojiEl = document.getElementById('end-emoji');
+
+            if (goals === 20) {
+                msgEl.innerText = "¡PERFECCIÓN TOTAL! Eres el Campeón o Campeona de la Ortografía Mundial. ¡Qué gran dominio de las letras!";
+                msgEl.style.color = "#fbbf24"; // Dorado
+                emojiEl.innerText = "🏆🥇👑";
+            } else if (goals >= 15) {
+                msgEl.innerText = "¡SÚPER GOLEADA! Tienes un talento increíble para escribir sin cometer faltas. ¡Felicidades, eres de primera división!";
+                msgEl.style.color = "#4ade80"; // Verde
+                emojiEl.innerText = "🌟⚽😎";
+            } else if (goals >= 10) {
+                msgEl.innerText = "¡BUEN PARTIDO! Empataste con el portero. Lograste muy buenos tiros, pero te vendrá genial repasar un poquito para la revancha.";
+                msgEl.style.color = "#60a5fa"; // Azul
+                emojiEl.innerText = "👍🥅📖";
+            } else {
+                msgEl.innerText = "¡Sigue entrenando! Hoy el arquero estuvo muy atento. No te rindas, repasa las palabras difíciles y ¡vuelve a intentarlo!";
+                msgEl.style.color = "#f87171"; // Rojo
+                emojiEl.innerText = "💪📚✏️";
+            }
+        }
+
+    </script>
+</body>
+
+</html>

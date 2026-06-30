@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{TITULO}}</title>
+    <!-- Tailwind CSS para Estilos Modernos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Infantiles Premium -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons para la Interfaz -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --book-width: 760px;
+            --book-height: 520px;
+            /* Hojas de color vainilla y fresa pastel vibrante */
+            --page-bg: linear-gradient(135deg, #fffbf2 0%, #fff0f6 100%); 
+            --text-color: #4a3b4e; /* Chocolate suave */
+            --text-accent: #ff6b8b; /* Fresa alegre */
+            
+            /* Portadas rosa pastel dulce que ahora resaltará sobre el fondo oscuro */
+            --cover-bg: #ffccd5; 
+            --cover-accent: #ffb3c1;
+        }
+
+        html {
+            height: 100%;
+            overflow: clip;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            /* Fondo de anochecer cósmico infantil para máximo contraste */
+            background: radial-gradient(circle at 50% 50%, #4a2b6d 0%, #25123e 60%, #120721 100%);
+            position: relative;
+            overflow: clip;
+        }
+
+        main,
+        main > div {
+            min-height: 0;
+        }
+
+        main > div {
+            width: 100%;
+        }
+
+        [id^="body-page-"] {
+            font-size: 2.1rem !important;
+            line-height: 1.35 !important;
+        }
+
+        #live-backcover-body {
+            font-size: 1.1rem !important;
+            line-height: 1.5 !important;
+        }
+
+        /* Orbes mágicos de luz flotante pastel (Simulan auroras/estrellas gigantes de fondo) */
+        .bg-glow-1 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(244, 143, 177, 0.2) 0%, rgba(0, 0, 0, 0) 70%);
+            top: -10%;
+            left: -10%;
+            z-index: 0;
+            pointer-events: none;
+            animation: pulseGlow 12s infinite alternate ease-in-out;
+        }
+
+        .bg-glow-2 {
+            position: absolute;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(147, 197, 253, 0.15) 0%, rgba(0, 0, 0, 0) 70%);
+            bottom: -20%;
+            right: -10%;
+            z-index: 0;
+            pointer-events: none;
+            animation: pulseGlow 15s infinite alternate-reverse ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0% { transform: scale(1) translate(0px, 0px); }
+            100% { transform: scale(1.15) translate(30px, 50px); }
+        }
+
+        /* Redirección de tipografía elegante a la fuente infantil Fredoka */
+        .font-serif-elegant {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Contenedor del Libro con Perspectiva Profunda */
+        .book-viewport {
+            perspective: 2200px;
+            perspective-origin: 50% 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: auto;
+            min-height: 0;
+            flex: 1 1 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* El libro ahora mantiene su transformación base siempre centrada */
+        .book-container {
+            width: var(--book-width);
+            height: var(--book-height);
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(10deg) rotateY(0deg) rotateZ(0deg);
+            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Sombra realista y oscura en la base para asentar el libro */
+        .book-shadow {
+            position: absolute;
+            width: 106%;
+            height: 60px;
+            background: radial-gradient(ellipse at center, rgba(10, 2, 20, 0.7) 0%, rgba(0, 0, 0, 0) 75%);
+            bottom: -40px;
+            left: -3%;
+            transform: rotateX(85deg);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Cada hoja física */
+        .paper {
+            position: absolute;
+            width: 50%;
+            height: 100%;
+            right: 0;
+            top: 0;
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            transition: transform 1.2s cubic-bezier(0.25, 1, 0.4, 1);
+            border-radius: 0 16px 16px 0;
+            pointer-events: auto;
+        }
+
+        /* Efecto de flexión del papel al girar */
+        .paper.flipped {
+            transform: rotateY(-180deg) scaleX(0.985) skewY(-1.5deg);
+        }
+
+        .paper:not(.flipped) {
+            transform: rotateY(0deg) scaleX(1) skewY(0deg);
+        }
+
+        /* Cara Delantera y Trasera de Hoja Pastel con sombras reforzadas para contraste */
+        .front, .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            backface-visibility: hidden;
+            background: var(--page-bg);
+            border-radius: 0 16px 16px 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #ffffff; /* Borde blanco nítido para resaltar del fondo oscuro */
+            box-shadow: inset 4px 0 25px rgba(0,0,0,0.15), 0 8px 25px rgba(0,0,0,0.35);
+        }
+
+        .back {
+            transform: rotateY(180deg);
+            border-radius: 16px 0 0 16px;
+            box-shadow: inset -4px 0 25px rgba(0,0,0,0.15), 0 8px 25px rgba(0,0,0,0.35);
+        }
+
+        /* Línea de costura pespunteada infantil en los marcos de hoja */
+        .page-content::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            bottom: 8px;
+            border: 2px dashed #fbcfe8; /* Rosa costura adorable */
+            pointer-events: none;
+            border-radius: 10px;
+            z-index: 5;
+        }
+
+        /* Sombreado realista en el lomo (Encuadernación oscura para contraste de pliego) */
+        .front::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 40px;
+            height: 100%;
+            background: linear-gradient(to right, rgba(20, 5, 30, 0.25) 0%, rgba(20, 5, 30, 0.05) 30%, rgba(0,0,0,0) 100%);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .back::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 40px;
+            height: 100%;
+            background: linear-gradient(to left, rgba(20, 5, 30, 0.25) 0%, rgba(20, 5, 30, 0.05) 30%, rgba(0,0,0,0) 100%);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Portadas de Tela o Cuero Pastel Blandito */
+        .cover {
+            background-color: var(--cover-bg);
+            color: #4a3b4e;
+            border: 6px solid #ffffff; /* Marco blanco nítido tipo juguete */
+            box-shadow: 0 20px 45px rgba(0,0,0,0.4), inset 0 0 35px rgba(255,255,255,0.7);
+        }
+
+        /* Textura de lunares dulces para las portadas infantiles */
+        .cover-texture {
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.6) 3px, transparent 3px);
+            background-size: 24px 24px;
+        }
+
+        /* Cinta de marcar páginas en rosa fresa vibrante */
+        .bookmark-ribbon {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: calc(100% + 30px);
+            background: linear-gradient(to bottom, #ff6b8b, #ff8fa3, #ffccd5);
+            z-index: 25;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 2px 5px 12px rgba(0,0,0,0.3);
+            pointer-events: none;
+            transform-origin: top center;
+            animation: ribbonSway 5s ease-in-out infinite;
+        }
+
+        @keyframes ribbonSway {
+            0%, 100% { transform: translateX(-50%) rotate(0deg); }
+            50% { transform: translateX(-50%) rotate(2deg); }
+        }
+
+        /* Scroll elegante para páginas infantiles */
+        .page-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .page-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .page-scroll::-webkit-scrollbar-thumb {
+            background-color: #fbcfe8;
+            border-radius: 10px;
+        }
+        .page-scroll::-webkit-scrollbar-thumb:hover {
+            background-color: #f9a8d4;
+        }
+
+        /* Efecto Glow en botones infantiles (Suave) */
+        .glow-btn:hover {
+            box-shadow: 0 0 15px rgba(244,143,177,0.5);
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen select-none text-slate-700">
+
+    <!-- Orbes decorativos del fondo -->
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+
+    <!-- Topbar Premium con Glassmorphism suave y oscuro para contraste -->
+    <header class="bg-slate-950/40 backdrop-blur-md border-b border-white/10 px-6 py-4 flex items-center justify-between z-40 shrink-0 relative">
+        <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-pink-500/20 text-pink-300 rounded-2xl border border-white/20">
+                <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-white font-serif-elegant tracking-wide" id="live-header-title">{{TITULO}}</h1>
+                <p class="text-xs text-pink-300 font-medium" id="live-header-subtitle">{{SUBTITULO}}</p>
+            </div>
+        </div>
+        <div class="text-xs font-bold text-pink-300 font-serif-elegant tracking-widest hidden sm:block bg-white/10 px-4 py-1.5 rounded-full border border-white/10">
+            🍼 LECTURA INFANTIL
+        </div>
+    </header>
+
+    <!-- Área de visualización principal -->
+    <main class="flex-grow flex relative overflow-hidden z-10">
+
+        <!-- Lienzo del Libro Central -->
+        <div class="flex-grow flex flex-col justify-center items-center p-4">
+            
+            <div class="book-viewport">
+                <!-- Cinta de lectura fija en el fondo para dar volumen -->
+                <div class="book-container" id="book-container">
+                    
+                    <div class="book-shadow"></div>
+                    <div class="bookmark-ribbon"></div>
+
+                    <!-- HOJA 1: Portada (Front) / Página 1 (Back) -->
+                    <div class="paper" id="p1">
+                        <div class="front cover flex justify-center items-center relative">
+                            <div class="cover-texture absolute inset-0 rounded-r-2xl"></div>
+                            <div class="relative z-10 text-center border-4 border-white p-6 rounded-2xl bg-white/95 backdrop-blur-xs mx-8 shadow-xl max-w-[80%]">
+                                <!-- Icono de Portada: Tierna Estrella Durmiendo en una Nube (SVG Pastel) -->
+                                <svg class="w-24 h-24 mx-auto mb-5 drop-shadow-[0_4px_8px_rgba(244,143,177,0.3)]" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Nube de fondo -->
+                                    <path d="M25 65 C20 65, 15 60, 15 53 C15 47, 20 42, 26 42 C29 34, 37 28, 46 28 C56 28, 64 34, 67 43 C74 43, 80 49, 80 56 C80 63, 74 69, 67 69 C67 69, 29 69, 25 65 Z" fill="#E0F2FE"/>
+                                    <!-- Estrella feliz -->
+                                    <path d="M48 15 L52 29 L66 29 L55 37 L59 51 L48 42 L37 51 L41 37 L30 29 L44 29 Z" fill="#FEF08A"/>
+                                    <!-- Ojitos cerrados (Durmiendo) -->
+                                    <path d="M43 33 Q45 35 47 33" stroke="#4A3B4E" stroke-width="1.5" stroke-linecap="round"/>
+                                    <path d="M49 33 Q51 35 53 33" stroke="#4A3B4E" stroke-width="1.5" stroke-linecap="round"/>
+                                    <!-- Mejillas sonrosadas -->
+                                    <circle cx="42" cy="36" r="2.5" fill="#F87171" opacity="0.6"/>
+                                    <circle cx="54" cy="36" r="2.5" fill="#F87171" opacity="0.6"/>
+                                    <!-- Destellitos extra -->
+                                    <path d="M22 25 L23 28 L26 29 L23 30 L22 33 L21 30 L18 29 L21 28 Z" fill="#FFE4E6"/>
+                                    <path d="M74 25 L75 28 L78 29 L75 30 L74 33 L73 30 L70 29 L73 28 Z" fill="#FFE4E6"/>
+                                </svg>
+                                
+                                <h1 class="text-3xl font-extrabold text-pink-600 font-serif-elegant mb-2 leading-tight uppercase" id="live-title">{{TITULO}}</h1>
+                                <p class="text-md text-pink-400 font-bold mb-4 tracking-wider" id="live-subtitle">{{SUBTITULO}}</p>
+                                <div class="w-16 h-1.5 bg-pink-300 rounded-full mx-auto mb-4"></div>
+                                <p class="text-[11px] text-slate-500 tracking-widest uppercase font-extrabold" id="live-instruction">{{INSTRUCCION}}</p>
+                            </div>
+                        </div>
+                        <div class="back">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-1">{{TITULO_PAGINA_1}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-1">{{INFO_PAGINA_1}}</div>
+                                </div>
+                                <div class="page-number text-right text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">1</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HOJA 2: Página 2 (Front) / Página 3 (Back) -->
+                    <div class="paper" id="p2">
+                        <div class="front">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-2">{{TITULO_PAGINA_2}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-2">{{INFO_PAGINA_2}}</div>
+                                </div>
+                                <div class="page-number text-left text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">2</div>
+                            </div>
+                        </div>
+                        <div class="back">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-3">{{TITULO_PAGINA_3}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-3">{{INFO_PAGINA_3}}</div>
+                                </div>
+                                <div class="page-number text-right text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">3</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HOJA 3: Página 4 (Front) / Página 5 (Back) -->
+                    <div class="paper" id="p3">
+                        <div class="front">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-4">{{TITULO_PAGINA_4}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-4">{{INFO_PAGINA_4}}</div>
+                                </div>
+                                <div class="page-number text-left text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">4</div>
+                            </div>
+                        </div>
+                        <div class="back">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-5">{{TITULO_PAGINA_5}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-5">{{INFO_PAGINA_5}}</div>
+                                </div>
+                                <div class="page-number text-right text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">5</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HOJA 4: Página 6 (Front) / Página 7 (Back) -->
+                    <div class="paper" id="p4">
+                        <div class="front">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-6">{{TITULO_PAGINA_6}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-6">{{INFO_PAGINA_6}}</div>
+                                </div>
+                                <div class="page-number text-left text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">6</div>
+                            </div>
+                        </div>
+                        <div class="back">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-7">{{TITULO_PAGINA_7}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-7">{{INFO_PAGINA_7}}</div>
+                                </div>
+                                <div class="page-number text-right text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">7</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HOJA 5: Página 8 (Front) / Página 9 (Back) -->
+                    <div class="paper" id="p5">
+                        <div class="front">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-8">{{TITULO_PAGINA_8}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-8">{{INFO_PAGINA_8}}</div>
+                                </div>
+                                <div class="page-number text-left text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">8</div>
+                            </div>
+                        </div>
+                        <div class="back">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-9">{{TITULO_PAGINA_9}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-9">{{INFO_PAGINA_9}}</div>
+                                </div>
+                                <div class="page-number text-right text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">9</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HOJA 6: Página 10 (Front) / Contraportada (Back) -->
+                    <div class="paper" id="p6">
+                        <div class="front">
+                            <div class="page-content p-8 h-full flex flex-col justify-between relative">
+                                <div class="page-scroll overflow-y-auto flex-grow pr-1 relative z-10">
+                                    <h2 class="text-2xl font-bold text-pink-500 border-b-2 border-pink-100 pb-2 mb-4 font-serif-elegant" id="title-page-10">{{TITULO_PAGINA_10}}</h2>
+                                    <div class="text-sm leading-relaxed text-slate-700 space-y-3" id="body-page-10">{{INFO_PAGINA_10}}</div>
+                                </div>
+                                <div class="page-number text-left text-xs font-bold text-pink-400 border-t border-pink-100 pt-2 shrink-0 relative z-10">10</div>
+                            </div>
+                        </div>
+                        <div class="back cover flex flex-col justify-center items-center text-center p-8 relative">
+                            <div class="cover-texture absolute inset-0 rounded-l-2xl"></div>
+                            <div class="relative z-10 p-6 rounded-2xl bg-white/95 border-4 border-white max-w-[85%] shadow-xl">
+                                <!-- Icono de Contraportada: Adorable Oso de Peluche Minimalista (SVG Pastel) -->
+                                <svg class="w-20 h-20 mx-auto mb-5 drop-shadow-[0_4px_6px_rgba(120,90,140,0.15)]" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <!-- Orejas -->
+                                    <circle cx="34" cy="38" r="10" fill="#C5A880"/>
+                                    <circle cx="34" cy="38" r="6" fill="#FBCFE8"/>
+                                    <circle cx="66" cy="38" r="10" fill="#C5A880"/>
+                                    <circle cx="66" cy="38" r="6" fill="#FBCFE8"/>
+                                    <!-- Cabeza -->
+                                    <circle cx="50" cy="54" r="24" fill="#DDBB90"/>
+                                    <!-- Hocico -->
+                                    <circle cx="50" cy="59" r="8" fill="#FFF1F2"/>
+                                    <path d="M50 56 L48 54 Q50 53 52 54 Z" fill="#4A3B4E"/>
+                                    <path d="M50 56 L50 61" stroke="#4A3B4E" stroke-width="1.5"/>
+                                    <!-- Ojos felices -->
+                                    <circle cx="42" cy="50" r="2.5" fill="#4A3B4E"/>
+                                    <circle cx="58" cy="50" r="2.5" fill="#4A3B4E"/>
+                                    <!-- Cachetes sonrojados -->
+                                    <circle cx="38" cy="55" r="3" fill="#F87171" opacity="0.6"/>
+                                    <circle cx="62" cy="55" r="3" fill="#F87171" opacity="0.6"/>
+                                </svg>
+                                
+                                <h2 class="text-2xl font-bold text-pink-600 font-serif-elegant mb-3" id="live-backcover-title">{{TITULO_CONTRAPORTADA}}</h2>
+                                <div class="text-sm text-slate-600 leading-relaxed mb-4" id="live-backcover-body">{{INFO_CONTRAPORTADA}}</div>
+                                <div class="w-12 h-1 bg-pink-300 rounded-full mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Panel de Control Flotante (Glassmorphism de Juguete con borde blanco, ahora adaptado al fondo oscuro) -->
+            <div class="flex items-center gap-6 bg-slate-900/40 backdrop-blur-md px-6 py-3 rounded-3xl shadow-2xl border border-white/20 mt-4 z-20 transition-transform hover:scale-[1.02]">
+                <button id="btn-prev" class="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 text-white rounded-2xl font-bold text-sm transition-all disabled:opacity-30 disabled:pointer-events-none">
+                    <i data-lucide="chevron-left" class="w-5 h-5 text-pink-300"></i>
+                    <span>Anterior</span>
+                </button>
+                
+                <div class="flex items-center gap-2">
+                    <span id="page-indicator" class="text-sm font-extrabold text-pink-200 font-serif-elegant tracking-wider">Portada</span>
+                </div>
+
+                <button id="btn-next" class="flex items-center gap-1.5 px-5 py-2 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 border border-white/10 text-white rounded-2xl font-extrabold text-sm transition-all shadow-sm glow-btn disabled:opacity-30 disabled:pointer-events-none">
+                    <span>Siguiente</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Indicador de Navegación por Gestos de Ayuda -->
+    <div class="absolute bottom-4 right-4 bg-slate-950/80 border border-white/10 text-pink-300 text-[11px] px-3 py-1.5 rounded-full pointer-events-none tracking-wide backdrop-blur-xs z-50 font-bold">
+        💻 Flechas ←/→ | 📱 Deslizar hoja
+    </div>
+
+    <!-- Script de Lógica Premium -->
+    <script>
+        // Libro Base de Datos Fijo (Estilo Colección) con las variables de plantilla integradas
+        let bookData = {
+            title: "{{TITULO}}",
+            subtitle: "{{SUBTITULO}}",
+            instruction: "{{INSTRUCCION}}",
+            backcoverTitle: "{{TITULO_CONTRAPORTADA}}",
+            backcoverBody: "{{INFO_CONTRAPORTADA}}",
+            theme: {
+                coverBg: "#ffccd5",
+                coverAccent: "#ffb3c1"
+            },
+            pages: [
+                {
+                    title: "{{TITULO_PAGINA_1}}",
+                    body: `{{INFO_PAGINA_1}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_2}}",
+                    body: `{{INFO_PAGINA_2}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_3}}",
+                    body: `{{INFO_PAGINA_3}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_4}}",
+                    body: `{{INFO_PAGINA_4}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_5}}",
+                    body: `{{INFO_PAGINA_5}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_6}}",
+                    body: `{{INFO_PAGINA_6}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_7}}",
+                    body: `{{INFO_PAGINA_7}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_8}}",
+                    body: `{{INFO_PAGINA_8}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_9}}",
+                    body: `{{INFO_PAGINA_9}}`
+                },
+                {
+                    title: "{{TITULO_PAGINA_10}}",
+                    body: `{{INFO_PAGINA_10}}`
+                }
+            ]
+        };
+
+        // Estado del Libro
+        let currentPage = 1; 
+        const totalPages = 6; // 6 hojas (12 páginas utilizables)
+        let isAnimating = false;
+
+        // Contexto de Audio para sintetizar el sonido de pasar hojas
+        let audioCtx = null;
+
+        function playPageTurnSound() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                // Generar un sonido de roce de papel sutil usando ruido blanco filtrado
+                const bufferSize = audioCtx.sampleRate * 0.45; // 0.45 segundos
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                filter.Q.setValueAtTime(4, audioCtx.currentTime);
+
+                // Modulamos la frecuencia para emular el deslizamiento del papel
+                filter.frequency.exponentialRampToValueAtTime(3200, audioCtx.currentTime + 0.18);
+                filter.frequency.exponentialRampToValueAtTime(700, audioCtx.currentTime + 0.42);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.09, audioCtx.currentTime + 0.08); // fade-in del roce
+                gain.gain.exponentialRampToValueAtTime(0.002, audioCtx.currentTime + 0.45); // fade-out suave
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                noise.start();
+                noise.stop(audioCtx.currentTime + 0.45);
+            } catch (e) {
+                console.warn("Audio Context bloqueado o no soportado:", e);
+            }
+        }
+
+        // Renderizado inicial de contenidos fijos
+        function renderBookContent() {
+            // Portada
+            document.getElementById('live-title').innerText = bookData.title;
+            document.getElementById('live-subtitle').innerText = bookData.subtitle;
+            document.getElementById('live-instruction').innerText = bookData.instruction;
+            
+            // Header
+            document.getElementById('live-header-title').innerText = bookData.title;
+            document.getElementById('live-header-subtitle').innerText = bookData.subtitle;
+
+            // Contraportada
+            document.getElementById('live-backcover-title').innerText = bookData.backcoverTitle;
+            document.getElementById('live-backcover-body').innerText = bookData.backcoverBody;
+
+            // Páginas dinámicas
+            for (let i = 1; i <= 10; i++) {
+                const pageInfo = bookData.pages[i - 1];
+                const titleElem = document.getElementById(`title-page-${i}`);
+                const bodyElem = document.getElementById(`body-page-${i}`);
+                
+                if (titleElem && pageInfo) titleElem.innerHTML = pageInfo.title;
+                if (bodyElem && pageInfo) bodyElem.innerHTML = pageInfo.body;
+            }
+
+            updateCoverColors();
+            updateControls();
+        }
+
+        // Actualizar colores dinámicos desde CSS Custom Properties
+        function updateCoverColors() {
+            document.documentElement.style.setProperty('--cover-bg', bookData.theme.coverBg);
+            document.documentElement.style.setProperty('--cover-accent', bookData.theme.coverAccent);
+        }
+
+        // Lógica de z-index inteligente para fluidez 3D real
+        function updateZIndices() {
+            const papers = Array.from(document.querySelectorAll('.paper'));
+            papers.forEach((paper, index) => {
+                const pageNum = index + 1;
+                if (pageNum < currentPage) {
+                    // Páginas pasadas quedan apiladas abajo a la izquierda
+                    paper.style.zIndex = pageNum;
+                } else if (pageNum === currentPage) {
+                    // La página activa actual queda arriba de todo
+                    paper.style.zIndex = totalPages + 4;
+                } else {
+                    // Páginas futuras apiladas en cascada a la derecha
+                    paper.style.zIndex = totalPages - index;
+                }
+            });
+        }
+
+        // El lomo ahora permanece estático y centrado en la pantalla sin realizar translaciones laterales
+        function adjustBookCenter() {
+            resizeBookViewport();
+        }
+
+        // Actualización de HUD / Botones
+        function updateControls() {
+            const btnPrev = document.getElementById("btn-prev");
+            const btnNext = document.getElementById("btn-next");
+            const indicator = document.getElementById("page-indicator");
+
+            btnPrev.disabled = currentPage === 1;
+            btnNext.disabled = currentPage > totalPages;
+
+            if (currentPage === 1) {
+                indicator.innerText = "Portada";
+            } else if (currentPage > totalPages) {
+                indicator.innerText = "Contraportada";
+            } else {
+                const leftPageNum = (currentPage - 1) * 2;
+                const rightPageNum = leftPageNum + 1;
+                indicator.innerText = `Pág. ${leftPageNum} - ${rightPageNum}`;
+            }
+        }
+
+        // Función para pasar a la siguiente hoja
+        function turnPageForward() {
+            if (currentPage > totalPages || isAnimating) return;
+            isAnimating = true;
+
+            const paper = document.getElementById(`p${currentPage}`);
+            paper.style.zIndex = totalPages + 10; // Sobreelevar durante el vuelo
+            paper.classList.add("flipped");
+            
+            playPageTurnSound();
+            currentPage++;
+            adjustBookCenter();
+
+            setTimeout(() => {
+                updateZIndices();
+                updateControls();
+                isAnimating = false;
+            }, 550); // Sincronizado a la mitad de la transición CSS
+        }
+
+        // Función para retroceder hoja
+        function turnPageBackward() {
+            if (currentPage <= 1 || isAnimating) return;
+            isAnimating = true;
+
+            currentPage--;
+            const paper = document.getElementById(`p${currentPage}`);
+            paper.style.zIndex = totalPages + 10; // Sobreelevar para que vuelva por encima
+            paper.classList.remove("flipped");
+
+            playPageTurnSound();
+            adjustBookCenter();
+
+            setTimeout(() => {
+                updateZIndices();
+                updateControls();
+                isAnimating = false;
+            }, 550);
+        }
+
+        // Eventos de Botones
+        document.getElementById("btn-next").addEventListener("click", turnPageForward);
+        document.getElementById("btn-prev").addEventListener("click", turnPageBackward);
+
+        // Control por teclado físico
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowRight") turnPageForward();
+            if (e.key === "ArrowLeft") turnPageBackward();
+        });
+
+        // Soporte Swipe / Deslizamiento Táctil y Ratón
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        const bookWrapper = document.getElementById('book-container');
+        bookWrapper.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, {passive: true});
+
+        bookWrapper.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, {passive: true});
+
+        function handleSwipe() {
+            const threshold = 55;
+            if (touchStartX - touchEndX > threshold) {
+                turnPageForward(); // Deslizar Izquierda -> Siguiente
+            }
+            if (touchEndX - touchStartX > threshold) {
+                turnPageBackward(); // Deslizar Derecha -> Anterior
+            }
+        }
+
+        // Escalado automático del viewport para evitar desbordamiento responsivo
+        function resizeBookViewport() {
+            const book = document.getElementById('book-container');
+            const container = document.querySelector('.book-viewport');
+            const windowWidth = container.clientWidth;
+            const windowHeight = container.clientHeight;
+            
+            const targetWidth = 840; 
+            const targetHeight = 580; 
+            
+            const scaleX = windowWidth / targetWidth;
+            const scaleY = windowHeight / targetHeight;
+            
+            let finalScale = Math.min(scaleX, scaleY, 1);
+            if (windowWidth < 640) finalScale *= 0.85; // Margen extra en móviles compactos
+            
+            book.style.transform = `rotateX(10deg) scale(${finalScale})`;
+        }
+
+        // Inicialización General
+        window.addEventListener('resize', resizeBookViewport);
+        
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            renderBookContent();
+            updateZIndices();
+            adjustBookCenter();
+            resizeBookViewport();
+        });
+    </script>
+</body>
+</html>

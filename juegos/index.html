@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151731">
+  <title>Juegos · Tu aventura de aprendizaje</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #171a38;
+      --muted: #757991;
+      --paper: #f7f7fb;
+      --card: #fff;
+      --violet: #6c5ce7;
+      --violet-dark: #5442d6;
+      --line: #e9e9f1;
+      --shadow: 0 18px 48px rgba(38, 36, 74, .10);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 2%, rgba(108, 92, 231, .09), transparent 25rem),
+        radial-gradient(circle at 100% 22%, rgba(255, 188, 66, .12), transparent 25rem),
+        var(--paper);
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .shell { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 28px 0 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 38px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; font: 900 21px/1 "Nunito", sans-serif; letter-spacing: -.4px; }
+    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; color: white; border-radius: 14px; background: linear-gradient(145deg, #8073f4, #5b48da); box-shadow: 0 8px 18px rgba(108, 92, 231, .28); transform: rotate(-4deg); }
+    .brand-mark svg { width: 24px; transform: rotate(4deg); }
+    .profile { display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 13px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.8); box-shadow: 0 6px 20px rgba(38,36,74,.05); }
+    .profile-copy { text-align: right; }
+    .profile-copy strong, .profile-copy span { display: block; }
+    .profile-copy strong { font-size: 14px; }
+    .profile-copy span { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .avatar { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; color: #41376f; font: 900 14px "Nunito"; background: linear-gradient(145deg, #f7dbff, #d8d4ff); }
+    .hero { position: relative; display: grid; grid-template-columns: 1.45fr .8fr; gap: 24px; min-height: 270px; padding: 39px 42px; overflow: hidden; color: white; border-radius: 30px; background: linear-gradient(120deg, #191c3d 0%, #2c2865 58%, #6746ca 100%); box-shadow: 0 24px 56px rgba(36, 31, 89, .20); isolation: isolate; }
+    .hero::before, .hero::after { content: ""; position: absolute; border-radius: 999px; pointer-events: none; z-index: -1; }
+    .hero::before { width: 280px; height: 280px; right: -30px; top: -115px; border: 45px solid rgba(255,255,255,.055); }
+    .hero::after { width: 170px; height: 170px; right: 25%; bottom: -110px; background: rgba(126, 99, 235, .26); filter: blur(4px); }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 11px; margin-bottom: 15px; color: #f9e6a7; border: 1px solid rgba(255,230,150,.25); border-radius: 999px; background: rgba(255,255,255,.08); font-size: 11px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+    .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: #ffd76c; box-shadow: 0 0 0 5px rgba(255,215,108,.12); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { max-width: 610px; font: 900 clamp(31px, 4vw, 49px)/1.05 "Nunito", sans-serif; letter-spacing: -1.8px; }
+    .hero-copy p { max-width: 560px; margin-top: 13px; color: #d6d5e9; font-size: 15px; line-height: 1.6; }
+    .hero-side { align-self: center; justify-self: end; width: min(100%, 260px); padding: 22px; border: 1px solid rgba(255,255,255,.13); border-radius: 23px; background: rgba(255,255,255,.09); backdrop-filter: blur(10px); }
+    .streak-top { display: flex; align-items: center; gap: 13px; }
+    .flame { width: 45px; height: 45px; display: grid; place-items: center; border-radius: 15px; background: #ffcf65; box-shadow: 0 9px 22px rgba(255,190,55,.24); font-size: 23px; }
+    .streak-top strong { display: block; font: 900 27px/1 "Nunito"; }
+    .streak-top span { display: block; margin-top: 4px; color: #d6d5e9; font-size: 12px; }
+    .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 20px; }
+    .day { text-align: center; color: #b8b7cd; font-size: 9px; font-weight: 700; }
+    .day b { display: grid; place-items: center; height: 25px; margin-top: 6px; color: #fff; border-radius: 8px; background: rgba(255,255,255,.09); font-size: 10px; }
+    .day.done b { color: #33275f; background: #ffd76c; }
+    .controls { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 40px 0 22px; }
+    .heading h2 { font: 900 28px/1.1 "Nunito"; letter-spacing: -.7px; }
+    .heading p { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .tools { display: flex; align-items: center; gap: 10px; }
+    .search { position: relative; }
+    .search svg { position: absolute; left: 14px; top: 50%; width: 17px; color: #8d90a4; transform: translateY(-50%); }
+    .search input { width: 220px; height: 43px; padding: 0 15px 0 40px; color: var(--ink); border: 1px solid var(--line); border-radius: 13px; outline: 0; background: #fff; transition: .2s; }
+    .search input:focus { border-color: #a99ef5; box-shadow: 0 0 0 4px rgba(108,92,231,.1); }
+    .filters { display: flex; gap: 7px; }
+    .filter { height: 43px; padding: 0 14px; color: #6e7186; border: 1px solid var(--line); border-radius: 13px; background: #fff; cursor: pointer; font-size: 12px; font-weight: 700; transition: .2s; }
+    .filter:hover { border-color: #c9c4eb; color: var(--ink); }
+    .filter.active { color: white; border-color: var(--violet); background: var(--violet); box-shadow: 0 7px 18px rgba(108,92,231,.22); }
+    .games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .game { overflow: hidden; border: 1px solid var(--line); border-radius: 23px; background: var(--card); box-shadow: 0 10px 30px rgba(38,36,74,.06); transition: transform .25s ease, box-shadow .25s ease; }
+    .game:hover { transform: translateY(-6px); box-shadow: var(--shadow); }
+    .cover { position: relative; height: 205px; overflow: hidden; }
+    .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 48%, rgba(19,20,46,.20)); }
+    .cover-builder { background: #5b2a12; }
+    .cover-builder img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .cover-race { background: linear-gradient(145deg, #7fd9ec, #5687e8); }
+    .cover-whisper { background: #b8d8ef; }
+    .cover-telegraph { background: linear-gradient(145deg, #f8c76a, #c96338); }
+    .cover-moles { background: #579447; }
+    .cover-whisper img, .cover-moles img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .cover-grid { position: absolute; inset: 0; opacity: .16; background-image: radial-gradient(#fff 1.5px, transparent 1.5px); background-size: 17px 17px; }
+    .cover-label { position: absolute; z-index: 2; top: 15px; left: 15px; padding: 6px 9px; color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 9px; background: rgba(23,26,56,.27); backdrop-filter: blur(5px); font-size: 9px; font-weight: 900; letter-spacing: .7px; text-transform: uppercase; }
+    .illustration { position: absolute; inset: 0; display: grid; place-items: center; }
+    .book { position: relative; width: 155px; height: 105px; transform: rotate(-4deg); }
+    .book-page { position: absolute; bottom: 0; width: 78px; height: 96px; border: 4px solid rgba(84,47,33,.28); background: #fff7df; box-shadow: 0 13px 20px rgba(94,55,25,.18); }
+    .book-page::before { content: ""; position: absolute; inset: 22px 13px; background: repeating-linear-gradient(#cfb996 0 3px, transparent 3px 12px); opacity: .8; }
+    .book-page.left { left: 2px; border-radius: 16px 3px 5px 14px; transform: skewY(5deg); }
+    .book-page.right { right: 2px; border-radius: 3px 16px 14px 5px; transform: skewY(-5deg); }
+    .pencil { position: absolute; z-index: 3; width: 95px; height: 13px; right: -20px; top: 23px; border-radius: 3px; background: #6c5ce7; transform: rotate(-42deg); box-shadow: 0 4px 8px rgba(31,29,63,.2); }
+    .pencil::after { content: ""; position: absolute; right: -15px; border: 7px solid transparent; border-left: 10px solid #f4d2a2; }
+    .race-card { position: relative; width: 185px; height: 112px; padding: 18px; border: 4px solid rgba(255,255,255,.8); border-radius: 18px; color: #51462c; background: #fff4cf; box-shadow: 0 15px 26px rgba(27,61,116,.22); transform: rotate(3deg); }
+    .race-card::before { content: "ÉRASE UNA VEZ..."; font: 900 14px "Nunito"; }
+    .race-card::after { content: ""; display: block; width: 80%; height: 35px; margin-top: 12px; background: repeating-linear-gradient(#cbbd95 0 3px, transparent 3px 11px); }
+    .bolt { position: absolute; right: -26px; top: -26px; font-size: 50px; filter: drop-shadow(0 8px 7px rgba(24,55,105,.2)); transform: rotate(10deg); }
+    .hill { position: absolute; left: -5%; right: -5%; bottom: -48px; height: 110px; border-radius: 50% 50% 0 0; background: #287457; box-shadow: 0 -14px 0 rgba(255,255,255,.09); }
+    .mole { position: relative; width: 110px; height: 115px; margin-top: 48px; border-radius: 55px 55px 20px 20px; background: #79513d; box-shadow: inset -12px -8px 0 rgba(73,43,32,.18), 0 13px 20px rgba(27,75,55,.25); }
+    .mole::before { content: "• ᴗ •"; position: absolute; top: 30px; width: 100%; color: #2e211b; text-align: center; font: 900 20px "Nunito"; letter-spacing: 5px; }
+    .mole::after { content: "B / V"; position: absolute; top: -20px; left: 50%; padding: 7px 12px; color: #35304e; border-radius: 12px 12px 12px 3px; background: #fff; box-shadow: 0 7px 16px rgba(30,67,51,.15); transform: translateX(-50%); font: 900 15px "Nunito"; white-space: nowrap; }
+    .game-body { padding: 20px; }
+    .meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .level { color: var(--violet-dark); font-size: 10px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; }
+    .time { display: flex; align-items: center; gap: 5px; color: #9396a8; font-size: 11px; font-weight: 600; }
+    .game h3 { margin-top: 9px; font: 900 21px/1.2 "Nunito"; letter-spacing: -.4px; }
+    .description { min-height: 42px; margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .chips { display: flex; gap: 6px; margin-top: 15px; }
+    .chip { padding: 5px 8px; border-radius: 8px; color: #696d81; background: #f3f3f8; font-size: 9px; font-weight: 800; }
+    .play { width: 100%; height: 45px; margin-top: 18px; color: white; border: 0; border-radius: 13px; background: var(--ink); cursor: pointer; font-size: 12px; font-weight: 800; transition: .2s; }
+    .play:hover { background: var(--violet); box-shadow: 0 8px 20px rgba(108,92,231,.23); }
+    .play:focus-visible, .filter:focus-visible, .close:focus-visible { outline: 3px solid #ffce62; outline-offset: 3px; }
+    .empty { display: none; padding: 45px; grid-column: 1 / -1; text-align: center; color: var(--muted); border: 1px dashed #d7d7e4; border-radius: 22px; background: rgba(255,255,255,.5); }
+    .empty strong { display: block; margin-bottom: 5px; color: var(--ink); font: 800 17px "Nunito"; }
+    .viewer { position: fixed; z-index: 50; inset: 0; display: none; flex-direction: column; background: #12142d; }
+    .viewer.open { display: flex; animation: reveal .25s ease both; }
+    @keyframes reveal { from { opacity: 0; transform: scale(.985); } }
+    .viewer-bar { height: 64px; flex: 0 0 64px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 20px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.11); background: #171932; }
+    .viewer-title { display: flex; align-items: center; gap: 11px; min-width: 0; font: 800 14px "Nunito"; }
+    .viewer-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--violet); }
+    .close { display: inline-flex; align-items: center; gap: 8px; height: 39px; padding: 0 14px; color: #fff; border: 1px solid rgba(255,255,255,.17); border-radius: 11px; background: rgba(255,255,255,.08); cursor: pointer; font-size: 12px; font-weight: 700; }
+    .close:hover { background: rgba(255,255,255,.15); }
+    #game-frame { width: 100%; height: calc(100vh - 64px); border: 0; background: #fff; }
+    body.game-open { overflow: hidden; }
+    body.embed .shell { width: min(1180px, calc(100% - 32px)); padding-top: 22px; }
+    body.embed .topbar { display: none; }
+    body.embed .hero { min-height: 238px; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-side { justify-self: start; width: 100%; max-width: 370px; }
+      .games { grid-template-columns: repeat(2, 1fr); }
+      .controls { align-items: flex-start; flex-direction: column; }
+      .tools { width: 100%; }
+      .search { flex: 1; }
+      .search input { width: 100%; }
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 24px, 1180px); padding-top: 16px; }
+      .topbar { margin-bottom: 20px; }
+      .brand { font-size: 18px; }
+      .profile-copy { display: none; }
+      .hero { min-height: 0; padding: 28px 24px; border-radius: 23px; }
+      h1 { font-size: 32px; }
+      .hero-side { display: none; }
+      .controls { margin-top: 30px; }
+      .tools { align-items: stretch; flex-direction: column; }
+      .filters { overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }
+      .filter { white-space: nowrap; }
+      .games { grid-template-columns: 1fr; }
+      .cover { height: 190px; }
+      .viewer-bar { height: 56px; flex-basis: 56px; padding: 0 12px; }
+      #game-frame { height: calc(100vh - 56px); }
+      .close span { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Aula Mágica">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m4 5 8-3 8 3v14l-8 3-8-3V5Z"/><path d="m12 2 0 20M4 5l8 3 8-3"/></svg>
+        </span>
+        Aula Mágica
+      </div>
+      <div class="profile" aria-label="Perfil actual">
+        <div class="profile-copy"><strong id="profile-name">Mi perfil</strong><span>Explorador de palabras</span></div>
+        <div class="avatar" id="profile-avatar" aria-hidden="true">MP</div>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="welcome-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><i></i> Zona de juegos</div>
+        <h1 id="welcome-title">¡Hola! ¿Qué aventura eliges hoy?</h1>
+        <p>Entrena tu ortografía, crea historias y supera tus propios récords mientras juegas.</p>
+      </div>
+      <aside class="hero-side" aria-label="Racha semanal">
+        <div class="streak-top"><div class="flame">🔥</div><div><strong>4 días</strong><span>¡Tu racha va genial!</span></div></div>
+        <div class="week" aria-hidden="true">
+          <div class="day done">L<b>✓</b></div><div class="day done">M<b>✓</b></div><div class="day done">M<b>✓</b></div><div class="day done">J<b>✓</b></div><div class="day">V<b>·</b></div><div class="day">S<b>·</b></div><div class="day">D<b>·</b></div>
+        </div>
+      </aside>
+    </section>
+
+    <section aria-labelledby="games-title">
+      <div class="controls">
+        <div class="heading"><h2 id="games-title">Elige tu desafío</h2><p>9 juegos preparados para aprender a tu ritmo.</p></div>
+        <div class="tools">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="search" type="search" placeholder="Buscar un juego" aria-label="Buscar un juego">
+          </label>
+          <div class="filters" aria-label="Filtrar por habilidad">
+            <button class="filter active" data-filter="all">Todos</button>
+            <button class="filter" data-filter="ortografia">Ortografía</button>
+            <button class="filter" data-filter="lectura">Lectura</button>
+            <button class="filter" data-filter="creatividad">Creatividad</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="games" id="games-grid">
+        <article class="game" data-tags="creatividad ortografia cuentos escritura" data-title="Constructor de cuentos">
+          <div class="cover cover-builder"><img src="../assets/game-builder-cover.png" alt="Portada de Constructor de cuentos"><span class="cover-label">Crea y aprende</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Inicial</span><span class="time">◷ 8–12 min</span></div><h3>Constructor de cuentos</h3><p class="description">Elige las palabras correctas y da vida a una historia única.</p><div class="chips"><span class="chip">Creatividad</span><span class="chip">Ortografía</span></div><button class="play" data-src="constructor_de_cuentos.html" data-name="Constructor de cuentos">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="lectura ortografia audio cuentos" data-title="El Susurro de las Historias">
+          <div class="cover cover-whisper"><img src="../assets/game-whisper-cover.png" alt="Portada de El Susurro de las Historias"><span class="cover-label">Escucha y escribe</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Intermedio</span><span class="time">◷ 20–30 min</span></div><h3>El Susurro de las Historias</h3><p class="description">Escucha y reconstruye 15 cuentos de 500 palabras, fragmento por fragmento.</p><div class="chips"><span class="chip">Lectura</span><span class="chip">Ortografía</span></div><button class="play" data-src="el_susurro_de_las_historias.html" data-name="El Susurro de las Historias">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="lectura conectores comprension velocidad" data-title="El Telégrafo de los Conectores">
+          <div class="cover cover-telegraph"><div class="cover-grid"></div><span class="cover-label">Conecta las ideas</span><div class="illustration"><div class="race-card"><span class="bolt">🚂</span></div></div></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Intermedio</span><span class="time">◷ 2 min</span></div><h3>El Telégrafo de los Conectores</h3><p class="description">Acopla ideas con el conector correcto antes de que termine el tiempo.</p><div class="chips"><span class="chip">Conectores</span><span class="chip">Comprensión</span></div><button class="play" data-src="el_telegrafo_de_los_conectores.html" data-name="El Telégrafo de los Conectores">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="ortografia velocidad atencion palabras" data-title="Cazadores de errores">
+          <div class="cover cover-moles"><img src="../assets/game-moles-cover.png" alt="Portada de Cazadores de errores"><span class="cover-label">Reflejos rápidos</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Intermedio</span><span class="time">◷ 1–3 min</span></div><h3>Cazadores de errores</h3><p class="description">Atrapa las palabras bien escritas y deja escapar los errores.</p><div class="chips"><span class="chip">Ortografía</span><span class="chip">Atención</span></div><button class="play" data-src="aplastatopos_de_escritura (4).html" data-name="Cazadores de errores">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="ortografia competencia palabras" data-title="Duelo de Ortografía">
+          <div class="cover cover-builder"><img src="../assets/game-duelo-cover.jpg" alt="Portada de Duelo de Ortografía"><span class="cover-label">Compite y gana</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Intermedio</span><span class="time">◷ 5 min</span></div><h3>Duelo de Ortografía</h3><p class="description">Tira de la cuerda escribiendo correctamente las palabras en este emocionante duelo.</p><div class="chips"><span class="chip">Ortografía</span><span class="chip">Competencia</span></div><button class="play" data-src="duelo_de_ortografia_tirar_la_cuerda.html" data-name="Duelo de Ortografía">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="ortografia deportes palabras" data-title="Goleada de Ortografía">
+          <div class="cover cover-builder"><img src="../assets/game-goleada-cover.jpg" alt="Portada de Goleada de Ortografía"><span class="cover-label">Mete un gol</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Inicial</span><span class="time">◷ 3 min</span></div><h3>Goleada de Ortografía</h3><p class="description">Anota goles eligiendo la palabra correcta para tu equipo en la cancha.</p><div class="chips"><span class="chip">Ortografía</span><span class="chip">Deportes</span></div><button class="play" data-src="goleada_de_ortografia_para_ninos.html" data-name="Goleada de Ortografía">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="ortografia velocidad atencion" data-title="Meteoritos Ortográficos">
+          <div class="cover cover-builder"><img src="../assets/game-meteoritos-cover.jpg" alt="Portada de Meteoritos Ortográficos"><span class="cover-label">Salva el planeta</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Avanzado</span><span class="time">◷ 2-4 min</span></div><h3>Meteoritos Ortográficos</h3><p class="description">Destruye los meteoritos escribiendo las palabras correctamente antes de que impacten.</p><div class="chips"><span class="chip">Ortografía</span><span class="chip">Velocidad</span></div><button class="play" data-src="meteoritos_ortograficos.html" data-name="Meteoritos Ortográficos">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="ortografia palabras atencion" data-title="Ortografía al Rescate">
+          <div class="cover cover-builder"><img src="../assets/game-rescate-cover.jpg" alt="Portada de Ortografía al Rescate"><span class="cover-label">Misión heroica</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Intermedio</span><span class="time">◷ 5 min</span></div><h3>Ortografía al Rescate</h3><p class="description">Completa misiones de rescate respondiendo correctamente a los desafíos ortográficos.</p><div class="chips"><span class="chip">Ortografía</span><span class="chip">Atención</span></div><button class="play" data-src="ortografia_al_rescate.html" data-name="Ortografía al Rescate">Jugar ahora →</button></div>
+        </article>
+
+        <article class="game" data-tags="ortografia tildes punteria" data-title="El Péndulo Mágico">
+          <div class="cover cover-builder"><img src="../assets/game-pendulo-cover.jpg" alt="Portada de El Péndulo Mágico"><span class="cover-label">Suelta la tilde</span></div>
+          <div class="game-body"><div class="meta"><span class="level">Nivel · Intermedio</span><span class="time">◷ 3-5 min</span></div><h3>El Péndulo Mágico</h3><p class="description">Demuestra tu puntería soltando la tilde en el momento exacto para acentuar correctamente las palabras.</p><div class="chips"><span class="chip">Ortografía</span><span class="chip">Tildes</span></div><button class="play" data-src="el_pendulo_magico_de_las_tildes.html" data-name="El Péndulo Mágico">Jugar ahora →</button></div>
+        </article>
+        <div class="empty" id="empty"><strong>No encontramos ese juego</strong>Prueba con otra palabra o cambia el filtro.</div>
+      </div>
+    </section>
+  </main>
+
+  <section class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Juego en curso">
+    <div class="viewer-bar">
+      <div class="viewer-title"><span class="mini-mark">◆</span><span id="viewer-name">Juego</span></div>
+      <button class="close" id="close-game" type="button" aria-label="Volver a todos los juegos">← <span>Volver a juegos</span></button>
+    </div>
+    <iframe id="game-frame" title="Juego educativo" allow="autoplay; fullscreen"></iframe>
+  </section>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') document.body.classList.add('embed');
+    const rawProfile = params.get('profile') || params.get('user') || params.get('nombre') || 'Mi perfil';
+    const profile = rawProfile.trim().slice(0, 36) || 'Mi perfil';
+    const initials = profile === 'Mi perfil' ? 'MP' : profile.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
+    document.querySelector('#profile-name').textContent = profile;
+    document.querySelector('#profile-avatar').textContent = initials;
+    document.querySelector('#welcome-title').textContent = profile === 'Mi perfil' ? '¡Hola! ¿Qué aventura eliges hoy?' : `¡Hola, ${profile.split(/\s+/)[0]}! ¿Qué aventura eliges hoy?`;
+
+    const cards = [...document.querySelectorAll('.game')];
+    const search = document.querySelector('#search');
+    const filters = [...document.querySelectorAll('.filter')];
+    const empty = document.querySelector('#empty');
+    let activeFilter = 'all';
+
+    function updateCatalog() {
+      const term = search.value.trim().toLocaleLowerCase('es');
+      let visible = 0;
+      cards.forEach(card => {
+        const matchesFilter = activeFilter === 'all' || card.dataset.tags.includes(activeFilter);
+        const haystack = `${card.dataset.title} ${card.dataset.tags} ${card.querySelector('.description').textContent}`.toLocaleLowerCase('es');
+        const show = matchesFilter && haystack.includes(term);
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      empty.style.display = visible ? 'none' : 'block';
+    }
+    search.addEventListener('input', updateCatalog);
+    filters.forEach(button => button.addEventListener('click', () => {
+      filters.forEach(item => { item.classList.remove('active'); item.setAttribute('aria-pressed', 'false'); });
+      button.classList.add('active');
+      button.setAttribute('aria-pressed', 'true');
+      activeFilter = button.dataset.filter;
+      updateCatalog();
+    }));
+
+    const viewer = document.querySelector('#viewer');
+    const frame = document.querySelector('#game-frame');
+    const viewerName = document.querySelector('#viewer-name');
+    const closeButton = document.querySelector('#close-game');
+    let lastTrigger = null;
+
+    function openGame(button) {
+      lastTrigger = button;
+      viewerName.textContent = button.dataset.name;
+      frame.src = button.dataset.src;
+      viewer.classList.add('open');
+      document.body.classList.add('game-open');
+      closeButton.focus();
+      history.replaceState(null, '', `${location.pathname}${location.search}#jugando`);
+      try { localStorage.setItem(`juegos:last:${profile}`, button.dataset.name); } catch (_) {}
+    }
+    function closeGame() {
+      viewer.classList.remove('open');
+      document.body.classList.remove('game-open');
+      frame.src = 'about:blank';
+      history.replaceState(null, '', `${location.pathname}${location.search}`);
+      lastTrigger?.focus();
+    }
+    document.querySelectorAll('.play').forEach(button => button.addEventListener('click', () => openGame(button)));
+    closeButton.addEventListener('click', closeGame);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && viewer.classList.contains('open')) closeGame(); });
+  </script>
+</body>
+</html>

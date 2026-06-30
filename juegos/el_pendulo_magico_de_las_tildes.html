@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Péndulo Mágico de las Tildes - ¡Aprende Jugando!</title>
+    <!-- Tailwind CSS para el diseño rápido y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para iconos bonitos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap');
+        
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(to bottom, #bae6fd, #e0f2fe);
+            color: #1e3a8a;
+        }
+
+        /* Estilos infantiles de burbujas y suavizado */
+        .bubble-shadow {
+            box-shadow: 0 8px 0px #bfdbfe;
+        }
+        
+        .btn-bounce:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0px #bfdbfe;
+        }
+
+        .card-kids {
+            background: rgba(255, 255, 255, 0.9);
+            border: 4px solid #93c5fd;
+            border-radius: 2rem;
+        }
+
+        canvas {
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            border-radius: 2rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden pb-4">
+
+    <!-- Cabecera / Barra Superior -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-6 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-yellow-400 to-pink-500 p-3 rounded-full shadow-lg border-4 border-white animate-bounce">
+                <span class="text-3xl">✨</span>
+            </div>
+            <div>
+                <h1 class="text-2xl md:text-4xl font-black tracking-tight bg-gradient-to-r from-pink-500 via-purple-600 to-blue-600 bg-clip-text text-transparent filter drop-shadow-sm">
+                    El Péndulo Mágico
+                </h1>
+                <p class="text-xs md:text-sm text-blue-700 font-bold">¡Suelta la tilde con puntería de campeón! 🎈</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <!-- Sonido / Silencio -->
+            <button id="btn-sound" class="p-3 rounded-full bg-white border-4 border-blue-300 hover:bg-yellow-100 transition-all text-yellow-500 btn-bounce bubble-shadow" onclick="toggleMute()">
+                <i id="sound-icon" data-lucide="volume-2" class="w-6 h-6"></i>
+            </button>
+            <!-- Ayuda -->
+            <button class="p-3 rounded-full bg-white border-4 border-purple-300 hover:bg-purple-100 transition-all text-purple-500 btn-bounce bubble-shadow" onclick="openHelpModal()">
+                <i data-lucide="help-circle" class="w-6 h-6"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 flex flex-col lg:flex-row gap-6 items-stretch justify-center">
+        
+        <!-- Panel de Juego (Canvas) -->
+        <div class="flex-1 flex flex-col gap-4">
+            <!-- Barra de Información para Niños -->
+            <div class="grid grid-cols-3 gap-3">
+                <div class="card-kids p-3 flex flex-col items-center justify-center relative overflow-hidden group border-amber-300">
+                    <span class="text-2xl">⭐</span>
+                    <span class="text-xs text-blue-500 font-bold uppercase tracking-wider">Puntos</span>
+                    <span id="score-val" class="text-3xl font-black text-amber-500">0</span>
+                </div>
+                <div class="card-kids p-3 flex flex-col items-center justify-center relative overflow-hidden group border-pink-300">
+                    <span class="text-2xl">❤️</span>
+                    <span class="text-xs text-blue-500 font-bold uppercase tracking-wider">Vidas</span>
+                    <div id="lives-container" class="flex gap-1 mt-1 text-pink-500">
+                        <span class="text-xl">🍭</span>
+                        <span class="text-xl">🍭</span>
+                        <span class="text-xl">🍭</span>
+                    </div>
+                </div>
+                <div class="card-kids p-3 flex flex-col items-center justify-center relative overflow-hidden group border-emerald-300">
+                    <span class="text-2xl">🔥</span>
+                    <span class="text-xs text-blue-500 font-bold uppercase tracking-wider">Racha</span>
+                    <span id="streak-val" class="text-3xl font-black text-emerald-500">0</span>
+                </div>
+            </div>
+
+            <!-- Área del Canvas interactivo con nubes de fondo -->
+            <div class="relative flex-1 bg-sky-200 border-8 border-white rounded-[2.5rem] overflow-hidden shadow-xl flex flex-col justify-center items-center min-h-[380px] md:min-h-[450px]">
+                
+                <!-- Pantalla de bienvenida / Instrucción inicial -->
+                <div id="start-overlay" class="absolute inset-0 bg-sky-400/95 z-20 flex flex-col items-center justify-center p-6 text-center transition-all duration-300">
+                    <div class="w-24 h-24 bg-yellow-300 border-4 border-white rounded-full flex items-center justify-center mb-6 shadow-lg animate-bounce">
+                        <span class="text-5xl">🎯</span>
+                    </div>
+                    <h2 class="text-3xl md:text-4xl font-black text-white mb-2 filter drop-shadow">¡Apunta y Lanza la Tilde!</h2>
+                    <p class="text-white font-medium max-w-md text-sm md:text-base mb-6">
+                        ¡El péndulo tiene un caramelo mágico de tilde! Suéltalo en el momento justo para que caiga en la vocal que lleva la fuerza de la voz. 🍬
+                    </p>
+                    <button class="px-8 py-4 bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-black rounded-full text-xl shadow-lg border-b-8 border-yellow-600 transition-all transform hover:scale-105 active:scale-95" onclick="startGame()">
+                        ¡Jugar Ahora! 🚀
+                    </button>
+                </div>
+
+                <!-- Canvas del juego -->
+                <canvas id="gameCanvas" class="w-full h-full block bg-sky-300"></canvas>
+            </div>
+
+            <!-- Botonera Externa de Lanzamiento para evitar solapar las palabras -->
+            <div class="w-full flex justify-center py-2">
+                <button id="btn-drop" class="bg-pink-500 hover:bg-pink-400 active:scale-90 text-white px-12 py-5 rounded-full shadow-lg border-b-8 border-pink-700 transition-all font-black text-xl flex items-center gap-3 btn-bounce z-10" onclick="dropAccent()">
+                    <span>🎈 ¡SOLTAR ACENTO! (Espacio)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel Lateral Informativo y Reglas -->
+        <div class="w-full lg:w-80 flex flex-col gap-4">
+            <div class="card-kids p-5 flex flex-col gap-4 flex-1 justify-between border-blue-300">
+                <div>
+                    <h3 class="text-sm uppercase tracking-wider text-purple-500 font-black mb-1">Tipo de Palabra</h3>
+                    <div class="flex items-center gap-2 mb-4">
+                        <span id="word-category" class="px-4 py-1.5 bg-purple-100 text-purple-700 border-2 border-purple-300 rounded-full text-sm font-bold">CARGANDO...</span>
+                    </div>
+
+                    <div class="border-t-4 border-dashed border-blue-200 pt-4">
+                        <h4 class="text-base font-black text-blue-900 mb-2 flex items-center gap-1"><span>🔍</span> ¿Qué significa?</h4>
+                        <p id="word-meaning" class="text-sm text-blue-800 font-semibold bg-blue-50 p-4 rounded-2xl border-2 border-blue-100 min-h-[90px] leading-relaxed">
+                            Cargando adivinanza mágica...
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Explicación Didáctica Sencilla para Niños -->
+                <div id="rule-box" class="hidden bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-300 transition-all duration-300">
+                    <div class="flex items-start gap-2.5">
+                        <div id="rule-badge" class="p-2 rounded-full bg-emerald-100 text-emerald-600 mt-0.5">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h4 id="rule-title" class="text-base font-black text-emerald-800">¡Genial!</h4>
+                            <p id="rule-desc" class="text-xs text-emerald-700 mt-1 font-bold leading-relaxed">
+                                Aquí va una linda explicación de por qué lleva tilde esta divertida palabra.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón de Siguiente Palabra -->
+                <button id="btn-next" class="hidden w-full py-4 bg-emerald-400 hover:bg-emerald-300 border-b-8 border-emerald-600 font-black rounded-full text-white transition-all shadow-lg items-center justify-center gap-2 btn-bounce text-lg" onclick="nextWord()">
+                    <span>¡Siguiente Palabra! 🌟</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-5xl mx-auto px-4 py-3 text-center text-xs text-blue-600 font-bold border-t-2 border-dashed border-blue-300">
+        ¡Aprende las tildes con el péndulo saltarín! Diseñado para mentes curiosas. 🌟
+    </footer>
+
+    <!-- Modal de Instrucciones/Ayuda -->
+    <div id="help-modal" class="fixed inset-0 bg-blue-950/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white border-8 border-blue-300 max-w-lg w-full rounded-[2rem] p-6 relative shadow-2xl">
+            <button class="absolute top-4 right-4 text-blue-400 hover:text-blue-600 transition" onclick="closeHelpModal()">
+                <i data-lucide="x" class="w-8 h-8"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="p-3 bg-yellow-100 text-yellow-500 rounded-full border-2 border-yellow-300">
+                    <i data-lucide="help-circle" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-2xl font-black text-blue-950">¿Cómo se juega? 🤔</h3>
+            </div>
+            <div class="space-y-4 text-sm md:text-base text-blue-900 font-medium">
+                <p>
+                    ¡Es muy divertido! Una palabra aparecerá flotando en cajitas en forma de nubes.
+                </p>
+                <div class="flex items-center gap-3 bg-sky-50 p-3 rounded-2xl border-2 border-sky-100">
+                    <span class="text-3xl">1️⃣</span>
+                    <span>El péndulo de arriba se mueve de lado a lado con una tilde dulce (🍬).</span>
+                </div>
+                <div class="flex items-center gap-3 bg-sky-50 p-3 rounded-2xl border-2 border-sky-100">
+                    <span class="text-3xl">2️⃣</span>
+                    <span>Presiona el botón rosa <strong>¡SOLTAR ACENTO!</strong> o la <strong>Barra Espaciadora</strong>.</span>
+                </div>
+                <div class="flex items-center gap-3 bg-sky-50 p-3 rounded-2xl border-2 border-sky-100">
+                    <span class="text-3xl">3️⃣</span>
+                    <span>¡Calcula el vuelo! La tilde debe aterrizar exactamente encima de la vocal que tiene el acento.</span>
+                </div>
+                <div class="bg-yellow-50 border-2 border-yellow-300 p-3 rounded-2xl text-xs text-yellow-800 font-bold">
+                    💡 ¡Ojo! Como en el parque, la tilde conserva un poco de impulso horizontal al soltarse. ¡Sincroniza bien!
+                </div>
+            </div>
+            <button class="w-full mt-6 py-3 bg-blue-500 hover:bg-blue-400 border-b-4 border-blue-700 text-white font-black rounded-full transition-all btn-bounce" onclick="closeHelpModal()">
+                ¡Entendido, a jugar! 🎉
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Game Over -->
+    <div id="gameover-modal" class="fixed inset-0 bg-blue-950/80 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white border-8 border-pink-300 max-w-md w-full rounded-[2.5rem] p-8 text-center shadow-2xl">
+            <div class="w-24 h-24 bg-pink-100 text-pink-500 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-pink-300 animate-bounce">
+                <span class="text-5xl">🏆</span>
+            </div>
+            <h3 class="text-3xl font-black text-blue-950 mb-2">¡Fin del Desafío!</h3>
+            <p class="text-blue-800 font-bold text-sm md:text-base mb-6">¡Qué gran esfuerzo! Practicar ortografía te hace súper inteligente.</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-sky-50 p-4 rounded-2xl border-2 border-sky-200">
+                    <span class="text-xs text-blue-500 font-black uppercase">Puntaje Final</span>
+                    <h4 id="go-score" class="text-3xl font-black text-amber-500 mt-1">0</h4>
+                </div>
+                <div class="bg-sky-50 p-4 rounded-2xl border-2 border-sky-200">
+                    <span class="text-xs text-blue-500 font-black uppercase">Racha Máxima</span>
+                    <h4 id="go-streak" class="text-3xl font-black text-emerald-500 mt-1">0</h4>
+                </div>
+            </div>
+
+            <button class="w-full py-4 bg-gradient-to-r from-yellow-400 to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-blue-900 font-black rounded-full shadow-lg border-b-8 border-amber-600 transition-all text-xl btn-bounce" onclick="restartGame()">
+                ¡Volver a Intentar! 🔄
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE PALABRAS (CON LA CORRECCIÓN DE TIBURÓN Y 20 PALABRAS NUEVAS ADICIONALES) ---
+        // Se corrigió "TIBURÓN" a index 5 para la tilde en la 'O'
+        const WORDS_DATABASE = [
+            // AGUDAS ORIGINALES
+            {
+                clean: "CAMION",
+                correct: "CAMIÓN",
+                accentIndex: 4, // 'O'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "¡Un camión súper grandote para llevar juguetes pesados y cajas de colores!",
+                rule: "Las palabras agudas llevan tilde si terminan en las letras N, S o en vocal (A, E, I, O, U).",
+                syllables: "ca - mión"
+            },
+            {
+                clean: "SOFA",
+                correct: "SOFÁ",
+                accentIndex: 3, // 'A'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Un sillón cómodo y acolchado de la sala donde podemos sentarnos a leer cuentos divertidos.",
+                rule: "La palabra 'sofá' es aguda y lleva tilde porque termina en la hermosa vocal 'A'.",
+                syllables: "so - fá"
+            },
+            {
+                clean: "CAFE",
+                correct: "CAFÉ",
+                accentIndex: 3, // 'E'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Bebida caliente y deliciosa que toman los papás por la mañana en su taza favorita.",
+                rule: "Es una palabra aguda de dos sílabas que termina en la vocal 'E', ¡por eso se pone tilde!",
+                syllables: "ca - fé"
+            },
+            {
+                clean: "TIBURON",
+                correct: "TIBURÓN",
+                accentIndex: 5, // 'O' - ¡CORREGIDO! Antes estaba en index 6 ('N')
+                category: "AGUDA 🏃‍♂️",
+                meaning: "¡Un gran pez del océano con una hermosa aleta y una sonrisa llena de dientes afilados!",
+                rule: "Palabra aguda de tres sílabas cuya fuerza recae en la última, terminando en la letra 'N'.",
+                syllables: "ti - bu - rón"
+            },
+            {
+                clean: "COMPAS",
+                correct: "COMPÁS",
+                accentIndex: 4, // 'A'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Una herramienta de metal con la que podemos trazar círculos perfectos como planetas.",
+                rule: "Esta palabra aguda lleva tilde ortográfica porque termina en la consonante 'S'.",
+                syllables: "com - pás"
+            },
+
+            // --- 10 NUEVAS PALABRAS AGUDAS ---
+            {
+                clean: "LEON",
+                correct: "LEÓN",
+                accentIndex: 2, // 'O'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "El rey de la selva con una melena gigante y un rugido muy fuerte ¡grrr!",
+                rule: "Es una palabra aguda de dos sílabas que termina en 'N', así que le ponemos tilde.",
+                syllables: "le - ón"
+            },
+            {
+                clean: "RATON",
+                correct: "RATÓN",
+                accentIndex: 3, // 'O'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Un pequeño animalito con orejas redondas que hace 'ic-ic' y busca trozos de delicioso queso.",
+                rule: "Lleva tilde en la 'O' por ser aguda y terminar en la consonante 'N'.",
+                syllables: "ra - tón"
+            },
+            {
+                clean: "BEBE",
+                correct: "BEBÉ",
+                accentIndex: 3, // 'E'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Un niño muy pequeñito y dulce que usa pañal, toma leche y duerme en su cuna.",
+                rule: "Es una palabra aguda y lleva tilde porque termina en la linda vocal 'E'.",
+                syllables: "be - bé"
+            },
+            {
+                clean: "BOTON",
+                correct: "BOTÓN",
+                accentIndex: 3, // 'O'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Un circulito de plástico o madera de colores que sirve para abrochar tu abrigo.",
+                rule: "Lleva tilde en la 'O' porque la fuerza está al final y termina en la letra 'N'.",
+                syllables: "bo - tón"
+            },
+            {
+                clean: "AVION",
+                correct: "AVIÓN",
+                accentIndex: 3, // 'O'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Un transporte enorme de metal con alas que vuela alto por encima de las nubes blancas.",
+                rule: "Se acentúa en la última sílaba y termina en la consonante 'N', ¡por eso lleva tilde!",
+                syllables: "a - vión"
+            },
+            {
+                clean: "BALON",
+                correct: "BALÓN",
+                accentIndex: 3, // 'O'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Una pelota inflada y saltarina que usamos para jugar y meter goles con los amigos.",
+                rule: "Palabra aguda terminada en la letra 'N', por lo cual necesita su tilde mágica.",
+                syllables: "ba - lón"
+            },
+            {
+                clean: "PAPA",
+                correct: "PAPÁ",
+                accentIndex: 3, // 'A'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "El superhéroe de la casa que nos da abrazos grandes y juega con nosotros todo el día.",
+                rule: "Se tilda la última vocal porque es una palabra aguda terminada en 'A'.",
+                syllables: "pa - pá"
+            },
+            {
+                clean: "MELON",
+                correct: "MELÓN",
+                accentIndex: 3, // 'O'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Una fruta gigante, ovalada y muy jugosa con un sabor dulce ideal para el verano.",
+                rule: "Es aguda y lleva tilde porque termina en la consonante 'N'.",
+                syllables: "me - lón"
+            },
+            {
+                clean: "JARDIN",
+                correct: "JARDÍN",
+                accentIndex: 5, // 'I'
+                category: "AGUDA 🏃‍♂️",
+                meaning: "Un espacio verde lleno de flores de colores, mariposas y césped para correr.",
+                rule: "Lleva tilde en la 'I' porque es una palabra aguda que termina en la letra 'N'.",
+                syllables: "jar - dín"
+            },
+
+            // LLANAS / GRAVES ORIGINALES
+            {
+                clean: "ARBOL",
+                correct: "ÁRBOL",
+                accentIndex: 0, // 'A'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "Una planta gigante con tronco de madera y muchas hojas verdes donde viven los pajaritos.",
+                rule: "Las llanas llevan tilde si NO terminan en N, S o vocal. 'Árbol' termina en la consonante L.",
+                syllables: "ár - bol"
+            },
+            {
+                clean: "LAPIZ",
+                correct: "LÁPIZ",
+                accentIndex: 1, // 'A'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "Nuestra varita mágica de grafito con la que podemos escribir letras y dibujar divertidos garabatos.",
+                rule: "Lleva acento tónico en la penúltima sílaba y termina en 'Z', por lo que lleva tilde obligatoria.",
+                syllables: "lá - piz"
+            },
+            {
+                clean: "FUTBOL",
+                correct: "FÚTBOL",
+                accentIndex: 1, // 'U'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "¡El deporte más emocionante de patadas al balón para meter un súper gol en la red!",
+                rule: "Palabra llana que lleva tilde debido a que su última letra es la consonante 'L'.",
+                syllables: "fút - bol"
+            },
+            {
+                clean: "CARCEL",
+                correct: "CÁRCEL",
+                accentIndex: 1, // 'A'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "Un lugar muy custodiado donde los villanos de los cuentos de hadas deben reflexionar.",
+                rule: "Lleva tilde en la penúltima sílaba por terminar en la consonante 'L' (que no es N ni S).",
+                syllables: "cár - cel"
+            },
+
+            // --- 5 NUEVAS LLANAS / GRAVES ---
+            {
+                clean: "AZUCAR",
+                correct: "AZÚCAR",
+                accentIndex: 2, // 'U'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "Un polvo mágico muy dulce que le agregamos a los pasteles y tartas para que estén deliciosos.",
+                rule: "Palabra llana con fuerza en la penúltima sílaba, terminada en la letra 'R'.",
+                syllables: "a - zú - car"
+            },
+            {
+                clean: "ANGEL",
+                correct: "ÁNGEL",
+                accentIndex: 0, // 'A'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "Un ser bondadoso con alas de pluma blanca y una brillante corona de luz en su cabecita.",
+                rule: "Es llana y se tilda porque su última letra es la consonante 'L'.",
+                syllables: "án - gel"
+            },
+            {
+                clean: "TUNEL",
+                correct: "TÚNEL",
+                accentIndex: 1, // 'U'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "Un pasadizo secreto y oscuro excavado en las montañas por donde cruza veloz el tren.",
+                rule: "Lleva tilde en la 'U' por ser llana y terminar en la consonante 'L'.",
+                syllables: "tú - nel"
+            },
+            {
+                clean: "CESPED",
+                correct: "CÉSPED",
+                accentIndex: 1, // 'E'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "La alfombra verde y fresca del jardín donde nos acostamos a mirar las formas de las nubes.",
+                rule: "Palabra llana que termina en la consonante 'D', por eso necesita su tilde.",
+                syllables: "cés - ped"
+            },
+            {
+                clean: "FACIL",
+                correct: "FÁCIL",
+                accentIndex: 1, // 'A'
+                category: "LLANA / GRAVE 🐢",
+                meaning: "Algo súper sencillo que podemos hacer con los dedos de las manos, ¡como resolver este juego!",
+                rule: "Se tilda en la 'A' porque es llana y termina en la consonante 'L'.",
+                syllables: "fá - cil"
+            },
+
+            // ESDRÚJULAS ORIGINALES
+            {
+                clean: "PLATANO",
+                correct: "PLÁTANO",
+                accentIndex: 2, // 'A'
+                category: "ESDRÚJULA 🚀",
+                meaning: "¡La fruta amarilla de los monos que se pela fácilmente y es súper sabrosa!",
+                rule: "Las palabras esdrújulas tienen la fuerza en la antepenúltima posición y ¡SIEMPRE llevan tilde!",
+                syllables: "plá - ta - no"
+            },
+            {
+                clean: "PAJARO",
+                correct: "PÁJARO",
+                accentIndex: 1, // 'A'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Un animalito con plumas de colores que canta por las mañanas y vuela libre en el aire.",
+                rule: "Al ser esdrújula, su antepenúltima sílaba 'Pá' siempre se acentúa sin importar la letra final.",
+                syllables: "pá - ja - ro"
+            },
+            {
+                clean: "TELEFONO",
+                correct: "TELÉFONO",
+                accentIndex: 3, // 'E'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Un aparato con sonidos divertidos para hablar con la abuela o jugar partidas geniales.",
+                rule: "Palabra esdrújula cuya sílaba tónica 'Lé' se tilda obligatoriamente por regla general.",
+                syllables: "te - lé - fo - no"
+            },
+            {
+                clean: "MUSICA",
+                correct: "MÚSICA",
+                accentIndex: 1, // 'U'
+                category: "ESDRÚJULA 🚀",
+                meaning: "La combinación de notas alegres, guitarras y tambores que nos hace saltar y bailar.",
+                rule: "Lleva tilde en 'mú' porque es una palabra esdrújula, ¡las campeonas de la acentuación!",
+                syllables: "mú - si - ca"
+            },
+            {
+                clean: "BRUJULA",
+                correct: "BRÚJULA",
+                accentIndex: 2, // 'U'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Un reloj mágico que en vez de dar la hora tiene una aguja que siempre apunta hacia el Norte.",
+                rule: "Se aplica la norma universal: todas las esdrújulas llevan tilde gráfica en su sílaba tónica.",
+                syllables: "brú - ju - la"
+            },
+
+            // --- 6 NUEVAS ESDRÚJULAS PARA COMPLETAR LAS 20 ADICIONALES ---
+            {
+                clean: "SABADO",
+                correct: "SÁBADO",
+                accentIndex: 1, // 'A'
+                category: "ESDRÚJULA 🚀",
+                meaning: "¡El primer día de descanso del fin de semana para jugar, pasear y comer helados!",
+                rule: "Es esdrújula porque la fuerza está en la antepenúltima sílaba, ¡así que siempre lleva tilde!",
+                syllables: "sá - ba - do"
+            },
+            {
+                clean: "MEDICO",
+                correct: "MÉDICO",
+                accentIndex: 1, // 'E'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Un doctor o doctora muy amable que nos ayuda y nos cura cuando nos duele la barriguita.",
+                rule: "Lleva tilde en 'Mé' por ser esdrújula. ¡Siempre llevan tilde!",
+                syllables: "mé - di - co"
+            },
+            {
+                clean: "PAGINA",
+                correct: "PÁGINA",
+                accentIndex: 1, // 'A'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Cada una de las hojas de papel de nuestro cuento favorito lleno de bonitos dibujos.",
+                rule: "Sílaba tónica en la antepenúltima posición, por lo que se tilda siempre.",
+                syllables: "pá - gi - na"
+            },
+            {
+                clean: "NUMERO",
+                correct: "NÚMERO",
+                accentIndex: 1, // 'U'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Los símbolos mágicos que usamos para contar cuántas canicas o caramelos tenemos (1, 2, 3...).",
+                rule: "Es una palabra esdrújula, por ende, su antepenúltima sílaba lleva tilde obligatoriamente.",
+                syllables: "nú - me - ro"
+            },
+            {
+                clean: "CAMARA",
+                correct: "CÁMARA",
+                accentIndex: 1, // 'A'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Una cajita que hace un ruidito gracioso al capturar nuestras sonrisas en hermosas fotos.",
+                rule: "Lleva tilde en la 'Cá' por cumplir la regla dorada de las palabras esdrújulas.",
+                syllables: "cá - ma - ra"
+            },
+            {
+                clean: "RAPIDO",
+                correct: "RÁPIDO",
+                accentIndex: 1, // 'A'
+                category: "ESDRÚJULA 🚀",
+                meaning: "Moverse a toda velocidad, como un coche de carreras o un tierno perrito persiguiendo una pelota.",
+                rule: "Es esdrújula porque su sílaba tónica está en la antepenúltima posición y siempre se acentúa.",
+                syllables: "rá - pi - do"
+            }
+        ];
+
+        // --- SISTEMA DE AUDIO (Web Audio API) ---
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'drop') {
+                // Sonido de muelle / juguete al soltarse (Bloop infantil)
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.25);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            } else if (type === 'hit') {
+                // Brillo de victoria mágico alegre (Chime campana)
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // Do5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.06); // Mi5
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.12); // Sol5
+                osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.18); // Do6
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            } else if (type === 'miss') {
+                // Resbalón gracioso / trompeta de payaso (Boing descendente)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(60, audioCtx.currentTime + 0.35);
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.35);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.35);
+            } else if (type === 'swing') {
+                // Aire suave de silbido al oscilar
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.08);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const icon = document.getElementById('sound-icon');
+            const btn = document.getElementById('btn-sound');
+            if (isMuted) {
+                icon.setAttribute('data-lucide', 'volume-x');
+                btn.classList.add('text-pink-500', 'border-pink-300');
+                btn.classList.remove('text-yellow-500', 'border-blue-300');
+            } else {
+                icon.setAttribute('data-lucide', 'volume-2');
+                btn.classList.add('text-yellow-500', 'border-blue-300');
+                btn.classList.remove('text-pink-500', 'border-pink-300');
+            }
+            lucide.createIcons();
+        }
+
+        // --- ESTADO Y VARIABLES DEL JUEGO ---
+        let currentWordIndex = 0;
+        let score = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let lives = 3;
+        let gameState = 'start'; // 'start', 'playing', 'dropped', 'evaluated', 'gameover'
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Nubes flotantes del fondo para sensación de cielo infantil
+        const backgroundClouds = [
+            { x: 50, y: 80, size: 40, speed: 0.15 },
+            { x: 300, y: 120, size: 60, speed: 0.08 },
+            { x: 600, y: 60, size: 50, speed: 0.12 },
+            { x: 800, y: 150, size: 45, speed: 0.1 }
+        ];
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height || 450;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Péndulo Mecánico (Sujeto por un Sol sonriente)
+        const pendulum = {
+            x: 0,
+            y: 40,
+            length: 140,
+            angle: 0,
+            angleSpeed: 0.038, // Velocidad lúdica ajustable
+            maxAngle: Math.PI / 3.4,
+            time: 0,
+            direction: 1
+        };
+
+        // Tilde mágica (Caramelo rosa)
+        const accent = {
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            radius: 14,
+            active: false,
+            gravity: 0.24,
+            airResistance: 0.992
+        };
+
+        // Letras en la base
+        let lettersArray = [];
+        let hitZoneTarget = null;
+
+        function startGame() {
+            initAudio();
+            document.getElementById('start-overlay').classList.add('hidden');
+            score = 0;
+            streak = 0;
+            lives = 3;
+            updateStats();
+            gameState = 'playing';
+            loadChallenge(0);
+            animate();
+        }
+
+        function restartGame() {
+            document.getElementById('gameover-modal').classList.add('hidden');
+            startGame();
+        }
+
+        function loadChallenge(index) {
+            currentWordIndex = index % WORDS_DATABASE.length;
+            const item = WORDS_DATABASE[currentWordIndex];
+
+            // Rellenar interfaz con lenguaje infantil
+            document.getElementById('word-category').innerText = item.category;
+            document.getElementById('word-meaning').innerText = item.meaning;
+            
+            // Ocultar resultados hasta el impacto
+            document.getElementById('rule-box').classList.add('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('btn-drop').classList.remove('hidden');
+
+            pendulum.time = 0;
+            accent.active = false;
+            gameState = 'playing';
+
+            prepareLetters(item);
+        }
+
+        function prepareLetters(item) {
+            const word = item.clean;
+            const spacing = 52;
+            const totalWidth = word.length * spacing;
+            const startX = (canvas.width - totalWidth) / 2 + spacing / 2;
+            
+            // ELEVADO DE 75 A 100 PIXELES para que la palabra se ubique perfectamente arriba del botón exterior
+            const baselineY = canvas.height - 100; 
+
+            lettersArray = [];
+            for (let i = 0; i < word.length; i++) {
+                lettersArray.push({
+                    char: word[i],
+                    x: startX + i * spacing,
+                    y: baselineY,
+                    isTarget: i === item.accentIndex,
+                    hitRadius: 24
+                });
+            }
+
+            const targetLetter = lettersArray[item.accentIndex];
+            hitZoneTarget = {
+                x: targetLetter.x,
+                y: targetLetter.y,
+                radius: targetLetter.hitRadius
+            };
+        }
+
+        function dropAccent() {
+            if (gameState !== 'playing') return;
+            
+            playSound('drop');
+
+            const currentAngle = pendulum.maxAngle * Math.sin(pendulum.time);
+            accent.x = pendulum.x + pendulum.length * Math.sin(currentAngle);
+            accent.y = pendulum.y + pendulum.length * Math.cos(currentAngle);
+
+            // Inercia real del movimiento circular
+            const angularVelocity = pendulum.maxAngle * pendulum.angleSpeed * Math.cos(pendulum.time);
+            accent.vx = angularVelocity * pendulum.length;
+            accent.vy = 2.2; // Empuje vertical inicial
+
+            accent.active = true;
+            gameState = 'dropped';
+            document.getElementById('btn-drop').classList.add('hidden');
+        }
+
+        // Teclado Espacio para soltar o avanzar
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameState === 'playing') {
+                    dropAccent();
+                } else if (gameState === 'evaluated') {
+                    nextWord();
+                }
+            }
+        });
+
+        function update() {
+            // Mover nubes del fondo
+            backgroundClouds.forEach(cloud => {
+                cloud.x += cloud.speed;
+                if (cloud.x > canvas.width + 100) {
+                    cloud.x = -100;
+                }
+            });
+
+            if (gameState === 'playing') {
+                pendulum.time += pendulum.angleSpeed;
+                pendulum.x = canvas.width / 2; // Centrado automático
+
+                // Pequeño soplido periódico al oscilar
+                if (Math.abs(Math.sin(pendulum.time)) < 0.04) {
+                    playSound('swing');
+                }
+            } else if (gameState === 'dropped' && accent.active) {
+                accent.vy += accent.gravity;
+                accent.vx *= accent.airResistance;
+                
+                accent.x += accent.vx;
+                accent.y += accent.vy;
+
+                const baseLine = canvas.height - 100;
+
+                // Impacto en la línea de las letras (elevada a 100)
+                if (accent.y >= baseLine - 8) {
+                    evaluateImpact();
+                }
+            }
+        }
+
+        function evaluateImpact() {
+            gameState = 'evaluated';
+            accent.active = false;
+
+            const item = WORDS_DATABASE[currentWordIndex];
+            const targetLetter = lettersArray[item.accentIndex];
+            
+            const dist = Math.abs(accent.x - targetLetter.x);
+
+            // Margen lúdico generoso para niños (32 píxeles)
+            if (dist <= targetLetter.hitRadius + 14) {
+                playSound('hit');
+                score += 100 + (streak * 15);
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+
+                showEvaluationFeedback(true, item);
+            } else {
+                playSound('miss');
+                lives--;
+                streak = 0;
+
+                let hitLetter = null;
+                let minDist = 999;
+                lettersArray.forEach(l => {
+                    let d = Math.abs(accent.x - l.x);
+                    if (d < l.hitRadius + 14 && d < minDist) {
+                        minDist = d;
+                        hitLetter = l;
+                    }
+                });
+
+                showEvaluationFeedback(false, item, hitLetter);
+            }
+
+            updateStats();
+
+            if (lives <= 0) {
+                setTimeout(() => {
+                    triggerGameOver();
+                }, 2000);
+            }
+        }
+
+        function showEvaluationFeedback(success, item, hitLetter = null) {
+            const ruleBox = document.getElementById('rule-box');
+            const ruleBadge = document.getElementById('rule-badge');
+            const ruleTitle = document.getElementById('rule-title');
+            const ruleDesc = document.getElementById('rule-desc');
+            const btnNext = document.getElementById('btn-next');
+
+            ruleBox.classList.remove('hidden');
+            btnNext.classList.remove('hidden');
+            btnNext.classList.add('flex');
+
+            if (success) {
+                ruleBadge.className = "p-2.5 rounded-full bg-emerald-100 text-emerald-500 border-2 border-emerald-300";
+                ruleBadge.innerHTML = '<span>🏆</span>';
+                ruleTitle.innerText = "¡Puntería Increíble!";
+                ruleTitle.className = "text-lg font-black text-emerald-600";
+                ruleDesc.innerHTML = `La tilde cayó justo en la <strong>'${item.correct[item.accentIndex]}'</strong> de la palabra <strong>${item.correct}</strong>. 🎉<br><br>${item.rule}`;
+            } else {
+                ruleBadge.className = "p-2.5 rounded-full bg-pink-100 text-pink-500 border-2 border-pink-300";
+                ruleBadge.innerHTML = '<span>🎈</span>';
+                
+                let textFallo = "";
+                if (hitLetter) {
+                    textFallo = `La tilde cayó en la cajita de la letra <strong>'${hitLetter.char}'</strong>.`;
+                } else {
+                    textFallo = "¡Uy! La tilde pasó flotando muy lejos de las cajitas.";
+                }
+
+                ruleTitle.innerText = "¡Buen Intento, Campeón!";
+                ruleTitle.className = "text-lg font-black text-pink-500";
+                ruleDesc.innerHTML = `${textFallo}<br>La palabra correcta se escribe <strong>${item.correct}</strong>.<br><br>${item.rule}`;
+            }
+            lucide.createIcons();
+        }
+
+        function nextWord() {
+            const nextIdx = (currentWordIndex + 1) % WORDS_DATABASE.length;
+            loadChallenge(nextIdx);
+        }
+
+        function updateStats() {
+            document.getElementById('score-val').innerText = score;
+            document.getElementById('streak-val').innerText = streak;
+
+            const livesContainer = document.getElementById('lives-container');
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < lives) {
+                    livesContainer.innerHTML += '<span class="text-2xl animate-pulse">🍭</span>';
+                } else {
+                    livesContainer.innerHTML += '<span class="text-2xl opacity-20 filter grayscale">🍭</span>';
+                }
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = 'gameover';
+            document.getElementById('go-score').innerText = score;
+            document.getElementById('go-streak').innerText = maxStreak;
+            document.getElementById('gameover-modal').classList.remove('hidden');
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Cielo Celeste con Gradiente de Cuento
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGrad.addColorStop(0, '#bae6fd'); // Celeste brillante
+            skyGrad.addColorStop(0.5, '#e0f2fe'); // Suave
+            skyGrad.addColorStop(1, '#f0f9ff'); // Casi blanco abajo
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Dibujar Colinas Verdes de Fondo (Rediseñadas más abajo para liberar espacio de letras)
+            ctx.fillStyle = '#86efac';
+            ctx.beginPath();
+            ctx.arc(canvas.width / 4, canvas.height + 90, 160, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.arc(canvas.width * 0.75, canvas.height + 110, 200, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Dibujar las Nubes del Fondo
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            backgroundClouds.forEach(cloud => {
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, cloud.size, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.size * 0.6, cloud.y - cloud.size * 0.2, cloud.size * 0.8, 0, Math.PI * 2);
+                ctx.arc(cloud.x + cloud.size * 1.2, cloud.y, cloud.size * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 4. Soporte del Péndulo (Un Gran Sol Sonriente)
+            const pivotX = canvas.width / 2;
+            const pivotY = pendulum.y;
+            
+            // Rayos del Sol
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 4;
+            const rayLength = 24;
+            const numRays = 8;
+            for (let i = 0; i < numRays; i++) {
+                const angle = (i * Math.PI * 2) / numRays + (Date.now() * 0.001);
+                ctx.beginPath();
+                ctx.moveTo(pivotX + 16 * Math.sin(angle), pivotY + 16 * Math.cos(angle));
+                ctx.lineTo(pivotX + (16 + rayLength) * Math.sin(angle), pivotY + (16 + rayLength) * Math.cos(angle));
+                ctx.stroke();
+            }
+
+            // Cuerpo del Sol
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(pivotX, pivotY, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Carita del Sol
+            ctx.fillStyle = '#b45309';
+            // Ojitos
+            ctx.beginPath();
+            ctx.arc(pivotX - 5, pivotY - 2, 2, 0, Math.PI * 2);
+            ctx.arc(pivotX + 5, pivotY - 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+            // Sonrisa
+            ctx.beginPath();
+            ctx.arc(pivotX, pivotY + 2, 5, 0, Math.PI);
+            ctx.stroke();
+
+            // 5. Cuerda de Cuentas de Juguete (Péndulo)
+            const currentAngle = pendulum.maxAngle * Math.sin(pendulum.time);
+            let accentX = accent.x;
+            let accentY = accent.y;
+
+            if (gameState === 'playing') {
+                accentX = pendulum.x + pendulum.length * Math.sin(currentAngle);
+                accentY = pendulum.y + pendulum.length * Math.cos(currentAngle);
+            }
+
+            if (gameState === 'playing') {
+                // Dibujar cuerda lúdica hecha de bolitas
+                const steps = 10;
+                for (let i = 0; i <= steps; i++) {
+                    const ratio = i / steps;
+                    const bx = pivotX + (accentX - pivotX) * ratio;
+                    const by = pivotY + (accentY - pivotY) * ratio;
+                    
+                    // Bolitas alternadas de colores divertidos
+                    ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#fb7185';
+                    ctx.beginPath();
+                    ctx.arc(bx, by, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 6. La Tilde Caramelo (Objeto Físico que cae)
+            if (gameState === 'playing' || (gameState === 'dropped' && accent.active)) {
+                ctx.save();
+                ctx.translate(accentX, accentY);
+                
+                if (gameState === 'playing') {
+                    ctx.rotate(currentAngle);
+                } else {
+                    ctx.rotate(accent.vx * 0.15); // Girar feliz en el aire
+                }
+
+                // Brillo de caramelo
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#f43f5e';
+
+                // Dibujar una tilde gruesa y redondeada (gominola)
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.moveTo(-16, 8);
+                ctx.quadraticCurveTo(-10, -12, 14, -14);
+                ctx.quadraticCurveTo(8, 12, -16, 8);
+                ctx.closePath();
+                ctx.fill();
+
+                // Brillo blanco dulce interior
+                ctx.fillStyle = '#ffe4e6';
+                ctx.beginPath();
+                ctx.arc(2, -6, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+                ctx.shadowBlur = 0;
+            }
+
+            // 7. Dibujar las Letras del Desafío dentro de NUBES
+            lettersArray.forEach((letter) => {
+                const isTarget = letter.isTarget;
+
+                // --- NO REVELAR LA CORRECTA AL INICIO ---
+                // Al comenzar, todas las nubes de letras se ven idénticas para que el niño piense la respuesta.
+                let boxStrokeColor = '#93c5fd'; // Borde azul cielo
+                let boxFillColor = '#ffffff';   // Interior blanco algodón
+                let charColor = '#1e3a8a';      // Color de texto azul oscuro infantil
+                let charToShow = letter.char;
+
+                // Solo revelamos el acierto/error en color una vez que se ha soltado la tilde y evaluado
+                if (gameState === 'evaluated') {
+                    const item = WORDS_DATABASE[currentWordIndex];
+                    if (isTarget) {
+                        charToShow = item.correct[item.accentIndex]; // Tilde integrada
+                        boxStrokeColor = '#10b981'; // Verde acierto
+                        boxFillColor = '#d1fae5';
+                        charColor = '#065f46';
+                    } else {
+                        boxStrokeColor = '#cbd5e1'; // Apagar otras letras
+                        boxFillColor = '#f1f5f9';
+                        charColor = '#94a3b8';
+                    }
+                }
+
+                // Dibujar la Casilla en forma de Nube Esponjosa
+                ctx.save();
+                ctx.translate(letter.x, letter.y - 12);
+                
+                ctx.fillStyle = boxFillColor;
+                ctx.strokeStyle = boxStrokeColor;
+                ctx.lineWidth = 4;
+                
+                // Forma de mini-nube con arcos
+                ctx.beginPath();
+                ctx.arc(-14, 0, 16, 0, Math.PI * 2);
+                ctx.arc(0, -12, 18, 0, Math.PI * 2);
+                ctx.arc(14, 0, 16, 0, Math.PI * 2);
+                ctx.arc(0, 10, 16, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Escribir la letra del reto escolar
+                ctx.font = 'bold 28px "Fredoka", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = charColor;
+                ctx.fillText(charToShow, 0, -2);
+
+                ctx.restore();
+            });
+
+            // 8. Dibujar indicador estético del impacto tras caer la tilde
+            if (gameState === 'evaluated') {
+                const baseLineEvaluation = canvas.height - 100;
+                ctx.fillStyle = streak > 0 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(244, 63, 94, 0.25)';
+                ctx.beginPath();
+                ctx.arc(accentX, baseLineEvaluation, 28, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = streak > 0 ? '#10b981' : '#f43f5e';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([4, 4]); // Línea discontinua
+                ctx.stroke();
+                ctx.setLineDash([]); // Restablecer
+            }
+        }
+
+        function animate() {
+            update();
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        function openHelpModal() {
+            document.getElementById('help-modal').classList.remove('hidden');
+        }
+
+        function closeHelpModal() {
+            document.getElementById('help-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
+```
+eof
+
+### Resumen de mejoras aplicadas:
+* **Ubicación Externa del Botón:** El botón de **"¡SOLTAR ACENTO!"** se encuentra ahora posicionado externamente debajo del canvas en un contenedor de flexbox limpio de Tailwind. Ya no interfiere con la visualización de la palabra ni con las físicas del juego.
+* **Estructura Libre de Solapamientos:** La base de las letras del canvas se ha elevado de `canvas.height - 75` a `canvas.height - 100` y las colinas de césped de fondo se redujeron ligeramente. Ahora toda la palabra se lee perfectamente limpia sobre el fondo del cielo sin importar el dispositivo.
+* **Tildación de "TIBURÓN" perfecta:** La tilde de la palabra se ubica con precisión milimétrica en el índice correcto de la 'Ó'.

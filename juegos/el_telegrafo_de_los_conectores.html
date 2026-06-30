@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Telégrafo de los Conectores 🚂</title>
+    <!-- Tailwind CSS para layouts limpios y modernos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes lúdicas para el público infantil -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Quicksand:wght@500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        title: ['Comfortaa', 'sans-serif'],
+                        body: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            sky: '#bae6fd',
+                            grass: '#dcfce7',
+                            wood: '#854d0e',
+                            trainYellow: '#fef08a',
+                            trainRed: '#fca5a5',
+                            trainBlue: '#93c5fd'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(to bottom, #bae6fd 0%, #e0f2fe 50%, #bbf7d0 100%);
+            overflow-x: hidden;
+            user-select: none;
+        }
+        /* Botones estilo malvavisco 3D */
+        .marshmallow-btn {
+            box-shadow: 0 6px 0px #1e3a8a, 0 10px 15px -3px rgba(0,0,0,0.1);
+            transition: all 0.1s ease;
+        }
+        .marshmallow-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0px #1e3a8a;
+        }
+        /* Vagones del tren y acoplamiento */
+        .train-container {
+            perspective: 800px;
+        }
+        .wagon-left, .wagon-right {
+            box-shadow: 0 8px 0px #78350f, 0 12px 20px rgba(0,0,0,0.15);
+        }
+        /* Estilo del conector en el medio */
+        .connector-slot {
+            background-image: radial-gradient(circle, #fef3c7 20%, transparent 20%), radial-gradient(circle, #fef3c7 20%, transparent 20%);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 4px;
+        }
+        /* Animación de sacudida (error) */
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+        /* Animación de acople victorioso */
+        .couple-success {
+            animation: couple 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes couple {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        /* Humo animado del tren */
+        .smoke {
+            position: absolute;
+            background-color: rgba(255,255,255,0.85);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: rise 1.2s ease-out forwards;
+        }
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.4); opacity: 1; }
+            100% { transform: translateY(-120px) translateX(30px) scale(1.8); opacity: 0; }
+        }
+        /* Desplazamiento del tren (salida y entrada de niveles) */
+        .slide-out {
+            animation: slideOut 1s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+        }
+        @keyframes slideOut {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-150vw); }
+        }
+        .slide-in {
+            animation: slideIn 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+        }
+        @keyframes slideIn {
+            0% { transform: translateX(150vw); }
+            100% { transform: translateX(0); }
+        }
+        /* Animación de parpadeo del tiempo */
+        .time-warning {
+            animation: pulse-red 0.5s infinite alternate;
+        }
+        @keyframes pulse-red {
+            0% { color: #f43f5e; transform: scale(1); }
+            100% { color: #9f1239; transform: scale(1.15); }
+        }
+
+        @media (max-width: 640px) {
+            html, body { min-height: 100%; }
+            body {
+                padding: 0 !important;
+                align-items: stretch !important;
+                justify-content: flex-start !important;
+                overflow-y: auto;
+            }
+            #game-box {
+                min-height: 100dvh;
+                margin: 0 !important;
+                padding: 10px !important;
+                gap: 9px !important;
+                border-width: 0 !important;
+                border-radius: 0 !important;
+                overflow: visible !important;
+            }
+            #game-box > div:first-child {
+                gap: 4px;
+                padding: 7px !important;
+            }
+            #game-box > div:first-child > div { min-width: 0; }
+            #game-box > div:first-child > div:first-child { gap: 4px; }
+            #game-box > div:first-child > div:first-child > span { display: none; }
+            #game-box > div:first-child h1 { font-size: .68rem !important; }
+            #game-box > div:first-child .bg-indigo-900 {
+                min-width: 62px !important;
+                padding: 7px 8px !important;
+            }
+            #welcome-screen {
+                gap: 10px !important;
+                padding-block: 12px !important;
+            }
+            #welcome-screen > span { white-space: normal; }
+            #welcome-screen h2 { font-size: 1.35rem !important; }
+            #welcome-screen p { font-size: .78rem !important; }
+            #welcome-screen .bg-amber-50 { padding: 10px !important; }
+            #welcome-screen button {
+                width: 100%;
+                padding: 12px 16px !important;
+                font-size: .9rem !important;
+            }
+            #game-play-area { gap: 12px !important; }
+            #game-play-area > div:first-child {
+                min-height: 205px !important;
+                padding-block: 24px !important;
+            }
+            #train-assembly { gap: 7px !important; padding-inline: 4px !important; }
+            #connector-target { width: 68px !important; }
+            .wagon-left, .wagon-right { padding: 8px !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- CONTENEDOR PRINCIPAL DEL JUEGO -->
+    <div id="game-box" class="relative w-full max-w-4xl bg-white/95 rounded-[2.5rem] border-8 border-amber-300 shadow-2xl flex flex-col justify-between p-4 sm:p-6 my-auto gap-4 overflow-hidden">
+        
+        <!-- HEADER DEL JUEGO -->
+        <div class="w-full flex justify-between items-center bg-indigo-50/80 p-3 rounded-2xl border-2 border-indigo-100 z-10">
+            <!-- PUNTUACIÓN -->
+            <div class="flex items-center gap-2">
+                <span class="text-3xl">⭐</span>
+                <div>
+                    <span class="text-[10px] block font-bold text-slate-400 uppercase tracking-wider">LOGRADOS</span>
+                    <span id="score-val" class="text-base font-black text-indigo-950">0 Vagones</span>
+                </div>
+            </div>
+            
+            <!-- TÍTULO Y PROGRESO -->
+            <div class="text-center flex-1 mx-2">
+                <h1 class="font-title text-sm sm:text-lg font-black text-indigo-900 flex items-center justify-center gap-1">
+                    <span>El Telégrafo: Reto 100 🚂</span>
+                </h1>
+                <div class="text-xs font-bold text-slate-500 mt-0.5">
+                    Oración actual: <span id="current-index-lbl" class="text-indigo-600 font-black">1</span> / 100
+                </div>
+            </div>
+
+            <!-- CRONÓMETRO -->
+            <div class="flex items-center gap-2">
+                <div class="bg-indigo-900 text-white font-black px-4 py-2 rounded-xl text-center shadow-md min-w-[90px]">
+                    <span class="text-[9px] block text-indigo-300 uppercase tracking-widest leading-none mb-1">TIEMPO</span>
+                    <span id="timer-val" class="text-lg sm:text-xl font-mono leading-none">100s</span>
+                </div>
+                <button onclick="exitToMenu()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold p-2.5 rounded-xl transition-all">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- PROGRESS BAR DEL TIEMPO -->
+        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200 -mt-2">
+            <div id="timer-progress-bar" class="bg-gradient-to-r from-emerald-400 to-indigo-600 h-full w-full transition-all duration-1000"></div>
+        </div>
+
+        <!-- PANTALLA DE INICIO / BIENVENIDA -->
+        <div id="welcome-screen" class="flex flex-col items-center justify-center py-8 text-center gap-4 z-10">
+            <span class="bg-indigo-600 text-white text-[11px] font-black px-4 py-1 rounded-full uppercase tracking-widest font-title">Desafío Extremo • 4° Año Básico (OA 14)</span>
+            <h2 class="font-title text-2xl sm:text-3xl font-black text-slate-800 leading-tight">
+                ¡Gran Carrera de los 100 Conectores! 🚂💨
+            </h2>
+            <p class="text-slate-600 text-sm max-w-xl font-semibold leading-relaxed">
+                ¡El tren literario se ha quedado sin maquinista! Tienes exactamente <span class="text-indigo-600 font-extrabold text-lg">100 segundos</span> para acoplar la mayor cantidad de vagones posibles. Las oraciones aparecerán de forma <span class="text-amber-600 font-extrabold text-lg">completamente aleatoria</span> de entre nuestra gran biblioteca de 100 historias.
+            </p>
+
+            <div class="flex flex-col items-center bg-amber-50 rounded-2xl p-4 border-2 border-dashed border-amber-300 max-w-md w-full gap-2">
+                <span class="text-3xl">👨‍✈️</span>
+                <p class="text-xs font-bold text-amber-900 italic">"¡Prepara tus herramientas, colega! El reloj corre rápido y las vías están desordenadas. ¿Lograrás conectar el tren completo?"</p>
+            </div>
+
+            <button onclick="startGame()" class="marshmallow-btn bg-indigo-600 hover:bg-indigo-700 text-white font-title text-lg font-black px-12 py-4 rounded-full border-b-4 border-indigo-900">
+                ¡INICIAR LA CARRERA! 🚦🚀
+            </button>
+        </div>
+
+        <!-- PANTALLA PRINCIPAL DE JUEGO (OCULTA AL INICIO) -->
+        <div id="game-play-area" class="flex-col gap-6 w-full hidden z-10">
+            
+            <!-- ÁREA DEL TREN Y LA VÍA -->
+            <div class="relative w-full py-8 flex flex-col items-center justify-center bg-sky-100/30 rounded-3xl border border-sky-200 overflow-hidden min-h-[220px]">
+                
+                <!-- Nubes decorativas -->
+                <div class="absolute top-4 left-6 text-white text-3xl opacity-60 animate-bounce"><i class="fa-solid fa-cloud"></i></div>
+                <div class="absolute top-2 right-12 text-white text-4xl opacity-50"><i class="fa-solid fa-cloud"></i></div>
+
+                <!-- CONTENEDOR DEL TREN -->
+                <div id="train-assembly" class="flex items-center justify-center gap-4 w-full px-4 transition-all duration-300">
+                    
+                    <!-- Vagón Izquierdo -->
+                    <div class="wagon-left relative w-[42%] sm:w-[40%] bg-amber-700 border-4 border-amber-800 rounded-2xl p-3 sm:p-4 flex flex-col justify-between min-h-[110px] sm:min-h-[120px] transition-transform">
+                        <div class="text-[11px] sm:text-[13px] font-bold text-amber-50 leading-relaxed text-center" id="text-left">
+                            Hacía mucho frío en la cordillera...
+                        </div>
+                        <!-- Ruedas del Vagón -->
+                        <div class="absolute -bottom-4 left-4 w-8 h-8 bg-slate-800 rounded-full border-4 border-slate-600 flex items-center justify-center text-[10px] text-slate-400">⚙️</div>
+                        <div class="absolute -bottom-4 right-4 w-8 h-8 bg-slate-800 rounded-full border-4 border-slate-600 flex items-center justify-center text-[10px] text-slate-400">⚙️</div>
+                    </div>
+
+                    <!-- Enlace / Enganche del Medio (Slot de Conector) -->
+                    <div class="relative w-[16%] flex flex-col items-center justify-center">
+                        <div id="coupling-bar" class="w-full h-3 bg-slate-400 border border-slate-500 rounded-full"></div>
+                        <div id="connector-target" class="connector-slot absolute w-20 h-10 sm:w-24 sm:h-12 border-4 border-dashed border-indigo-400 rounded-xl flex items-center justify-center text-[10px] sm:text-xs font-black text-indigo-900 bg-amber-50 shadow-inner">
+                            <span id="target-placeholder" class="opacity-50 text-center leading-none">CONECTOR</span>
+                        </div>
+                    </div>
+
+                    <!-- Vagón Derecho -->
+                    <div class="wagon-right relative w-[42%] sm:w-[40%] bg-emerald-600 border-4 border-emerald-800 rounded-2xl p-3 sm:p-4 flex flex-col justify-between min-h-[110px] sm:min-h-[120px] transition-transform">
+                        <div class="text-[11px] sm:text-[13px] font-bold text-emerald-50 leading-relaxed text-center" id="text-right">
+                            ...decidí ponerme mi abrigadora bufanda.
+                        </div>
+                        <!-- Ruedas del Vagón -->
+                        <div class="absolute -bottom-4 left-4 w-8 h-8 bg-slate-800 rounded-full border-4 border-slate-600 flex items-center justify-center text-[10px] text-slate-400">⚙️</div>
+                        <div class="absolute -bottom-4 right-4 w-8 h-8 bg-slate-800 rounded-full border-4 border-slate-600 flex items-center justify-center text-[10px] text-slate-400">⚙️</div>
+                    </div>
+
+                </div>
+
+                <!-- Las Vías del Tren -->
+                <div class="w-full h-4 bg-amber-900 mt-6 relative flex items-center">
+                    <div class="absolute w-full h-1 bg-slate-400 top-1.5"></div>
+                    <div class="w-full flex justify-between px-2">
+                        <!-- Durmientes -->
+                        <span class="w-2 h-4 bg-amber-950"></span><span class="w-2 h-4 bg-amber-950"></span>
+                        <span class="w-2 h-4 bg-amber-950"></span><span class="w-2 h-4 bg-amber-950"></span>
+                        <span class="w-2 h-4 bg-amber-950"></span><span class="w-2 h-4 bg-amber-950"></span>
+                        <span class="w-2 h-4 bg-amber-950"></span><span class="w-2 h-4 bg-amber-950"></span>
+                        <span class="w-2 h-4 bg-amber-950"></span><span class="w-2 h-4 bg-amber-950"></span>
+                        <span class="w-2 h-4 bg-amber-950"></span><span class="w-2 h-4 bg-amber-950"></span>
+                        <span class="w-2 h-4 bg-amber-950"></span><span class="w-2 h-4 bg-amber-950"></span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- CAJA DE HERRAMIENTAS (OPCIONES DE CONECTORES) -->
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-4 flex flex-col gap-3">
+                <h3 class="text-xs font-black text-slate-500 uppercase tracking-widest text-center">
+                    <i class="fa-solid fa-toolbox text-indigo-500"></i> Elige el conector correcto:
+                </h3>
+                
+                <div id="connector-toolbox" class="flex flex-wrap gap-3 justify-center items-center">
+                    <!-- Inyectados por Javascript -->
+                </div>
+            </div>
+
+            <!-- FEEDBACK DEL MAQUINISTA -->
+            <div id="tutor-card" class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300">
+                <span class="text-3xl">👨‍✈️</span>
+                <div>
+                    <h4 class="text-xs font-black text-indigo-950 font-title">El Inspector del Telégrafo dice:</h4>
+                    <p id="tutor-text" class="text-[11px] text-indigo-700 font-semibold">Une las dos ideas con coherencia. ¡Selecciona una tarjeta abajo!</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- PANTALLA DE RESULTADOS FINAL -->
+        <div id="victory-screen" class="flex flex-col items-center justify-center text-center py-6 gap-4 hidden z-10">
+            <span class="text-5xl animate-bounce">🏁🏆🚂</span>
+            <h2 class="font-title text-2xl sm:text-3xl font-black text-indigo-950">¡Fin de la Carrera de Vapor!</h2>
+            <p class="text-sm text-slate-600 max-w-lg font-semibold leading-relaxed">
+                ¡Se agotó el tiempo! Has operado la estación de manera excepcional, resolviendo múltiples desafíos de coherencia en tiempo récord.
+            </p>
+
+            <div class="bg-amber-50 border-4 border-dashed border-amber-300 rounded-2xl p-4 max-w-md w-full flex flex-col gap-2">
+                <h3 class="font-title text-sm font-bold text-amber-900">Tu Registro Histórico</h3>
+                <span id="final-score-text" class="text-3xl font-black text-indigo-900">0 Vagones Acoplados</span>
+                <p id="final-achievement-text" class="text-xs font-bold text-slate-500"></p>
+            </div>
+
+            <button onclick="exitToMenu()" class="marshmallow-btn bg-indigo-600 hover:bg-indigo-700 text-white font-title text-base font-black px-8 py-3 rounded-full border-b-4 border-indigo-900">
+                ¡VOLVER AL INICIO! <i class="fa-solid fa-rotate-left"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- SCRIPT DE LÓGICA Y AUDIO SINTETIZADO -->
+    <script>
+        // --- BASE DE DATOS DE 100 ORACIONES COMPLETAMENTE EDUCATIVAS Y CHILENAS ---
+        const journeysBase = [
+            // Mitología y Cultura de Chile (1 - 30)
+            { left: "Hacía un frío terrible en la cordillera,", right: "decidí abrigarme con una bufanda de lana.", correct: "por lo tanto", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "El Alicanto brilla con hermosos destellos dorados", right: "come metales preciosos en las profundidades de la mina.", correct: "porque", distractors: [{word: "pero"}, {word: "por lo tanto"}] },
+            { left: "La Pincoya baila alegremente mirando hacia el mar,", right: "los pescadores saben que habrá abundancia de peces.", correct: "entonces", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "La Pincoya baila dándole la espalda al océano,", right: "significa que la pesca será muy escasa este mes.", correct: "por eso", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "El Trauco es un personaje pequeño y travieso del bosque,", right: "posee una fuerza increíble con su hacha de piedra.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "porque"}] },
+            { left: "El Caleuche navega iluminado en las noches oscuras,", right: "nunca debes mirarlo directamente para evitar su hechizo.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "Los mineros del norte respetan mucho al duende de la mina,", right: "saben que él puede esconder el oro si se enoja.", correct: "porque", distractors: [{word: "pero"}, {word: "mientras tanto"}] },
+            { left: "El copihue es una flor que crece en los bosques húmedos del sur,", right: "es nuestra hermosa flor nacional chilena.", correct: "por lo tanto", distractors: [{word: "pero"}, {word: "aunque"}] },
+            { left: "Héctor vio un zorro chilla cruzar el sendero del parque nacional,", right: "se quedó en silencio absoluto para no asustarlo.", correct: "entonces", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "Había mucha sequía en la pampa del Tamarugal,", right: "los árboles de algarrobo logran sobrevivir buscando agua profunda.", correct: "sin embargo", distractors: [{word: "por eso"}, {word: "porque"}] },
+            { left: "Queríamos visitar los hermosos palafitos de Castro,", right: "viajamos al archipiélago de Chiloé en un gran transbordador.", correct: "por eso", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "El volcán Villarrica mostraba una hermosa fumarola blanca,", right: "los vulcanólogos vigilaban sus sismos atentamente.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "mientras tanto"}] },
+            { left: "La Tirana es una fiesta llena de danzas y colores,", right: "se celebra con mucha alegría en medio del desierto.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "En la Patagonia el viento sopla con una fuerza descomunal,", right: "los caminantes deben sujetarse firmemente de las barandas.", correct: "por eso", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "Los pingüinos de Humboldt tienen plumas impermeables,", right: "pueden nadar en las heladas aguas de nuestra corriente marina.", correct: "por lo tanto", distractors: [{word: "pero"}, {word: "aunque"}] },
+            { left: "Hacía un calor extremo bajo el sol de San Pedro de Atacama,", right: "decidimos tomar abundante agua y usar gorro.", correct: "así que", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "Queríamos subir a la cima del Cerro Santa Lucía,", right: "tuvimos que subir una hermosa y larga escalera de piedra.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "La cordillera de la Costa es más baja que la de los Andes,", right: "alberga hermosos bosques milenarios llenos de alerces.", correct: "sin embargo", distractors: [{word: "por eso"}, {word: "ya que"}] },
+            { left: "El pudú es el ciervo más pequeño del mundo,", right: "es muy difícil avistarlo en la densa vegetación sureña.", correct: "por eso", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "Los changos construían balsas con cuero de lobo marino,", right: "necesitaban navegar y pescar en las costas del norte.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "por lo tanto"}] },
+            { left: "Los mapuches recolectaban piñones de la majestuosa araucaria,", right: "con ellos preparaban deliciosos alimentos para el invierno.", correct: "ya que", distractors: [{word: "pero"}, {word: "sin embargo"}] },
+            { left: "El curanto al hoyo de Chiloé lleva muchos ingredientes,", right: "requiere horas de cocción bajo hojas de nalca y piedras calientes.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "El desierto de Atacama es el lugar más seco del planeta,", right: "de vez en cuando florece con hermosas garras de león.", correct: "sin embargo", distractors: [{word: "por eso"}, {word: "porque"}] },
+            { left: "El cóndor andino tiene alas gigantescas de tres metros,", right: "puede planear horas sin realizar casi ningún esfuerzo físico.", correct: "así que", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "Buscábamos la mágica Laguna del Inca en Portillo,", right: "subimos por el camino de caracoles cordilleranos.", correct: "por eso", distractors: [{word: "pero"}, {word: "aunque"}] },
+            { left: "La campana de la escuela rural de Chonchi sonó tres veces,", right: "todos los niños corrieron felices hacia el patio de juegos.", correct: "entonces", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "En Valdivia llueve de manera constante casi todo el año,", right: "los habitantes siempre llevan paraguas y botas de agua.", correct: "por lo tanto", distractors: [{word: "pero"}, {word: "aunque"}] },
+            { left: "Las momias de Chinchorro son las más antiguas del mundo,", right: "se conservaron perfectamente gracias al clima árido del norte.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "por eso"}] },
+            { left: "El Cuchivilu es un monstruo con cuerpo de cerdo y cola de serpiente,", right: "destruye los corrales de pesca de los chilotes con furia.", correct: "cuando", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "El chucao canta alegremente a la derecha del sendero,", right: "el caminante avanza seguro sabiendo que tendrá buena suerte.", correct: "entonces", distractors: [{word: "sin embargo"}, {word: "ya que"}] },
+
+            // Cuentos Clásicos y Narrativa (31 - 65)
+            { left: "Los tres cerditos trabajaron duramente todo el día,", right: "sus casitas quedaron muy seguras y resistentes.", correct: "por eso", distractors: [{word: "sin embargo"}, {word: "ya que"}] },
+            { left: "El lobo sopló con todas sus fuerzas la casa de ladrillo,", right: "esta no se movió ni un centímetro por su firmeza.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "porque"}] },
+            { left: "Caperucita Roja se detuvo a recoger bellas flores silvestres,", right: "el astuto lobo corrió rápidamente a la casa de la abuela.", correct: "mientras tanto", distractors: [{word: "porque"}, {word: "por lo tanto"}] },
+            { left: "A la Cenicienta se le cayó su delicado zapato de cristal,", right: "corría muy apurada antes de que sonaran las doce.", correct: "porque", distractors: [{word: "por eso"}, {word: "pero"}] },
+            { left: "Pulgarcito era tan pequeño como el dedo de una mano,", right: "su gran valentía e ingenio le permitieron salvar a sus hermanos.", correct: "sin embargo", distractors: [{word: "por eso"}, {word: "porque"}] },
+            { left: "La liebre se confió de su increíble velocidad en la carrera,", right: "decidió tomar una larga siesta bajo la sombra de un árbol.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "La tortuga avanzaba a un paso extremadamente lento,", right: "nunca se detuvo y logró cruzar la meta en primer lugar.", correct: "sin embargo", distractors: [{word: "por eso"}, {word: "porque"}] },
+            { left: "El flautista de Hamelín tocó una dulce melodía con su flauta,", right: "todos los molestos ratones lo siguieron directo al río.", correct: "entonces", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "Pinocho prometió que no volvería a decir mentiras,", right: "su nariz de madera comenzó a crecer al hablar.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "porque"}] },
+            { left: "Gepeto construyó un hermoso muñeco de madera de pino,", right: "se sentía muy solo y quería tener un hijo de verdad.", correct: "porque", distractors: [{word: "pero"}, {word: "por eso"}] },
+            { left: "Hansel y Gretel arrojaron migas de pan por el sendero,", right: "los pájaros del bosque se las comieron rápidamente.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "ya que"}] },
+            { left: "El príncipe organizó un gran baile real en el palacio,", right: "quería encontrar a la dueña del zapato de cristal.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "El patito feo se sentía muy triste por las burlas de todos,", right: "decidió huir del estanque para buscar su verdadero hogar.", correct: "por eso", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "El patito feo nadó hacia los hermosos cisnes blancos,", right: "se dio cuenta de que él también era una majestuosa ave.", correct: "entonces", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "La madrastra de Blancanieves le ofreció una hermosa manzana,", right: "estaba llena de un hechizo para hacerla dormir profundamente.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "por lo tanto"}] },
+            { left: "Los siete enanitos trabajaban felices en la mina de diamantes,", right: "siempre cantaban alegres melodías al regresar a casa.", correct: "así que", distractors: [{word: "sin embargo"}, {word: "aunque"}] },
+            { left: "El gato con botas le regaló finos regalos al rey,", right: "quería convencerlo de que pertenecían al marqués de Carabás.", correct: "porque", distractors: [{word: "pero"}, {word: "por lo tanto"}] },
+            { left: "El gigante egoísta construyó un enorme muro alrededor de su jardín,", right: "no quería compartir sus hermosas flores con ningún niño.", correct: "ya que", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "El jardín del gigante permaneció cubierto de nieve eterna,", right: "el dueño decidió abrir las puertas para que volviera la primavera.", correct: "por eso", distractors: [{word: "aunque"}, {word: "porque"}] },
+            { left: "La bella durmiente se pinchó el dedo con el huso de una rueca,", right: "cayó en un profundo sueño de cien años junto al palacio.", correct: "entonces", distractors: [{word: "sin embargo"}, {word: "aunque"}] },
+            { left: "El soldadito de plomo tenía una sola pierna por falta de material,", right: "se mantuvo siempre firme y valiente mirando a la bailarina.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "porque"}] },
+            { left: "La sirenita quería conocer el fascinante mundo de la superficie,", right: "le pidió ayuda a la malvada bruja del fondo del océano.", correct: "por eso", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "Los ladrones querían robar los tesoros del cofre real,", right: "Ali Babá descubrió las palabras mágicas de la cueva.", correct: "mientras tanto", distractors: [{word: "porque"}, {word: "por lo tanto"}] },
+            { left: "El sastrecillo valiente derrotó a los gigantes con ingenio,", right: "consiguió que el rey le otorgara la mano de la princesa.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "La princesa no podía conciliar el sueño por una pequeña molestia,", right: "había un guisante verde bajo veinte colchones de pluma.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "La gallina de los huevos de oro ponía una fortuna cada día,", right: "el codicioso granjero quería conseguir todo el oro de golpe.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "ya que"}] },
+            { left: "El pescador devolvió al pez dorado al mar de inmediato,", right: "este le prometió concederle cualquier deseo que le pidiera.", correct: "por eso", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "Rapunzel dejó caer su larguísima cabellera dorada,", right: "el joven príncipe pudo subir a lo alto de la torre.", correct: "así que", distractors: [{word: "aunque"}, {word: "porque"}] },
+            { left: "El flautista liberó a la ciudad de la invasión de roedores,", right: "el alcalde de Hamelín se negó a pagarle la recompensa.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "porque"}] },
+            { left: "Los músicos de Bremen eran animales viejos y cansados,", right: "decidieron unirse para cantar y asustar a los ladrones.", correct: "por eso", distractors: [{word: "aunque"}, {word: "ya que"}] },
+            { left: "La pequeña vendedora de fósforos tenía muchísimo frío,", right: "encendió una cerilla para imaginar una cálida chimenea.", correct: "entonces", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "El lobo se disfrazó con piel de oveja en el corral,", right: "quería atrapar su cena sin levantar sospecha alguna.", correct: "porque", distractors: [{word: "pero"}, {word: "por lo tanto"}] },
+            { left: "El asno cargaba sacos de sal extremadamente pesados,", right: "se tiró al río para que la sal se disolviera y pesara menos.", correct: "por eso", distractors: [{word: "sin embargo"}, {word: "aunque"}] },
+            { left: "El cuervo presumido soltó el delicioso trozo de queso,", right: "el astuto zorro comenzó a halagar su hermosa voz cantando.", correct: "cuando", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "El león perdonó la vida al pequeño ratón de campo,", right: "este prometió que lo ayudaría si alguna vez estaba en peligro.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+
+            // Escuela, Naturaleza y Vida Cotidiana (66 - 100)
+            { left: "Los estudiantes de cuarto básico repasaron las reglas,", right: "obtuvieron una excelente nota en la prueba de lenguaje.", correct: "por lo tanto", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "Olvidé por completo mi paraguas en la sala de clases,", right: "terminé empapado por la gran lluvia del sur.", correct: "por lo tanto", distractors: [{word: "sin embargo"}, {word: "aunque"}] },
+            { left: "No teníamos leña seca para encender la estufa sureña,", right: "tuvimos que abrigarnos con muchas mantas de lana.", correct: "así que", distractors: [{word: "aunque"}, {word: "porque"}] },
+            { left: "El semáforo de la avenida cambió a luz roja brillante,", right: "todos los vehículos se detuvieron detrás de la línea blanca.", correct: "entonces", distractors: [{word: "sin embargo"}, {word: "ya que"}] },
+            { left: "Paula entrenó atletismo todas las tardes después de clases,", right: "logró ganar la medalla de oro en el campeonato comunal.", correct: "por eso", distractors: [{word: "sin embargo"}, {word: "ya que"}] },
+            { left: "El cielo se cubrió rápidamente de densas nubes oscuras,", right: "decidimos posponer nuestro paseo al parque metropolitano.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "La biblioteca del colegio compró nuevos libros de aventuras,", right: "muchos alumnos corrieron a pedir préstamos en el recreo.", correct: "por eso", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "Estudiamos la fotosíntesis en ciencias naturales,", right: "entendimos la gran importancia de cuidar las plantas verdes.", correct: "por lo tanto", distractors: [{word: "sin embargo"}, {word: "aunque"}] },
+            { left: "Queríamos hornear unas ricas sopaipillas pasadas,", right: "tuvimos que comprar zapallo y chancaca en el almacén.", correct: "por eso", distractors: [{word: "pero"}, {word: "aunque"}] },
+            { left: "Hicimos un gran esfuerzo recolectando botellas plásticas,", right: "ganamos el premio de reciclaje de nuestro nivel escolar.", correct: "por lo tanto", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "El agua del río Biobío bajaba con muchísima fuerza,", right: "era peligroso cruzar nadando sin la supervisión de un adulto.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "Estaba muy resfriado y tenía fiebre alta,", right: "tuve que quedarme en cama descansando y tomando sopa.", correct: "así que", distractors: [{word: "aunque"}, {word: "porque"}] },
+            { left: "El huemul vive protegido en las reservas nacionales,", right: "es un ciervo chileno que está en serio peligro de extinción.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "La profesora felicitó con cariño a todo nuestro curso,", right: "demostramos un excelente compañerismo en el paseo.", correct: "ya que", distractors: [{word: "pero"}, {word: "sin embargo"}] },
+            { left: "Plantamos semillas de lechuga en el huerto escolar,", right: "las regamos pacientemente todas las mañanas sin falta.", correct: "después", distractors: [{word: "sin embargo"}, {word: "antes"}] },
+            { left: "Aprendí a tocar la flauta dulce en clases de música,", right: "pude interpretar el himno nacional en el acto cívico.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "Los bomberos de la comuna sonaron su fuerte sirena,", right: "los autos se orillaron para dejarlos pasar rápidamente.", correct: "entonces", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "El cóndor es el rey indiscutible de las altas cumbres,", right: "el humilde tordo canta con una dulzura sin igual.", correct: "mientras que", distractors: [{word: "porque"}, {word: "por lo tanto"}] },
+            { left: "El sol de la tarde comenzó a ocultarse tras el mar,", right: "los pescadores regresaron al muelle cargados de jureles.", correct: "por eso", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "Las abejas polinizan miles de flores silvestres cada día,", right: "son vitales para mantener el equilibrio de nuestra naturaleza.", correct: "por lo tanto", distractors: [{word: "sin embargo"}, {word: "aunque"}] },
+            { left: "Queríamos acampar cerca del lago Llanquihue,", right: "armamos nuestras carpas antes de que oscureciera por completo.", correct: "por eso", distractors: [{word: "sin embargo"}, {word: "ya que"}] },
+            { left: "Sofía escribió un hermoso poema dedicado a su mascota,", right: "su perrito siempre la recibe con un alegre movimiento de cola.", correct: "porque", distractors: [{word: "pero"}, {word: "sin embargo"}] },
+            { left: "La lluvia caía de forma torrencial en Temuco,", right: "nos reunimos al calor de la estufa a comer calzones rotos.", correct: "así que", distractors: [{word: "aunque"}, {word: "porque"}] },
+            { left: "El equipo de fútbol de la escuela perdió su primer partido,", right: "siguieron entrenando con mucha alegría y compañerismo.", correct: "sin embargo", distractors: [{word: "por lo tanto"}, {word: "porque"}] },
+            { left: "Martín leyó toda la novela durante el fin de semana,", right: "le pareció una historia sumamente divertida y emocionante.", correct: "porque", distractors: [{word: "sin embargo"}, {word: "pero"}] },
+            { left: "El carpintero negro golpeaba fuertemente el tronco del coigüe,", right: "buscaba deliciosos insectos para alimentar a sus polluelos.", correct: "porque", distractors: [{word: "pero"}, {word: "por lo tanto"}] },
+            { left: "Los bailarines ensayaron la cueca chilena durante un mes,", right: "ganaron el aplauso de todo el público en las Fiestas Patrias.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "Queríamos avistar ballenas azules en el golfo de Corcovado,", right: "tuvimos que navegar con mucha paciencia y binoculares.", correct: "por eso", distractors: [{word: "pero"}, {word: "aunque"}] },
+            { left: "Los antiguos chonos habitaban los archipiélagos australes,", right: "eran hábiles cazadores y recolectaban mariscos en las playas.", correct: "ya que", distractors: [{word: "pero"}, {word: "sin embargo"}] },
+            { left: "La araucaria demora cientos de años en crecer fuerte,", right: "debemos cuidarla de incendios y de la tala ilegal.", correct: "por lo tanto", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "El chinchallén es un roedor que vive entre las rocas andinas,", right: "tiene un pelaje muy espeso para resistir el frío extremo.", correct: "ya que", distractors: [{word: "pero"}, {word: "sin embargo"}] },
+            { left: "Los pescadores artesanales revisaron sus redes en la caleta,", right: "encontraron abundantes merluzas y congrios frescos.", correct: "entonces", distractors: [{word: "aunque"}, {word: "porque"}] },
+            { left: "El loica tiene un hermoso pecho de color rojo encendido,", right: "es muy fácil distinguirlo sobre los postes de los campos.", correct: "por eso", distractors: [{word: "aunque"}, {word: "pero"}] },
+            { left: "El monitor del taller nos enseñó a moldear greda,", right: "pudimos fabricar hermosas alcancías con forma de chanchito.", correct: "por lo tanto", distractors: [{word: "sin embargo"}, {word: "porque"}] },
+            { left: "El tren del sur cruza majestuosos puentes de hierro,", right: "las personas saludan entusiasmadas a su paso por los campos.", correct: "mientras que", distractors: [{word: "porque"}, {word: "por lo tanto"}] }
+        ];
+
+        // --- ESTADO GENERAL DE LA MAQUINARIA CON TEMPORIZADOR Y DESAFÍO AL AZAR ---
+        const gameState = {
+            allJourneys: [],      // Lista barajada de 100 oraciones
+            currentIndex: 0,      // Índice actual de la carrera
+            score: 0,             // Vagones correctamente acoplados
+            timeLeft: 100,        // Tiempo exacto de 100 segundos solicitado
+            timerInterval: null,  // Intervalo del cronómetro
+            canSelect: true
+        };
+
+        // --- AUDIO SINTETIZADO (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'clank') {
+                    // Sonido metálico de acople
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(330, now);
+                    osc.frequency.exponentialRampToValueAtTime(150, now + 0.25);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'whistle') {
+                    // Silbato de tren de vapor de alta fidelidad
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.linearRampToValueAtTime(900, now + 0.5);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.6);
+
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(1100, now);
+                    osc2.frequency.linearRampToValueAtTime(1120, now + 0.55);
+                    gain2.gain.setValueAtTime(0.06, now);
+                    gain2.gain.linearRampToValueAtTime(0.01, now + 0.6);
+
+                    osc.start(now);
+                    osc2.start(now);
+                    osc.stop(now + 0.6);
+                    osc2.stop(now + 0.6);
+                } else if (type === 'bounce') {
+                    // Desenganche caricaturesco (frecuencia descendente)
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(80, now + 0.35);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'success_chime') {
+                    // Arpegio veloz de acople exitoso
+                    const scale = [523.25, 659.25, 783.99, 1046.50];
+                    let delay = 0;
+                    scale.forEach(freq => {
+                        const sOsc = audioCtx.createOscillator();
+                        const sGain = audioCtx.createGain();
+                        sOsc.connect(sGain);
+                        sGain.connect(audioCtx.destination);
+                        sOsc.type = 'sine';
+                        sOsc.frequency.setValueAtTime(freq, now + delay);
+                        sGain.gain.setValueAtTime(0.06, now + delay);
+                        sGain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.15);
+                        sOsc.start(now + delay);
+                        sOsc.stop(now + delay + 0.15);
+                        delay += 0.08;
+                    });
+                }
+            } catch (e) {
+                console.log("Audio fallido o silenciado:", e);
+            }
+        }
+
+        function playWhistle() {
+            playSound('whistle');
+            createSteamPuffs(5);
+        }
+    </script>
+
+    <script>
+        // --- CONTROLADORES DEL TIEMPO Y FLUJO DE LA CARRERA ---
+
+        function startGame() {
+            playSound('whistle');
+            
+            // Ocultar bienvenida, mostrar área de juego
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('game-play-area').classList.remove('hidden');
+            
+            // Mezclar la lista de 100 oraciones de manera aleatoria al inicio
+            gameState.allJourneys = shuffleArray([...journeysBase]);
+            gameState.currentIndex = 0;
+            gameState.score = 0;
+            gameState.timeLeft = 100; // 100 segundos
+            
+            document.getElementById('score-val').innerText = "0 Vagones";
+            document.getElementById('timer-val').innerText = "100s";
+            document.getElementById('timer-val').classList.remove('time-warning');
+            document.getElementById('timer-progress-bar').style.width = "100%";
+            document.getElementById('timer-progress-bar').style.background = "linear-gradient(to right, #10b981, #6366f1)";
+
+            // Iniciar cronómetro
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(updateTimer, 1000);
+
+            // Cargar primer desafío
+            loadJourney(0);
+        }
+
+        function updateTimer() {
+            if (gameState.timeLeft > 0) {
+                gameState.timeLeft--;
+                document.getElementById('timer-val').innerText = `${gameState.timeLeft}s`;
+
+                // Actualizar barra de progreso visual de vapor
+                const percentage = Math.min(100, (gameState.timeLeft / 100) * 100);
+                const bar = document.getElementById('timer-progress-bar');
+                bar.style.width = `${percentage}%`;
+
+                // Alertas de tiempo crítico
+                if (gameState.timeLeft <= 15) {
+                    document.getElementById('timer-val').classList.add('time-warning');
+                    bar.style.background = "#f43f5e"; // Rojo brillante
+                    if (gameState.timeLeft % 2 === 0) playSound('bounce'); // Sonido sutil de tic-tac
+                }
+
+                if (gameState.timeLeft === 0) {
+                    endGame();
+                }
+            }
+        }
+
+        function exitToMenu() {
+            playSound('bounce');
+            clearInterval(gameState.timerInterval);
+            document.getElementById('game-play-area').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('welcome-screen').classList.remove('hidden');
+        }
+
+        // Algoritmo de barajado Fisher-Yates
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+    </script>
+
+    <script>
+        // --- MOTOR LÓGICO DEL TREN DE CONECTORES ---
+
+        function loadJourney(index) {
+            gameState.currentIndex = index;
+            gameState.canSelect = true;
+
+            // Actualizar contador del HUD
+            document.getElementById('current-index-lbl').innerText = index + 1;
+
+            const journey = gameState.allJourneys[index];
+
+            // Inyectar textos de los vagones
+            document.getElementById('text-left').innerText = journey.left;
+            document.getElementById('text-right').innerText = journey.right;
+
+            // Resetear visual del acople
+            const target = document.getElementById('connector-target');
+            target.className = "connector-slot absolute w-20 h-10 sm:w-24 sm:h-12 border-4 border-dashed border-indigo-400 rounded-xl flex items-center justify-center text-[10px] sm:text-xs font-black text-indigo-900 bg-amber-50 shadow-inner";
+            document.getElementById('target-placeholder').innerText = "CONECTOR";
+            document.getElementById('coupling-bar').className = "w-full h-3 bg-slate-400 border border-slate-500 rounded-full";
+
+            // Transición de vagones
+            const trainAssembly = document.getElementById('train-assembly');
+            trainAssembly.className = "flex items-center justify-center gap-4 w-full px-4 slide-in";
+
+            // Construir caja de conectores mezclando distractores
+            buildToolbox(journey);
+
+            // Mensaje del maquinista
+            document.getElementById('tutor-card').className = "bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300";
+            document.getElementById('tutor-text').innerHTML = `¡Estación <strong>#${index + 1}</strong>! Selecciona el conector que une las ideas lógicamente.`;
+        }
+
+        function buildToolbox(journey) {
+            const container = document.getElementById('connector-toolbox');
+            container.innerHTML = "";
+
+            // Crear array de candidatos
+            let candidates = [
+                { word: journey.correct, isCorrect: true, explanation: "¡Excelente acople! Conector lógico correcto." }
+            ];
+
+            journey.distractors.forEach(dist => {
+                candidates.push({
+                    word: dist.word,
+                    isCorrect: false,
+                    explanation: "¡Ups! Ese conector crea una idea incoherente o absurda."
+                });
+            });
+
+            // Mezclar opciones
+            candidates = shuffleArray(candidates);
+
+            // Paletas de colores pasteles para los botones de conectores
+            const colorPalettes = [
+                { bg: "bg-pink-100 hover:bg-pink-200 border-pink-300 text-pink-950" },
+                { bg: "bg-cyan-100 hover:bg-cyan-200 border-cyan-300 text-cyan-950" },
+                { bg: "bg-purple-100 hover:bg-purple-200 border-purple-300 text-purple-950" }
+            ];
+
+            candidates.forEach((cand, idx) => {
+                const btn = document.createElement('button');
+                btn.innerText = cand.word;
+                
+                const col = colorPalettes[idx % colorPalettes.length];
+                btn.className = `${col.bg} border-2 font-black px-5 py-2.5 rounded-2xl text-xs sm:text-sm shadow-md transition-all active:scale-95 duration-100`;
+                
+                btn.onclick = () => handleChoice(cand, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleChoice(candidate, btnElement) {
+            if (!gameState.canSelect) return;
+
+            const target = document.getElementById('connector-target');
+            const tutorCard = document.getElementById('tutor-card');
+            const tutorText = document.getElementById('tutor-text');
+
+            if (candidate.isCorrect) {
+                // --- ACIERTO: ACOPLAR VAGONES ---
+                gameState.canSelect = false;
+                playSound('clank');
+                playSound('success_chime');
+                createSteamPuffs(12);
+
+                // Colocar la tarjeta en el medio
+                target.className = "connector-slot absolute w-20 h-10 sm:w-24 sm:h-12 border-4 border-solid border-emerald-500 rounded-xl flex items-center justify-center text-[10px] sm:text-xs font-black text-white bg-emerald-500 shadow-md couple-success";
+                document.getElementById('target-placeholder').innerText = candidate.word;
+
+                // Cambiar el enlace al color de acople exitoso
+                document.getElementById('coupling-bar').className = "w-full h-3 bg-emerald-400 border border-emerald-500 rounded-full";
+
+                // Bonificar puntos (Vagones acoplados)
+                gameState.score++;
+                document.getElementById('score-val').innerText = `${gameState.score} Vagones`;
+
+                // Premiar el acierto con cinco segundos adicionales
+                gameState.timeLeft += 5;
+                document.getElementById('timer-val').innerText = `${gameState.timeLeft}s`;
+                document.getElementById('timer-progress-bar').style.width = `${Math.min(100, gameState.timeLeft)}%`;
+                if (gameState.timeLeft > 15) {
+                    document.getElementById('timer-val').classList.remove('time-warning');
+                    document.getElementById('timer-progress-bar').style.background = "linear-gradient(to right, #10b981, #6366f1)";
+                }
+
+                // Mensaje del tutor
+                tutorCard.className = "bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300";
+                tutorText.innerHTML = `<strong>¡Estupendo! +5 segundos.</strong> Conectado con éxito. Preparando el siguiente tramo de vías...`;
+
+                // Desplazar el tren y cargar el siguiente desafío
+                setTimeout(() => {
+                    const trainAssembly = document.getElementById('train-assembly');
+                    trainAssembly.classList.remove('slide-in');
+                    trainAssembly.classList.add('slide-out');
+
+                    setTimeout(() => {
+                        if (gameState.currentIndex < gameState.allJourneys.length - 1) {
+                            loadJourney(gameState.currentIndex + 1);
+                        } else {
+                            endGame(); // Si logra las 100 oraciones antes de tiempo
+                        }
+                    }, 500);
+                }, 1500);
+
+            } else {
+                // --- ERROR: DESENGANCHE ABSURDO ---
+                playSound('bounce');
+                
+                const trainAssembly = document.getElementById('train-assembly');
+                trainAssembly.classList.add('shake');
+                
+                // Resaltar en rojo el espacio del medio momentáneamente
+                target.className = "connector-slot absolute w-20 h-10 sm:w-24 sm:h-12 border-4 border-solid border-red-500 rounded-xl flex items-center justify-center text-[10px] sm:text-xs font-black text-white bg-red-500 shadow-inner";
+                document.getElementById('target-placeholder').innerText = "¡UPSS!";
+
+                // Penalizar tiempo sutilmente por equivocarse (-3 segundos)
+                gameState.timeLeft = Math.max(0, gameState.timeLeft - 3);
+                document.getElementById('timer-val').innerText = `${gameState.timeLeft}s`;
+
+                if (gameState.timeLeft === 0) {
+                    gameState.canSelect = false;
+                    endGame();
+                    return;
+                }
+
+                // Retroalimentación explicativa
+                tutorCard.className = "bg-red-50 border-2 border-red-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300";
+                tutorText.innerHTML = `<strong>¡Cuidado!</strong> Esa palabra crea una historia disparatada o le quita coherencia al texto. ¡Intenta con otra!`;
+
+                // Quitar sacudida y resetear slot
+                setTimeout(() => {
+                    trainAssembly.classList.remove('shake');
+                    target.className = "connector-slot absolute w-20 h-10 sm:w-24 sm:h-12 border-4 border-dashed border-indigo-400 rounded-xl flex items-center justify-center text-[10px] sm:text-xs font-black text-indigo-900 bg-amber-50 shadow-inner";
+                    document.getElementById('target-placeholder').innerText = "CONECTOR";
+                }, 1800);
+            }
+        }
+
+        // --- SISTEMA DE PARTÍCULAS DE HUMO DE COLORES ---
+        function createSteamPuffs(count) {
+            const body = document.body;
+            const trainRect = document.getElementById('train-assembly').getBoundingClientRect();
+            const startX = trainRect.left + (trainRect.width * 0.25);
+            const startY = trainRect.top;
+
+            const colors = ["#ffffff", "#cbd5e1", "#fbcfe8", "#cffafe", "#fef08a", "#d9f99d"];
+
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    const smoke = document.createElement('div');
+                    smoke.className = "smoke";
+                    
+                    const size = Math.random() * 25 + 15;
+                    smoke.style.width = `${size}px`;
+                    smoke.style.height = `${size}px`;
+                    smoke.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    
+                    smoke.style.left = `${startX + (Math.random() * 30 - 15)}px`;
+                    smoke.style.top = `${startY + (Math.random() * 20 - 10)}px`;
+
+                    body.appendChild(smoke);
+
+                    setTimeout(() => smoke.remove(), 1200);
+                }, i * 80);
+            }
+        }
+
+        function endGame() {
+            clearInterval(gameState.timerInterval);
+            playSound('whistle');
+
+            document.getElementById('game-play-area').classList.add('hidden');
+            document.getElementById('victory-screen').classList.remove('hidden');
+            
+            // Mostrar puntaje final
+            document.getElementById('final-score-text').innerText = `${gameState.score} Vagones Acoplados`;
+
+            // Mensajes según logro
+            const lbl = document.getElementById('final-achievement-text');
+            if (gameState.score >= 50) {
+                lbl.innerText = "⭐ ¡Rango: Súper Maquinista Literario de Oro! Tu agilidad con los conectores es sobresaliente.";
+                lbl.className = "text-xs font-black text-emerald-600 mt-1";
+            } else if (gameState.score >= 25) {
+                lbl.innerText = "🚂 ¡Rango: Inspector de Vías de Plata! Has conectado un excelente tren con gran fluidez.";
+                lbl.className = "text-xs font-black text-indigo-600 mt-1";
+            } else {
+                lbl.innerText = "🔧 ¡Rango: Ayudante de Maquinista en Práctica! Sigue practicando las conexiones lógicas.";
+                lbl.className = "text-xs font-black text-slate-500 mt-1";
+            }
+        }
+    </script>
+
+</body>
+</html>

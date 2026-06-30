@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>El Pistolero de la Ortografía - Edición Bullet Time</title>
+    <!-- Tailwind CSS para el HUD -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Western -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Rye&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            overflow: hidden;
+            background-color: #1a0f05;
+        }
+        .western-font {
+            font-family: 'Rye', cursive;
+        }
+        /* Botones estilo madera del oeste */
+        .wood-btn {
+            background: linear-gradient(135deg, #b45309, #78350f);
+            border: 3px solid #fbbf24;
+            box-shadow: 0 6px 0px #451a03;
+            text-shadow: 1px 2px 0px #000;
+        }
+        .wood-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0px #451a03;
+        }
+        .wood-btn-gray {
+            background: linear-gradient(135deg, #4b5563, #1f2937);
+            border: 3px solid #9ca3af;
+            box-shadow: 0 6px 0px #111827;
+        }
+        .wood-btn-gray:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0px #111827;
+        }
+        /* Estilo para los botones dorados de omitir */
+        .gold-btn {
+            background: linear-gradient(135deg, #fbbf24, #d97706);
+            border: 3px solid #fff;
+            box-shadow: 0 4px 0px #78350f;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.4);
+        }
+        .gold-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0px #78350f;
+        }
+        /* Efecto de viñeta para la cámara lenta */
+        #slowmo-overlay {
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center relative">
+
+    <!-- CANVAS DEL JUEGO -->
+    <div class="relative w-full h-full max-w-5xl max-h-[700px] bg-amber-950/20 md:rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-900">
+        <canvas id="game-canvas" class="w-full h-full block bg-gradient-to-b from-orange-200 via-orange-100 to-amber-200"></canvas>
+
+        <!-- CAPA DE CÁMARA LENTA (EFECTO MATRIX DE COLA DE VIENTO AZULADO) -->
+        <div id="slowmo-overlay" class="absolute inset-0 bg-cyan-500/10 opacity-0 mix-blend-color-dodge z-10"></div>
+
+        <!-- PANTALLA DE INICIO (START) -->
+        <div id="screen-start" class="absolute inset-0 bg-black/75 z-20 flex flex-col items-center justify-center p-6 text-center">
+            <div class="bg-amber-950/95 border-8 border-amber-600 rounded-3xl p-8 max-w-md w-full shadow-2xl relative">
+                <!-- Sombrero de vaquero decorativo -->
+                <div class="text-6xl mb-2 animate-bounce">🤠</div>
+                <h1 class="western-font text-3xl md:text-5xl text-yellow-400 tracking-wider mb-2 drop-shadow-md">EL PISTOLERO</h1>
+                <h2 class="text-xl md:text-2xl font-bold text-orange-200 mb-6">Frenesí de Rocas</h2>
+                
+                <div class="text-gray-300 text-sm mb-6 space-y-2 text-left bg-black/40 p-4 rounded-xl border border-amber-800">
+                    <p class="font-bold text-yellow-400 text-center text-base mb-1">🤠 ¿CÓMO JUGAR?</p>
+                    <p>• ⏱️ ¡**SALTA** para activar la **CÁMARA LENTA** y apuntar con calma!</p>
+                    <p>• ❌ **Si tiene una Falta:** ¡Disparale para destruirla!</p>
+                    <p>• 🌟 **Si está BIEN escrita:** ¡Salta sobre ella sin disparar! (Dispararle te quitará una vida).</p>
+                </div>
+
+                <!-- Configuración de Ajustes Rápidos en menú principal -->
+                <div class="space-y-4 mb-8">
+                    <!-- Control de Velocidad de la Carrera -->
+                    <div class="flex flex-col items-center gap-1.5">
+                        <span class="text-xs font-bold text-amber-300 uppercase tracking-wider">Velocidad Base</span>
+                        <div class="flex gap-2 justify-center w-full">
+                            <button onclick="setSpeedFactor(0.6, this)" class="speed-btn px-3 py-1.5 rounded-lg border border-amber-400 text-xs font-bold bg-amber-900 text-yellow-300 flex items-center gap-1">
+                                🐢 Despacio
+                            </button>
+                            <button onclick="setSpeedFactor(1.0, this)" class="speed-btn px-3 py-1.5 rounded-lg border border-amber-400 text-xs font-bold bg-amber-700 text-white flex items-center gap-1">
+                                🤠 Normal
+                            </button>
+                            <button onclick="setSpeedFactor(1.4, this)" class="speed-btn px-3 py-1.5 rounded-lg border border-amber-400 text-xs font-bold bg-amber-900 text-yellow-300 flex items-center gap-1">
+                                ⚡ Veloz
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn-start-game" class="wood-btn w-full text-white text-2xl py-4 rounded-2xl font-black transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i> ¡EMPEZAR DESAFÍO!
+                </button>
+            </div>
+        </div>
+
+        <!-- HUD DE JUEGO -->
+        <div id="game-hud" class="absolute top-0 left-0 right-0 p-3 md:p-5 flex flex-col gap-2 pointer-events-none z-10">
+            <!-- Fila superior: Vidas, Puntos, Cámara Lenta, Omitir -->
+            <div class="flex justify-between items-center">
+                <!-- Vidas -->
+                <div class="bg-black/60 px-3 py-1.5 rounded-full flex items-center gap-2 border border-orange-500/30">
+                    <span class="text-red-500 text-sm"><i class="fa-solid fa-heart animate-pulse"></i></span>
+                    <div id="hud-lives" class="flex gap-1">
+                        <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                        <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                        <i class="fa-solid fa-star text-yellow-400 text-xs"></i>
+                    </div>
+                </div>
+
+                <!-- Indicador visual de Cámara Lenta -->
+                <div id="hud-slowmo-alert" class="bg-cyan-950/80 px-3 py-1 rounded-full border border-cyan-400 text-cyan-300 text-xs font-black tracking-widest uppercase hidden animate-pulse">
+                    ⚡ Cámara Lenta Activa ⚡
+                </div>
+
+                <!-- Puntuación -->
+                <div class="bg-black/60 px-4 py-1.5 rounded-full flex items-center gap-2 border border-yellow-500/30">
+                    <span class="text-yellow-400 text-xs font-bold">PUNTOS:</span>
+                    <span id="hud-score" class="text-white font-black tracking-wide text-sm">0</span>
+                </div>
+
+                <!-- BOTÓN OMITIR PALABRA (Mágicamente pulveriza la roca actual) -->
+                <button id="btn-skip" onclick="skipCurrentWord()" class="pointer-events-auto gold-btn text-amber-950 font-black text-xs px-3.5 py-1.5 rounded-full flex items-center gap-1.5 transition-all transform hover:scale-105">
+                    <span>Omitir Roca</span> ⏭️
+                </button>
+            </div>
+
+            <!-- Panel de Misión Centralizado -->
+            <div class="self-center bg-amber-950/90 border-2 border-yellow-500/60 rounded-2xl px-5 py-2 w-full max-w-sm text-center flex flex-col items-center shadow-lg relative pointer-events-auto">
+                <span class="text-[10px] font-bold text-yellow-400 uppercase tracking-widest">OBJETIVO:</span>
+                <span class="text-xs text-white font-semibold">¡Dispara a las palabras MAL escritas y salta sobre las BIEN escritas!</span>
+            </div>
+        </div>
+
+        <!-- BOTONES EN PANTALLA PARA MÓVILES (SÚPER JUGABLES) -->
+        <div class="absolute bottom-4 left-4 right-4 flex justify-between items-center z-10 pointer-events-none">
+            <!-- Movimiento Izquierda / Derecha -->
+            <div class="flex gap-2 pointer-events-auto">
+                <button id="btn-touch-left" class="w-14 h-14 bg-black/50 border-2 border-amber-600 active:bg-amber-800/80 rounded-2xl flex items-center justify-center text-white text-2xl transition-all shadow-lg">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <button id="btn-touch-right" class="w-14 h-14 bg-black/50 border-2 border-amber-600 active:bg-amber-800/80 rounded-2xl flex items-center justify-center text-white text-2xl transition-all shadow-lg">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <!-- Saltar y Disparar Fácilmente -->
+            <div class="flex gap-3 pointer-events-auto">
+                <!-- Botón de Salto -->
+                <button id="btn-touch-jump" class="w-16 h-16 bg-blue-600/80 border-4 border-blue-400 active:bg-blue-700 rounded-full flex flex-col items-center justify-center text-white transition-all shadow-lg">
+                    <i class="fa-solid fa-angles-up text-lg"></i>
+                    <span class="text-[9px] font-bold tracking-widest uppercase">Salto</span>
+                </button>
+                <!-- Botón de Disparar -->
+                <button id="btn-touch-shoot" class="w-16 h-16 bg-red-600/80 border-4 border-red-400 active:bg-red-700 rounded-full flex flex-col items-center justify-center text-white transition-all shadow-lg">
+                    <i class="fa-solid fa-crosshairs text-xl"></i>
+                    <span class="text-[9px] font-bold tracking-widest uppercase">Disparar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE JUEGO TERMINADO (GAME OVER) -->
+        <div id="screen-gameover" class="absolute inset-0 bg-black/85 z-25 flex flex-col items-center justify-center p-6 text-center hidden">
+            <div class="bg-amber-950/95 border-8 border-red-700 rounded-3xl p-8 max-w-md w-full shadow-2xl">
+                <div class="text-6xl mb-4">💀</div>
+                <h2 class="western-font text-3xl text-red-500 mb-2">¡FIN DEL CAMINO!</h2>
+                <p class="text-orange-200 font-bold mb-6">Esquivaste y destruiste muchas rocas hoy.</p>
+                
+                <div class="bg-black/40 rounded-xl p-4 border border-amber-800 mb-6 flex justify-around">
+                    <div>
+                        <span class="text-xs text-amber-400 font-bold uppercase block">Puntos</span>
+                        <span id="go-score" class="text-2xl font-black text-white">0</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-amber-400 font-bold uppercase block">Racha</span>
+                        <span id="go-streak" class="text-2xl font-black text-white">0</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <button id="btn-restart" class="wood-btn text-white text-xl py-3 rounded-xl font-bold transition-all transform hover:scale-105 active:scale-95">
+                        <i class="fa-solid fa-rotate-left"></i> Volver a Intentar
+                    </button>
+                    <button id="btn-menu" class="wood-btn-gray text-gray-300 text-lg py-2.5 rounded-xl font-bold transition-all">
+                        Menú Principal
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE PAUSA -->
+        <div id="screen-pause" class="absolute inset-0 bg-black/75 z-20 flex flex-col items-center justify-center p-6 text-center hidden">
+            <div class="bg-amber-950 border-4 border-amber-600 rounded-3xl p-6 max-w-xs w-full shadow-2xl">
+                <h3 class="western-font text-2xl text-yellow-500 mb-6">Carrera Pausada</h3>
+                <div class="flex flex-col gap-4">
+                    <button id="btn-resume" class="wood-btn text-white py-2 rounded-xl font-bold">Continuar</button>
+                    <button id="btn-quit" class="wood-btn-gray text-gray-300 py-2 rounded-xl font-bold">Salir</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTROL DE PAUSA FLOTANTE -->
+        <button id="pause-btn" class="absolute top-4 right-4 pointer-events-auto z-10 w-10 h-10 bg-black/50 border border-amber-600 hover:bg-amber-900 rounded-full flex items-center justify-center text-white text-sm transition-all">
+            <i class="fa-solid fa-pause"></i>
+        </button>
+    </div>
+
+    <!-- AUDIO GENERADO DINÁMICAMENTE POR SÍNTESIS -->
+    <script>
+        // --- MOTOR DE SONIDO (Web Audio API) ---
+        const audio = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            play(type) {
+                this.init();
+                if (!this.ctx || this.ctx.state === 'suspended') return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                if (type === 'shoot') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.15);
+                } else if (type === 'jump') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(380, this.ctx.currentTime + 0.25);
+                    gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.25);
+                } else if (type === 'shatter') {
+                    // Explosión de roca hecha pedazos
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(40, this.ctx.currentTime + 0.35);
+                    gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.35);
+                } else if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(500, this.ctx.currentTime);
+                    osc.frequency.setValueAtTime(650, this.ctx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.25);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(80, this.ctx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.3);
+                }
+            }
+        };
+
+        // --- BASE DE DATOS DE PALABRAS (Correctas vs Faltas de Ortografía) ---
+        const ORTHOGRAPHY_DATABASE = [
+            { correct: "ÁRBOL", incorrect: "ARBOL", isCorrectWord: true },
+            { correct: "TIBURÓN", incorrect: "TIBURON", isCorrectWord: true },
+            { correct: "BÉBÉ", incorrect: "BEBE", isCorrectWord: true },
+            { correct: "AVIÓN", incorrect: "AVION", isCorrectWord: true },
+            { correct: "FÚTBOL", incorrect: "FUTBOL", isCorrectWord: true },
+            { correct: "CÁMARA", incorrect: "CAMARA", isCorrectWord: true },
+            { correct: "HUEVO", incorrect: "UEVO", isCorrectWord: true },
+            { correct: "ZAPATO", incorrect: "SAPATO", isCorrectWord: true },
+            { correct: "QUESO", incorrect: "CESO", isCorrectWord: true },
+            { correct: "EXCLUSIVO", incorrect: "EXCLUZIVO", isCorrectWord: true },
+            { correct: "ZANAHORIA", incorrect: "ZANAHORRA", isCorrectWord: true },
+            { correct: "LÁPIZ", incorrect: "LAPIZ", isCorrectWord: true },
+            { correct: "RATÓN", incorrect: "RATON", isCorrectWord: true },
+            { correct: "LEÓN", incorrect: "LEON", isCorrectWord: true },
+            { correct: "JAGUAR", incorrect: "YAGUAR", isCorrectWord: true },
+            { correct: "HIELO", incorrect: "IELO", isCorrectWord: true },
+            { correct: "GATO", incorrect: "GATTO", isCorrectWord: true },
+            { correct: "CABALLO", incorrect: "CABAYO", isCorrectWord: true },
+            { correct: "SÁBADO", incorrect: "SABADO", isCorrectWord: true },
+            { correct: "CÉSPED", incorrect: "CESPED", isCorrectWord: true },
+            { correct: "ÁNGEL", incorrect: "ANGEL", isCorrectWord: true },
+            { correct: "MELÓN", incorrect: "MELON", isCorrectWord: true },
+            { correct: "MÓVIL", incorrect: "MOVIL", isCorrectWord: true }
+        ];
+
+        // --- SISTEMA DE CONFIGURACIÓN Y ESTADO ---
+        let score = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let lives = 3;
+        let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
+        
+        let speedFactor = 1.0;  // Ajuste de dificultad base
+        let timeScale = 1.0;    // Escalado temporal dinámico (1.0 = normal, 0.2 = cámara lenta)
+        let worldX = 0;         // Desplazamiento acumulado del fondo
+
+        // --- ELEMENTOS HTML ---
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const hudLives = document.getElementById('hud-lives');
+        const hudScore = document.getElementById('hud-score');
+        const hudSlowmoAlert = document.getElementById('hud-slowmo-alert');
+        const slowmoOverlay = document.getElementById('slowmo-overlay');
+
+        const screenStart = document.getElementById('screen-start');
+        const screenGameover = document.getElementById('screen-gameover');
+        const screenPause = document.getElementById('screen-pause');
+
+        // --- CONTROL DE TECLADO ---
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                player.jump();
+            }
+            if (e.code === 'KeyF' || e.code === 'Enter') {
+                player.shoot();
+            }
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        // --- CONTROLES DE PANTALLA TOQUE ---
+        const setupTouchButton = (id, actionStart, actionEnd) => {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', e => { e.preventDefault(); actionStart(); });
+            btn.addEventListener('touchend', e => { e.preventDefault(); if(actionEnd) actionEnd(); });
+            btn.addEventListener('mousedown', e => { e.preventDefault(); actionStart(); });
+            btn.addEventListener('mouseup', e => { e.preventDefault(); if(actionEnd) actionEnd(); });
+        };
+
+        setupTouchButton('btn-touch-left', () => keys['ArrowLeft'] = true, () => keys['ArrowLeft'] = false);
+        setupTouchButton('btn-touch-right', () => keys['ArrowRight'] = true, () => keys['ArrowRight'] = false);
+        setupTouchButton('btn-touch-jump', () => player.jump(), null);
+        setupTouchButton('btn-touch-shoot', () => player.shoot(), null);
+
+        // Disparar tocando en cualquier parte del canvas
+        canvas.addEventListener('mousedown', (e) => {
+            if (gameState === 'PLAYING') {
+                player.shootAtCoords(e.offsetX, e.offsetY);
+            }
+        });
+
+        // --- AJUSTE DE VELOCIDAD DE CARRERA ---
+        function setSpeedFactor(value, btn) {
+            speedFactor = value;
+            document.querySelectorAll('.speed-btn').forEach(b => {
+                b.classList.remove('bg-amber-700', 'text-white');
+                b.classList.add('bg-amber-900', 'text-yellow-300');
+            });
+            btn.classList.remove('bg-amber-900', 'text-yellow-300');
+            btn.classList.add('bg-amber-700', 'text-white');
+        }
+
+        // --- SISTEMA FÍSICO DEL VAQUERO CORREDOR ---
+        const player = {
+            x: 180, 
+            y: 0,
+            width: 45,
+            height: 65,
+            vx: 0,
+            vy: 0,
+            speed: 5.5,
+            gravity: 0.35, 
+            jumpForce: -11.0,
+            onGround: false,
+            jumpsLeft: 2, 
+            lastShootTime: 0,
+            runTimer: 0,
+
+            jump() {
+                if (this.onGround) {
+                    this.vy = this.jumpForce;
+                    this.onGround = false;
+                    this.jumpsLeft = 1;
+                    audio.play('jump');
+                    createDust(this.x + this.width/2, this.y + this.height);
+                } else if (this.jumpsLeft > 0) {
+                    this.vy = this.jumpForce * 0.85;
+                    this.jumpsLeft = 0;
+                    audio.play('jump');
+                    createDust(this.x + this.width/2, this.y + this.height);
+                }
+            },
+
+            shoot() {
+                const now = Date.now();
+                if (now - this.lastShootTime < 180) return; 
+                this.lastShootTime = now;
+
+                audio.play('shoot');
+
+                // Apuntar automáticamente al centro de la roca que se aproxima
+                let targetX = this.x + 350;
+                let targetY = canvas.height - 130 - 35; // Centro de la roca
+
+                if (currentRock) {
+                    targetX = currentRock.x;
+                    targetY = currentRock.y;
+                }
+
+                const startX = this.x + this.width;
+                const startY = this.y + 15;
+                
+                const angle = Math.atan2(targetY - startY, targetX - startX);
+                bullets.push({
+                    x: startX,
+                    y: startY,
+                    vx: Math.cos(angle) * 15,
+                    vy: Math.sin(angle) * 15,
+                    radius: 6,
+                    active: true
+                });
+            },
+
+            shootAtCoords(mx, my) {
+                const now = Date.now();
+                if (now - this.lastShootTime < 180) return;
+                this.lastShootTime = now;
+
+                audio.play('shoot');
+
+                const startX = this.x + this.width;
+                const startY = this.y + 15;
+
+                const angle = Math.atan2(my - startY, mx - startX);
+                bullets.push({
+                    x: startX,
+                    y: startY,
+                    vx: Math.cos(angle) * 15,
+                    vy: Math.sin(angle) * 15,
+                    radius: 6,
+                    active: true
+                });
+            },
+
+            update() {
+                // El jugador puede ajustar levemente su posición adelante/atrás en el autoscroll
+                if (keys['ArrowLeft'] || keys['KeyA']) {
+                    this.vx = -this.speed;
+                } else if (keys['ArrowRight'] || keys['KeyD']) {
+                    this.vx = this.speed * 0.8;
+                } else {
+                    const targetX = 180;
+                    this.vx = (targetX - this.x) * 0.05;
+                }
+
+                this.x += this.vx * timeScale;
+                this.vy += this.gravity * timeScale;
+                this.y += this.vy * timeScale;
+
+                // Límites laterales de pantalla
+                if (this.x < 50) this.x = 50;
+                if (this.x > canvas.width * 0.6) this.x = canvas.width * 0.6;
+
+                // Suelo ficticio en la parte inferior del desierto
+                const floorY = canvas.height - 130;
+                if (this.y >= floorY - this.height) {
+                    this.y = floorY - this.height;
+                    this.vy = 0;
+                    this.onGround = true;
+                    this.jumpsLeft = 2;
+                }
+
+                // Incrementar el temporizador de carrera si está en el suelo
+                if (this.onGround) {
+                    this.runTimer += 0.22 * speedFactor * timeScale;
+                } else {
+                    this.runTimer = 0.5; // Pose estática de salto
+                }
+            },
+
+            draw() {
+                // Sombra proyectada en la arena
+                ctx.fillStyle = 'rgba(0,0,0,0.18)';
+                ctx.beginPath();
+                const shadowScale = this.onGround ? (1 + Math.sin(this.runTimer) * 0.1) : 0.7;
+                ctx.ellipse(this.x + this.width/2, canvas.height - 130, 20 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // VAQUERO ANIMADO CORRIENDO (Dibujo por vectores matemáticos)
+                ctx.save();
+                
+                // Efecto "Bobbing" (cuerpo subiendo y bajando levemente al correr)
+                const bobbing = this.onGround ? Math.abs(Math.sin(this.runTimer)) * 4 : 0;
+                ctx.translate(this.x + this.width/2, this.y + this.height/2 - bobbing);
+                
+                // Ligera inclinación hacia adelante al correr
+                ctx.rotate(0.08);
+
+                // 1. Piernas y Botas Animadas con oscilación de carrera
+                const legSwing = Math.sin(this.runTimer) * 16;
+                const altLegSwing = -Math.sin(this.runTimer) * 16;
+
+                ctx.lineWidth = 8;
+                ctx.lineCap = 'round';
+
+                // Pierna trasera (azul oscuro)
+                ctx.strokeStyle = '#1e3a8a';
+                ctx.beginPath();
+                ctx.moveTo(-5, 10);
+                ctx.lineTo(-10 + altLegSwing, 26 + (Math.cos(this.runTimer) * 4));
+                ctx.stroke();
+                // Bota trasera (marrón)
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(-14 + altLegSwing, 24 + (Math.cos(this.runTimer) * 4), 10, 5);
+
+                // Pierna delantera (azul brillante)
+                ctx.strokeStyle = '#2563eb';
+                ctx.beginPath();
+                ctx.moveTo(5, 10);
+                ctx.lineTo(5 + legSwing, 26 + (-Math.cos(this.runTimer) * 4));
+                ctx.stroke();
+                // Bota delantera (marrón)
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(1 + legSwing, 24 + (-Math.cos(this.runTimer) * 4), 10, 5);
+
+                // 2. Cuerpo / Camisa azul vaquero
+                ctx.fillStyle = '#2563eb';
+                ctx.fillRect(-15, -15, 30, 25);
+
+                // Chaleco marrón elegante
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(-16, -10, 8, 20);
+                ctx.fillRect(8, -10, 8, 20);
+
+                // 3. Cabeza y Sombrero
+                ctx.fillStyle = '#fcd34d';
+                ctx.beginPath();
+                ctx.arc(0, -25, 12, 0, Math.PI*2);
+                ctx.fill();
+
+                // Sombrero Vaquero de Ala Ancha
+                ctx.fillStyle = '#451a03';
+                ctx.beginPath();
+                ctx.ellipse(0, -32, 22, 4, 0, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillRect(-10, -45, 20, 14);
+
+                // Pañuelo rojo flameando hacia atrás por el viento de carrera
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(-8, -18);
+                ctx.lineTo(8, -18);
+                ctx.lineTo(-18 - (Math.sin(this.runTimer) * 4), -12); // Extremo ondeante
+                ctx.closePath();
+                ctx.fill();
+
+                // 4. Brazos apuntando al frente
+                ctx.strokeStyle = '#fcd34d';
+                ctx.lineWidth = 5.5;
+                ctx.beginPath();
+                ctx.moveTo(8, -5);
+                ctx.lineTo(22 + (Math.sin(this.runTimer) * 2), -3); // Apuntando al frente de carrera
+                ctx.stroke();
+
+                // Revólver del Oeste
+                ctx.fillStyle = '#9ca3af';
+                ctx.fillRect(20, -7, 8, 4);
+                ctx.fillRect(24, -7, 3, 8);
+
+                ctx.restore();
+
+                // LÁSER DE GUÍA (Extremadamente dinámico)
+                if (gameState === 'PLAYING') {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+                    ctx.lineWidth = 2.0;
+                    ctx.setLineDash([8, 4]);
+                    
+                    let laserEndX = this.x + 400;
+                    let laserEndY = this.y + 15;
+
+                    if (currentRock) {
+                        laserEndX = currentRock.x;
+                        laserEndY = currentRock.y;
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(this.x + this.width, this.y + 15 - bobbing);
+                    ctx.lineTo(laserEndX, laserEndY);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        };
+
+        // --- SISTEMAS DE ENTIDADES ---
+        let currentRock = null; // Sólo manejamos una roca rodante a la vez
+        let bullets = [];
+        let particles = [];
+        let sceneryCacti = []; 
+
+        // Cactus del desierto de fondo
+        function initScenery() {
+            sceneryCacti = [];
+            for (let i = 0; i < 4; i++) {
+                sceneryCacti.push({
+                    x: canvas.width * i * 0.35 + Math.random() * 100,
+                    size: Math.random() * 25 + 35
+                });
+            }
+        }
+
+        // Generar polvo al correr o saltar
+        function createDust(x, y) {
+            for (let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: -(Math.random() * 3 + 1) * speedFactor,
+                    vy: (Math.random() - 0.5) * 1.5 - 0.5,
+                    size: Math.random() * 5 + 3,
+                    color: '#eab308',
+                    alpha: 1,
+                    life: 0.025
+                });
+            }
+        }
+
+        // Explosión de la roca rota en pedazos
+        function createRockShatter(x, y, success) {
+            const particleColor = success ? '#e2e8f0' : '#f87171'; // Rocas de tiza blanca o pedazos rojos de penalización
+            for (let i = 0; i < 24; i++) {
+                particles.push({
+                    x: x,
+                    y: y + (Math.random() - 0.5) * 20,
+                    vx: (Math.random() - 0.5) * 12 - (2 * speedFactor),
+                    vy: (Math.random() - 0.5) * 12 - 3,
+                    size: Math.random() * 10 + 4,
+                    color: i % 2 === 0 ? '#78716c' : particleColor,
+                    alpha: 1,
+                    life: 0.015
+                });
+            }
+        }
+
+        // --- GENERADOR DE NUEVA ROCA ORTOGRÁFICA (Al Azar) ---
+        function spawnNewRock() {
+            bullets = [];
+            
+            // Elegir una palabra al azar de la base de datos
+            const randomIndex = Math.floor(Math.random() * ORTHOGRAPHY_DATABASE.length);
+            const wordData = ORTHOGRAPHY_DATABASE[randomIndex];
+
+            // Decidir al azar si estará BIEN escrita o MAL escrita (50% de probabilidad)
+            const isCorrectVersion = Math.random() < 0.5;
+            const chosenText = isCorrectVersion ? wordData.correct : wordData.incorrect;
+
+            // Diámetro de la roca gigante (fácil de saltar si calculas bien)
+            const radius = 55;
+
+            currentRock = {
+                x: canvas.width + 120,
+                y: canvas.height - 130 - radius + 15, // Rodando pegado al suelo
+                radius: radius,
+                text: chosenText,
+                hasSpellingError: !isCorrectVersion, // Si no es la correcta, es una falta y se debe disparar
+                rotation: 0,
+                pulseTimer: 0,
+                isHit: false
+            };
+        }
+
+        // Omitir palabra/roca de manera fácil
+        function skipCurrentWord() {
+            if (!currentRock) return;
+            audio.play('shatter');
+            createRockShatter(currentRock.x, currentRock.y, true);
+            spawnNewRock();
+        }
+
+        // --- INICIO JUEGO ---
+        document.getElementById('btn-start-game').addEventListener('click', () => {
+            screenStart.classList.add('hidden');
+            startGame();
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            screenGameover.classList.add('hidden');
+            startGame();
+        });
+
+        document.getElementById('btn-menu').addEventListener('click', () => {
+            screenGameover.classList.add('hidden');
+            screenStart.classList.remove('hidden');
+            gameState = 'START';
+        });
+
+        function startGame() {
+            score = 0;
+            streak = 0;
+            lives = 3;
+            worldX = 0;
+            timeScale = 1.0;
+            gameState = 'PLAYING';
+
+            hudScore.innerText = score;
+            updateHearts();
+            initScenery();
+            spawnNewRock();
+        }
+
+        // Se usa para dibujar las estrellas doradas que representan la vida
+        function updateHearts() {
+            hudLives.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < lives) {
+                    hudLives.innerHTML += '<i class="fa-solid fa-star text-yellow-400 text-sm animate-bounce"></i>';
+                } else {
+                    hudLives.innerHTML += '<i class="fa-regular fa-star text-gray-600 text-sm"></i>';
+                }
+            }
+        }
+
+        // --- BUCLE PRINCIPAL DE ACTUALIZACIÓN ---
+        function update() {
+            if (gameState !== 'PLAYING') return;
+
+            // --- SISTEMA DE CÁMARA LENTA (BULLET TIME) ---
+            // Si el vaquero está en el aire, entramos en espectacular cámara lenta (0.28x)
+            if (!player.onGround) {
+                timeScale = 0.28;
+                hudSlowmoAlert.classList.remove('hidden');
+                slowmoOverlay.style.opacity = '1';
+            } else {
+                timeScale = 1.0;
+                hudSlowmoAlert.classList.add('hidden');
+                slowmoOverlay.style.opacity = '0';
+            }
+
+            // Desplazar el mundo
+            const runVelocity = 4.8 * speedFactor * timeScale;
+            worldX += runVelocity;
+
+            player.update();
+
+            // Rastro continuo de polvo debajo de los pies al correr
+            if (player.onGround && Math.random() < 0.25) {
+                createDust(player.x, player.y + player.height);
+            }
+
+            // Actualizar proyectiles del revólver
+            bullets.forEach(b => {
+                b.x += b.vx * timeScale;
+                b.y += b.vy * timeScale;
+                if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+                    b.active = false;
+                }
+            });
+            bullets = bullets.filter(b => b.active);
+
+            // Actualizar cactus decorativos
+            sceneryCacti.forEach(c => {
+                c.x -= runVelocity;
+                if (c.x < -60) {
+                    c.x = canvas.width + Math.random() * 200;
+                    c.size = Math.random() * 25 + 35;
+                }
+            });
+
+            // Actualizar roca ortográfica rodante
+            if (currentRock) {
+                currentRock.x -= runVelocity * 0.95; // Avanza hacia el jugador
+                currentRock.rotation -= 0.05 * speedFactor * timeScale;
+
+                // --- COLISIONES ---
+                
+                // 1. Bala -> Roca
+                bullets.forEach(b => {
+                    const distToRock = Math.hypot(b.x - currentRock.x, b.y - currentRock.y);
+                    if (distToRock < currentRock.radius + b.radius) {
+                        b.active = false;
+
+                        // Evaluamos el acierto del tiro
+                        if (currentRock.hasSpellingError) {
+                            // ¡Correcto! Disparaste a una falta de ortografía
+                            audio.play('shatter');
+                            createRockShatter(currentRock.x, currentRock.y, true);
+                            score += 150 + (streak * 20);
+                            streak++;
+                            if (streak > maxStreak) maxStreak = streak;
+                            hudScore.innerText = score;
+                            spawnNewRock();
+                        } else {
+                            // ¡Error! Le disparaste a una palabra bien escrita. ¡Se te resta una vida!
+                            audio.play('wrong');
+                            createRockShatter(currentRock.x, currentRock.y, false);
+                            score = Math.max(0, score - 80);
+                            streak = 0;
+                            lives--;
+                            updateHearts();
+                            hudScore.innerText = score;
+
+                            if (lives <= 0) {
+                                gameState = 'GAMEOVER';
+                                document.getElementById('go-score').innerText = score;
+                                document.getElementById('go-streak').innerText = maxStreak;
+                                screenGameover.classList.remove('hidden');
+                            } else {
+                                spawnNewRock();
+                            }
+                        }
+                    }
+                });
+
+                // 2. Jugador -> Roca (Colisión física directa)
+                if (currentRock) { // Verificar si no fue destruida justo antes
+                    const playerCenterX = player.x + player.width / 2;
+                    const playerCenterY = player.y + player.height / 2;
+                    
+                    // Medir distancia para verificar colisión por círculos aproximados
+                    const distPlayerRock = Math.hypot(playerCenterX - currentRock.x, playerCenterY - currentRock.y);
+                    
+                    if (distPlayerRock < currentRock.radius + 20) {
+                        // El jugador choca contra la roca
+                        audio.play('wrong');
+                        createRockShatter(currentRock.x, currentRock.y, false);
+                        lives--;
+                        streak = 0;
+                        updateHearts();
+
+                        if (lives <= 0) {
+                            gameState = 'GAMEOVER';
+                            document.getElementById('go-score').innerText = score;
+                            document.getElementById('go-streak').innerText = maxStreak;
+                            screenGameover.classList.remove('hidden');
+                        } else {
+                            spawnNewRock();
+                        }
+                    }
+                }
+
+                // 3. Roca superada (Salió por la izquierda del escenario)
+                if (currentRock && currentRock.x < -currentRock.radius) {
+                    // Si se pasa una roca que tenía una falta de ortografía y no la destruiste -> Error
+                    if (currentRock.hasSpellingError) {
+                        audio.play('wrong');
+                        lives--;
+                        streak = 0;
+                        updateHearts();
+
+                        if (lives <= 0) {
+                            gameState = 'GAMEOVER';
+                            document.getElementById('go-score').innerText = score;
+                            document.getElementById('go-streak').innerText = maxStreak;
+                            screenGameover.classList.remove('hidden');
+                        } else {
+                            spawnNewRock();
+                        }
+                    } else {
+                        // Si dejas pasar limpiamente una palabra correcta -> ¡Excelente esquiva!
+                        audio.play('correct');
+                        score += 100;
+                        streak++;
+                        if (streak > maxStreak) maxStreak = streak;
+                        hudScore.innerText = score;
+                        spawnNewRock();
+                    }
+                }
+            }
+
+            // Actualizar partículas
+            particles.forEach(p => {
+                p.x += p.vx * timeScale;
+                p.y += p.vy * timeScale;
+                p.alpha -= p.life;
+            });
+            particles = particles.filter(p => p.alpha > 0);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Cielo Atardecer
+            const gradientSky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradientSky.addColorStop(0, '#f97316'); // Naranja atardecer
+            gradientSky.addColorStop(0.5, '#fef08a'); // Amarillo cálido
+            gradientSky.addColorStop(1, '#ffedd5'); // Arena crema
+            ctx.fillStyle = gradientSky;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 2. Sol Gigante de Fondo
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height - 110, 95, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Montañas de Fondo en Paralaje
+            ctx.fillStyle = '#c2410c'; 
+            ctx.beginPath();
+            const mountScroll1 = -(worldX * 0.08) % (canvas.width * 2);
+            ctx.moveTo(mountScroll1 - 100, canvas.height - 100);
+            ctx.lineTo(mountScroll1 + canvas.width * 0.5, canvas.height - 170);
+            ctx.lineTo(mountScroll1 + canvas.width, canvas.height - 100);
+            ctx.lineTo(mountScroll1 + canvas.width * 1.5, canvas.height - 190);
+            ctx.lineTo(mountScroll1 + canvas.width * 2 + 100, canvas.height - 100);
+            ctx.lineTo(canvas.width + 500, canvas.height);
+            ctx.lineTo(-500, canvas.height);
+            ctx.fill();
+
+            ctx.beginPath();
+            const mountScroll2 = mountScroll1 + canvas.width * 2;
+            ctx.moveTo(mountScroll2 - 100, canvas.height - 100);
+            ctx.lineTo(mountScroll2 + canvas.width * 0.5, canvas.height - 170);
+            ctx.lineTo(mountScroll2 + canvas.width, canvas.height - 100);
+            ctx.lineTo(mountScroll2 + canvas.width * 1.5, canvas.height - 190);
+            ctx.lineTo(mountScroll2 + canvas.width * 2 + 100, canvas.height - 100);
+            ctx.lineTo(canvas.width + 500, canvas.height);
+            ctx.lineTo(-500, canvas.height);
+            ctx.fill();
+
+            // 4. Montañas medianas en Paralaje
+            ctx.fillStyle = '#9a3412'; 
+            ctx.beginPath();
+            const hillScroll1 = -(worldX * 0.25) % (canvas.width * 1.5);
+            ctx.moveTo(hillScroll1 - 50, canvas.height - 100);
+            ctx.quadraticCurveTo(hillScroll1 + canvas.width * 0.3, canvas.height - 140, hillScroll1 + canvas.width * 0.7, canvas.height - 110);
+            ctx.quadraticCurveTo(hillScroll1 + canvas.width * 1.1, canvas.height - 150, hillScroll1 + canvas.width * 1.5 + 50, canvas.height - 100);
+            ctx.lineTo(canvas.width + 500, canvas.height);
+            ctx.lineTo(-500, canvas.height);
+            ctx.fill();
+
+            ctx.beginPath();
+            const hillScroll2 = hillScroll1 + canvas.width * 1.5;
+            ctx.moveTo(hillScroll2 - 50, canvas.height - 100);
+            ctx.quadraticCurveTo(hillScroll2 + canvas.width * 0.3, canvas.height - 140, hillScroll2 + canvas.width * 0.7, canvas.height - 110);
+            ctx.quadraticCurveTo(hillScroll2 + canvas.width * 1.1, canvas.height - 150, hillScroll2 + canvas.width * 1.5 + 50, canvas.height - 100);
+            ctx.lineTo(canvas.width + 500, canvas.height);
+            ctx.lineTo(-500, canvas.height);
+            ctx.fill();
+
+            // 5. Dibujar los cactus decorativos
+            sceneryCacti.forEach(c => {
+                drawCactus(c.x, canvas.height - 130, c.size);
+            });
+
+            // 6. Suelo del Cañón de Arena continuo
+            ctx.fillStyle = '#451a03'; 
+            ctx.fillRect(0, canvas.height - 130, canvas.width, 130);
+
+            ctx.fillStyle = '#f97316';
+            ctx.fillRect(0, canvas.height - 130, canvas.width, 6);
+
+            // Texturas del suelo en movimiento
+            ctx.fillStyle = '#7c2d12';
+            const groundScroll = -(worldX) % 300;
+            for (let i = 0; i < 6; i++) {
+                ctx.fillRect(groundScroll + i * 300, canvas.height - 90, 40, 4);
+                ctx.fillRect(groundScroll + i * 300 + 150, canvas.height - 50, 20, 3);
+            }
+
+            // 7. DIBUJAR ROCA ORTOGRÁFICA GIGANTE (Con textura rocosa y fisuras)
+            if (currentRock) {
+                ctx.save();
+                ctx.translate(currentRock.x, currentRock.y);
+                ctx.rotate(currentRock.rotation);
+
+                // Sombra de la roca
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.beginPath();
+                ctx.arc(4, 4, currentRock.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Cuerpo de roca (Gris)
+                ctx.fillStyle = '#78716c';
+                ctx.beginPath();
+                ctx.arc(0, 0, currentRock.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Textura / Grietas de la roca
+                ctx.strokeStyle = '#44403c';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                // Grieta 1
+                ctx.moveTo(-currentRock.radius * 0.7, -currentRock.radius * 0.2);
+                ctx.lineTo(-currentRock.radius * 0.1, currentRock.radius * 0.3);
+                ctx.lineTo(currentRock.radius * 0.4, -currentRock.radius * 0.1);
+                // Grieta 2
+                ctx.moveTo(-currentRock.radius * 0.2, -currentRock.radius * 0.6);
+                ctx.lineTo(currentRock.radius * 0.3, -currentRock.radius * 0.3);
+                ctx.stroke();
+
+                // Borde sombreado interno
+                ctx.strokeStyle = '#57534e';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(0, 0, currentRock.radius - 3, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.restore();
+
+                // Palabra tallada en la roca (No rota para facilitar lectura)
+                ctx.save();
+                ctx.translate(currentRock.x, currentRock.y);
+                ctx.font = 'bold 16px "Rye", cursive, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Fondo blanco suave para que la lectura sea impecable contra el fondo rocoso
+                ctx.fillStyle = 'rgba(254, 243, 199, 0.95)';
+                const textWidth = ctx.measureText(currentRock.text).width;
+                ctx.fillRect(-textWidth/2 - 10, -12, textWidth + 20, 24);
+
+                // Borde dorado/marrón del cartel de texto
+                ctx.strokeStyle = '#451a03';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-textWidth/2 - 10, -12, textWidth + 20, 24);
+
+                ctx.fillStyle = '#1c1917'; // Color del texto muy legible
+                ctx.fillText(currentRock.text, 0, 1);
+                ctx.restore();
+            }
+
+            // 8. Dibujar Proyectiles
+            bullets.forEach(b => {
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 9. Dibujar Vaquero
+            player.draw();
+
+            // 10. Dibujar Partículas
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        function drawCactus(x, y, h) {
+            ctx.save();
+            ctx.fillStyle = '#166534';
+            ctx.fillRect(x, y - h, 14, h);
+            ctx.fillRect(x - 12, y - h + 18, 12, 8);
+            ctx.fillRect(x - 12, y - h + 8, 8, 14);
+            ctx.fillRect(x + 12, y - h + 28, 12, 8);
+            ctx.fillRect(x + 16, y - h + 14, 8, 18);
+            ctx.restore();
+        }
+
+        // --- SISTEMA DE PAUSA ---
+        const pauseBtn = document.getElementById('pause-btn');
+        pauseBtn.addEventListener('click', togglePause);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+        
+        document.getElementById('btn-quit').addEventListener('click', () => {
+            screenPause.classList.add('hidden');
+            screenStart.classList.remove('hidden');
+            gameState = 'START';
+        });
+
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                screenPause.classList.remove('hidden');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                screenPause.style.opacity = '1';
+                screenPause.classList.add('hidden');
+            }
+        }
+
+        // --- BUCLE INTERNO ---
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = Math.min(container.clientHeight, 700);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>

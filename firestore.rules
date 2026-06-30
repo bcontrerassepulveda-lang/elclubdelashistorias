@@ -1,0 +1,686 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function userEmail() {
+      return request.auth.token.email;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(userEmail());
+    }
+
+    function userDocPathFor(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function profile() {
+      return get(userDocPath()).data;
+    }
+
+    function normalizedRole() {
+      return profile().get('role', '');
+    }
+
+    function isActiveProfile() {
+      return signedIn()
+        && exists(userDocPath())
+        && profile().get('active', true) != false
+        && profile().get('disabled', false) != true;
+    }
+
+    function isStudent() {
+      return isActiveProfile()
+        && normalizedRole() in ['student', 'estudiante', 'alumno'];
+    }
+
+    function isTeacher() {
+      return isActiveProfile()
+        && normalizedRole() in ['teacher', 'docente'];
+    }
+
+    function isAdmin() {
+      return isActiveProfile()
+        && normalizedRole() in ['admin', 'administrator', 'administrador', 'teacher_admin'];
+    }
+
+    function isStaff() {
+      return isTeacher() || isAdmin();
+    }
+
+    function isOwner(userId) {
+      return isActiveProfile() && userId == userEmail();
+    }
+
+    function userCourse(data) {
+      return data.get('courseId', data.get('course', data.get('curso', '')));
+    }
+
+    function currentUserCourse() {
+      return isActiveProfile() ? userCourse(profile()) : '';
+    }
+
+    function currentUserRut() {
+      return isActiveProfile() ? profile().get('rut', '') : '';
+    }
+
+    function assignedCourses() {
+      return profile().get('assignedCourses', []) is list
+        ? profile().get('assignedCourses', [])
+        : [];
+    }
+
+    function assignedCourseValue(courseId) {
+      return courseId is string
+        && courseId != ''
+        && assignedCourses().hasAny([courseId]);
+    }
+
+    function teacherAssignedToCourse(courseId) {
+      return isTeacher() && assignedCourseValue(courseId);
+    }
+
+    function teacherAssignedToLegacyCourse(data) {
+      // TEMPORAL: compatibilidad con documentos antiguos.
+      // FUTURO: migrar todos los documentos a courseId.
+      return isTeacher()
+        && (
+          assignedCourseValue(data.get('courseId', ''))
+          || assignedCourseValue(data.get('course', ''))
+          || assignedCourseValue(data.get('curso', ''))
+        );
+    }
+
+    function studentBelongsToLegacyCourse(data) {
+      // TEMPORAL: compatibilidad con documentos antiguos.
+      // FUTURO: migrar todos los documentos a courseId.
+      return isStudent()
+        && currentUserCourse() != ''
+        && (
+          data.get('courseId', '') == currentUserCourse()
+          || data.get('course', '') == currentUserCourse()
+          || data.get('curso', '') == currentUserCourse()
+        );
+    }
+
+    function staffCanAccessCourse(courseId) {
+      return isAdmin() || teacherAssignedToCourse(courseId);
+    }
+
+    function studentBelongsToCourse(courseId) {
+      return isStudent() && currentUserCourse() == courseId;
+    }
+
+    function canAccessCourse(courseId) {
+      return staffCanAccessCourse(courseId) || studentBelongsToCourse(courseId);
+    }
+
+    function storyCourse(data) {
+      return data.get('courseId', data.get('course', data.get('curso', '')));
+    }
+
+    function staffCanReadStory(data) {
+      return isAdmin() || teacherAssignedToLegacyCourse(data);
+    }
+
+    function studentCanReadStory(data) {
+      return studentBelongsToLegacyCourse(data) || isStoryAuthor(data);
+    }
+
+    function canReadStory(data) {
+      return signedIn()
+        && exists(userDocPath())
+        && canReadStoryWithProfile(data);
+    }
+
+    function canReadStoryWithProfile(data) {
+      let p = profile();
+      let role = p.get('role', '');
+      let active = p.get('active', true) != false && p.get('disabled', false) != true;
+      let ownCourse = p.get('courseId', p.get('course', p.get('curso', '')));
+      let assigned = p.get('assignedCourses', []) is list ? p.get('assignedCourses', []) : (p.get('chatCourses', []) is list ? p.get('chatCourses', []) : []);
+      let rut = p.get('rut', '');
+      return active
+        && (
+          role in ['admin', 'administrator', 'administrador', 'teacher_admin']
+          || (
+            role in ['teacher', 'docente']
+            && assigned.hasAny([data.get('courseId', ''), data.get('course', ''), data.get('curso', '')])
+          )
+          || (
+            role in ['student', 'estudiante', 'alumno']
+            && (
+              (
+                ownCourse != ''
+                && (
+                  data.get('courseId', '') == ownCourse
+                  || data.get('course', '') == ownCourse
+                  || data.get('curso', '') == ownCourse
+                )
+              )
+              // Biblioteca publica: estudiantes activos pueden leer cuentos publicados,
+              // incluso si pertenecen a cursos antiguos o migrados.
+              || data.get('status', '') in ['published', 'approved']
+              || data.get('authorEmail', '') == userEmail()
+              || data.get('authorId', '') == userEmail()
+              || (rut != '' && data.get('authorId', '') == rut)
+            )
+          )
+        );
+    }
+
+    function isStoryAuthor(data) {
+      return isActiveProfile()
+        && (
+          data.get('authorEmail', '') == userEmail()
+          || data.get('authorId', '') == userEmail()
+          || (
+            currentUserRut() != ''
+            && data.get('authorId', '') == currentUserRut()
+          )
+        );
+    }
+
+    function isStudentProfile(data) {
+      return data.get('role', '') in ['student', 'estudiante', 'alumno'];
+    }
+
+    function teacherCanReadStudentProfile(data) {
+      return isTeacher()
+        && isStudentProfile(data)
+        && teacherAssignedToLegacyCourse(data);
+    }
+
+    function canReadUserProfile(userId, data) {
+      return isOwner(userId)
+        || isAdmin()
+        || teacherCanReadStudentProfile(data);
+    }
+
+    function socialStoryFields() {
+      return ['ratingSum', 'ratingCount', 'ratingEvents', 'comments'];
+    }
+
+    function moderationStoryFields() {
+      return [
+        'status',
+        'hidden',
+        'hiddenAt',
+        'hiddenBy',
+        'hiddenByName',
+        'hiddenReason',
+        'visible',
+        'visibleToStudents',
+        'updatedAt',
+        'updatedBy',
+        'updatedByName',
+        'reviewedAt',
+        'reviewedBy',
+        'teacherReview',
+        'returnedAt',
+        'returnedBy',
+        'returnedByName',
+        'feedbackStrengths',
+        'feedbackToImprove',
+        'feedbackSuggestions',
+        'feedbackGeneral',
+        'feedbackBy',
+        'feedbackByName',
+        'feedbackAt',
+        'privateTeacherAnnotationsOpen',
+        'privateTeacherAnnotationsCount',
+        'lastPrivateTeacherAnnotationAt',
+        'lastPrivateTeacherAnnotationBy',
+        'reported',
+        'reportedAt',
+        'reportedBy',
+        'reportedByName',
+        'reportReason'
+      ];
+    }
+
+    function adminStoryFields() {
+      return [
+        'status',
+        'hidden',
+        'hiddenAt',
+        'hiddenBy',
+        'hiddenByName',
+        'hiddenReason',
+        'visible',
+        'visibleToStudents',
+        'updatedAt',
+        'updatedBy',
+        'updatedByName',
+        'reviewedAt',
+        'reviewedBy',
+        'teacherReview',
+        'returnedAt',
+        'returnedBy',
+        'returnedByName',
+        'feedbackStrengths',
+        'feedbackToImprove',
+        'feedbackSuggestions',
+        'feedbackGeneral',
+        'feedbackBy',
+        'feedbackByName',
+        'feedbackAt',
+        'privateTeacherAnnotationsOpen',
+        'privateTeacherAnnotationsCount',
+        'lastPrivateTeacherAnnotationAt',
+        'lastPrivateTeacherAnnotationBy',
+        'reported',
+        'reportedAt',
+        'reportedBy',
+        'reportedByName',
+        'reportReason',
+        'deleted',
+        'deletedAt',
+        'deletedBy',
+        'deletedByName',
+        'deletedByRole',
+        'deletedReason',
+        'deleteReason'
+      ];
+    }
+
+    function ownerAndRewardStoryFields() {
+      return [
+        'title',
+        'body',
+        'content',
+        'status',
+        'visible',
+        'visibleToStudents',
+        'updatedAt',
+        'updatedBy',
+        'updatedByName',
+        'revisedFromTeacherFeedbackAt',
+        'privateTeacherAnnotationsOpen',
+        'lastPrivateTeacherAnnotationResolvedAt',
+        'authorEquippedFrame',
+        'authorEquippedTitleEffect',
+        'equippedFrame',
+        'equippedTitleEffect'
+      ];
+    }
+
+    function collaborativeStoryFields() {
+      return [
+        'title',
+        'body',
+        'author',
+        'authorRole',
+        'authorTitle',
+        'authorId',
+        'authorEmail',
+        'authorEquippedFrame',
+        'authorEquippedTitleEffect',
+        'course',
+        'curso',
+        'status',
+        'updatedAt',
+        'storyType',
+        'writingMode',
+        'writingModeLabel',
+        'storySkillsTarget',
+        'collaborativeTemplateId',
+        'collaborativeTemplateTitle',
+        'collaborativePartCount',
+        'collaborativeCurrentPartIndex',
+        'collaborativeStatus',
+        'collaborativeAssignments',
+        'collaborativeFragments',
+        'participantNames',
+        'currentAssignedStudentId',
+        'currentAssignedStudentName',
+        'currentAssignedPartTitle',
+        'lastTurnAuthorId',
+        'lastTurnAuthorName',
+        'lastTurnPartTitle'
+      ];
+    }
+
+    function studentStatsClientWritableFields() {
+      return [
+        'lastViewedAt',
+        'uiPreferences',
+        'lastUpdated'
+      ];
+    }
+
+    match /stories/{storyId} {
+      allow read: if canReadStory(resource.data);
+
+      allow create: if isActiveProfile()
+        && (
+          isStaff()
+          || isStoryAuthor(request.resource.data)
+        );
+
+      allow update: if isActiveProfile()
+        && (
+          // TEMPORAL: compatibilidad con comentarios y valoraciones embebidas.
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(socialStoryFields())
+          || (
+            isStoryAuthor(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(ownerAndRewardStoryFields())
+          )
+          || (
+            isTeacher()
+            && teacherAssignedToCourse(storyCourse(resource.data))
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(moderationStoryFields())
+          )
+          || (
+            isAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(adminStoryFields())
+          )
+          || (
+            isStudent()
+            && resource.data.get('storyType', '') == 'collaborative'
+            && request.resource.data.get('storyType', '') == 'collaborative'
+            && studentBelongsToCourse(storyCourse(resource.data))
+            && resource.data.get('currentAssignedStudentId', '') == userEmail()
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(collaborativeStoryFields())
+          )
+        );
+
+      allow delete: if false;
+
+      match /privateAnnotations/{annotationId} {
+        allow read: if isActiveProfile()
+          && (
+            isAdmin()
+            || (
+              isTeacher()
+              && (
+                resource.data.get('teacherId', '') == userEmail()
+                || teacherAssignedToCourse(resource.data.get('courseId', resource.data.get('course', '')))
+                || teacherAssignedToLegacyCourse(get(/databases/$(database)/documents/stories/$(storyId)).data)
+              )
+            )
+            || (
+              isStudent()
+              && isStoryAuthor(get(/databases/$(database)/documents/stories/$(storyId)).data)
+            )
+          );
+
+        allow create: if isActiveProfile()
+          && isStaff()
+          && request.resource.data.get('teacherId', '') == userEmail()
+          && request.resource.data.get('status', '') == 'open'
+          && (
+            isAdmin()
+            || teacherAssignedToCourse(request.resource.data.get('courseId', request.resource.data.get('course', '')))
+            || teacherAssignedToLegacyCourse(get(/databases/$(database)/documents/stories/$(storyId)).data)
+          )
+          && request.resource.data.keys().hasOnly([
+            'storyId',
+            'storyTitle',
+            'studentEmail',
+            'studentName',
+            'teacherId',
+            'teacherName',
+            'courseId',
+            'course',
+            'targetText',
+            'comment',
+            'status',
+            'createdAt',
+            'updatedAt'
+          ]);
+
+        allow update: if isActiveProfile()
+          && (
+            isAdmin()
+            || (
+              isTeacher()
+              && (
+                resource.data.get('teacherId', '') == userEmail()
+                || teacherAssignedToCourse(resource.data.get('courseId', resource.data.get('course', '')))
+                || teacherAssignedToLegacyCourse(get(/databases/$(database)/documents/stories/$(storyId)).data)
+              )
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status',
+                'finalizedAt',
+                'finalizedBy',
+                'finalizedByName',
+                'updatedAt'
+              ])
+              && resource.data.get('status', '') == 'resolved'
+              && request.resource.data.get('status', '') == 'finalized'
+              && request.resource.data.get('finalizedBy', '') == userEmail()
+            )
+            || (
+              isStudent()
+              && isStoryAuthor(get(/databases/$(database)/documents/stories/$(storyId)).data)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'status',
+                'resolvedAt',
+                'resolvedBy',
+                'resolvedByName',
+                'updatedAt'
+              ])
+              && request.resource.data.get('status', '') == 'resolved'
+              && request.resource.data.get('resolvedBy', '') == userEmail()
+            )
+          );
+
+        allow delete: if false;
+      }
+    }
+
+    match /comments/{commentId} {
+      allow read: if isActiveProfile();
+      allow create: if isActiveProfile()
+        && request.resource.data.get('authorId', '') == userEmail()
+        && canAccessCourse(request.resource.data.get('courseId', request.resource.data.get('course', '')));
+      allow update, delete: if isAdmin();
+    }
+
+    match /feedback/{feedbackId} {
+      allow read: if isActiveProfile()
+        && canAccessCourse(resource.data.get('courseId', resource.data.get('course', '')));
+      allow create, update: if isStaff()
+        && staffCanAccessCourse(request.resource.data.get('courseId', request.resource.data.get('course', '')));
+      allow delete: if isAdmin();
+    }
+
+    match /spellReviewLogs/{logId} {
+      allow read: if isAdmin()
+        || (
+          isTeacher()
+          && teacherAssignedToCourse(resource.data.get('courseId', resource.data.get('course', '')))
+        )
+        || (
+          isStudent()
+          && resource.data.get('studentEmail', '') == userEmail()
+        );
+      allow create: if isStudent()
+        && request.resource.data.get('studentEmail', '') == userEmail()
+        && request.resource.data.get('courseId', '') == currentUserCourse()
+        && request.resource.data.keys().hasOnly([
+          'studentEmail',
+          'studentName',
+          'courseId',
+          'course',
+          'detected',
+          'mistakes',
+          'createdAt',
+          'updatedAt'
+        ]);
+      allow update, delete: if false;
+    }
+
+    match /adminActionLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        || (
+          // TEMPORAL: docentes siguen registrando feedback/reportes en la coleccion legacy.
+          // FUTURO: mover feedback/reportes a colecciones dedicadas o Cloud Functions.
+          isTeacher()
+          && request.resource.data.get('performedById', '') == userEmail()
+          && request.resource.data.get('action', '') in ['feedback', 'report', 'return', 'hide', 'approve', 'restore']
+          && teacherAssignedToCourse(request.resource.data.get('courseId', ''))
+        );
+      allow update, delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /challenges/{challengeId} {
+      allow read: if isActiveProfile();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /titleRules/{titleId} {
+      allow read: if isActiveProfile();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /rewards/{rewardId} {
+      allow read: if isActiveProfile();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /courses/{courseId} {
+      allow read: if isAdmin() || teacherAssignedToCourse(courseId) || studentBelongsToCourse(courseId);
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /studentStats/{studentId} {
+      allow read: if isOwner(studentId)
+        || isAdmin()
+        || (
+          isTeacher()
+          && exists(userDocPathFor(studentId))
+          && teacherAssignedToLegacyCourse(get(userDocPathFor(studentId)).data)
+        );
+
+      // PRODUCCIÓN: economía modificada solo por Cloud Functions/Admin SDK.
+      // Clientes solo pueden guardar campos inocuos que no afectan progreso,
+      // pergaminos, compras, títulos, recompensas ni ledgers.
+      allow create: if isOwner(studentId)
+        && request.resource.data.keys().hasOnly(studentStatsClientWritableFields());
+
+      allow update: if isOwner(studentId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(studentStatsClientWritableFields());
+
+      allow delete: if false;
+    }
+
+    match /pergaminTransactions/{transactionId} {
+      allow read: if isAdmin()
+        || isOwner(resource.data.get('studentId', ''))
+        || (
+          isTeacher()
+          && exists(userDocPathFor(resource.data.get('studentId', '')))
+          && teacherAssignedToCourse(userCourse(get(userDocPathFor(resource.data.get('studentId', ''))).data))
+        );
+      // PRODUCCION: crear solo desde Cloud Functions/Admin SDK.
+      // El Admin SDK de Cloud Functions omite Rules; clientes no pueden crear transacciones.
+      allow create: if false;
+      allow update, delete: if false;
+    }
+
+    match /presence/{visitorId} {
+      allow read: if isActiveProfile();
+      allow create, update: if isActiveProfile()
+        && request.resource.data.keys().hasOnly(['name', 'lastSeen']);
+      allow delete: if false;
+    }
+
+    match /courseChats/{courseId} {
+      allow read, write: if false;
+
+      match /messages/{messageId} {
+        allow read: if staffCanAccessCourse(courseId) || studentBelongsToCourse(courseId);
+        allow create: if isActiveProfile()
+          && (staffCanAccessCourse(courseId) || studentBelongsToCourse(courseId))
+          && request.resource.data.keys().hasOnly([
+            'text',
+            'authorId',
+            'authorName',
+            'authorTitle',
+            'courseId',
+            'createdAt'
+          ])
+          && request.resource.data.authorId == userEmail()
+          && request.resource.data.courseId == courseId
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 240
+          && request.resource.data.authorName is string
+          && request.resource.data.authorName.size() > 0
+          && request.resource.data.authorName.size() <= 100
+          && (
+            !('authorTitle' in request.resource.data)
+            || (request.resource.data.authorTitle is string && request.resource.data.authorTitle.size() <= 100)
+          )
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{userId} {
+      allow get: if canReadUserProfile(userId, resource.data);
+      allow list: if isAdmin() || teacherCanReadStudentProfile(resource.data);
+
+      allow create: if isAdmin()
+        || (
+          isTeacher()
+          && request.resource.data.get('role', '') in ['student', 'estudiante', 'alumno']
+          && teacherAssignedToCourse(userCourse(request.resource.data))
+        );
+
+      allow update: if isAdmin()
+        || (
+          isTeacher()
+          && resource.data.get('role', '') in ['student', 'estudiante', 'alumno']
+          && request.resource.data.get('role', resource.data.get('role', '')) == resource.data.get('role', '')
+          && teacherAssignedToCourse(userCourse(resource.data))
+          && teacherAssignedToCourse(userCourse(request.resource.data))
+        )
+        || (
+          isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'displayName', 'lastLogin', 'updatedAt'])
+          && request.resource.data.get('role', resource.data.get('role', '')) == resource.data.get('role', '')
+        )
+        || (
+          isOwner(userId)
+          && isStaff()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['staffStorePreview', 'updatedAt'])
+          && request.resource.data.get('role', resource.data.get('role', '')) == resource.data.get('role', '')
+        );
+
+      allow delete: if false;
+
+      match /drafts/{draftId} {
+        allow read, write: if isOwner(userId)
+          || isAdmin()
+          || (
+            isTeacher()
+            && exists(userDocPathFor(userId))
+            && teacherAssignedToCourse(userCourse(get(userDocPathFor(userId)).data))
+          );
+      }
+    }
+  }
+}

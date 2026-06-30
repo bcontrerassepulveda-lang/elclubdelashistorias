@@ -1,0 +1,13 @@
+node_modules/
+.netlify/
+.firebase/
+functions/
+*.log
+*.err.log
+*.out.log
+firebase-debug.log
+firestore-debug.log
+.env
+.env.*
+!/.env.example
+!/.env.netlify.example

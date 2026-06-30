@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function isAllowedStoryFile() {
+      return request.resource != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|application/pdf|text/plain');
+    }
+
+    // PRODUCCION: los archivos nuevos deben quedar aislados por usuario.
+    match /story-files/{userId}/{fileName} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.token.email == userId
+        && isAllowedStoryFile();
+      allow update, delete: if false;
+    }
+
+    // TEMPORAL: ruta legacy del prototipo. Se permite lectura autenticada
+    // para no romper archivos existentes, pero se bloquea toda escritura.
+    match /story-files/{fileName} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Bloqueo por defecto de rutas no contempladas.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

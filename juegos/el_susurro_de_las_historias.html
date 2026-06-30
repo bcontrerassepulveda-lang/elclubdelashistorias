@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Susurro de las Historias: Reconstructor Auditivo</title>
+    <!-- Tailwind CSS para diseño responsivo e interfaces estilizadas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts de perfil escolar lúdico infantil -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        title: ['Comfortaa', 'sans-serif'],
+                        body: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        child: {
+                            sky: '#bae6fd',
+                            grass: '#dcfce7',
+                            honey: '#fef3c7',
+                            berry: '#fce7f3',
+                            btnCorrect: '#22c55e',
+                            btnWrong: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
+            overscroll-behavior: none;
+        }
+        /* Animaciones divertidas */
+        .bounce-hover:hover {
+            transform: translateY(-4px);
+        }
+        .wood-shadow {
+            box-shadow: 0 6px 0px #d97706, 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+        .tile-shadow {
+            box-shadow: 0 4px 0px #cbd5e1, 0 6px 10px -2px rgba(0,0,0,0.05);
+        }
+        .tile-shadow-active:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .pulse-slow {
+            animation: pulse-slow 2s infinite;
+        }
+        @keyframes pulse-slow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @media (max-width: 640px) {
+            html, body { height: 100%; min-height: 0; }
+            body {
+                padding: 0 !important;
+                overflow: hidden;
+                align-items: stretch !important;
+            }
+            #game-container {
+                height: 100dvh;
+                padding: 10px !important;
+                gap: 9px !important;
+                border-width: 0 !important;
+                border-radius: 0 !important;
+            }
+            #screen-welcome {
+                justify-content: flex-start !important;
+                overflow-y: auto;
+                padding: 10px 2px 22px !important;
+                gap: 10px !important;
+                overscroll-behavior: contain;
+            }
+            #screen-welcome > span { white-space: normal; }
+            #screen-welcome h1 { font-size: 1.35rem !important; }
+            #screen-welcome h3 { margin-block: 6px 2px !important; }
+            #stories-grid { gap: 8px !important; padding-inline: 0 !important; }
+            #screen-game, #screen-victory {
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+            #game-header {
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 7px !important;
+            }
+            #game-header > div:nth-child(2) {
+                order: 3;
+                width: 100%;
+            }
+            #game-header button { padding: 8px !important; }
+            #screen-victory > .flex:last-child {
+                width: 100%;
+                flex-direction: column;
+            }
+            #screen-victory > .flex:last-child button { justify-content: center; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 sm:p-4 select-none">
+
+    <!-- CONTENEDOR PRINCIPAL DEL JUEGO -->
+    <div id="game-container" class="relative w-full max-w-4xl bg-white rounded-3xl overflow-hidden shadow-2xl border-4 sm:border-8 border-indigo-200 flex flex-col p-4 sm:p-6 justify-between gap-4">
+        
+        <!-- HEADER DE PUNTUACIÓN Y BARRA DE PROGRESO -->
+        <div id="game-header" class="w-full flex justify-between items-center bg-indigo-50 p-3 rounded-2xl border-2 border-indigo-100 hidden">
+            <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-amber-500 font-bold text-lg">
+                    ⭐
+                </div>
+                <div>
+                    <span class="text-[10px] block font-bold text-slate-400 uppercase tracking-wider">Puntuación</span>
+                    <span id="score-indicator" class="text-sm font-bold text-indigo-900">0 Puntos</span>
+                </div>
+            </div>
+
+            <!-- Identificador de Cuento -->
+            <div class="text-center">
+                <span id="story-title-header" class="text-xs sm:text-sm font-title font-bold text-slate-800">Cuento Cargado</span>
+                <div class="flex justify-center gap-1.5 mt-1" id="level-dots">
+                    <!-- Se inyectan dinámicamente según la cantidad de oraciones del cuento -->
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="speakCurrentSentence()" class="bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold p-2.5 rounded-xl transition-all flex items-center gap-1 text-xs shadow-md">
+                    <i class="fa-solid fa-volume-high"></i> Repetir
+                </button>
+                <button onclick="exitToMenu()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold p-2.5 rounded-xl transition-all text-xs">
+                    <i class="fa-solid fa-house"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 1: SELECCIÓN DE CUENTO -->
+        <div id="screen-welcome" class="flex flex-col items-center justify-center gap-4 py-6 text-center">
+            <span class="bg-indigo-600 text-white text-[11px] font-bold px-4 py-1 rounded-full tracking-wider uppercase font-title shadow-sm">4° Año Básico • Escritura y Discriminación Ortográfica</span>
+            <h1 class="font-title text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">El Susurro de las Historias<br><span class="text-indigo-600">Reconstructor Auditivo 🔊✍️</span></h1>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-lg font-medium leading-relaxed">
+                ¡Bienvenido/a! En este juego deberás afinar mucho tu oído. Escucha la oración del cuento y armala seleccionando las palabras en orden. ¡Cuidado con los distractores que tienen faltas de ortografía!
+            </p>
+
+            <h3 class="font-title text-sm sm:text-base font-bold text-slate-800 mt-4 mb-2"><i class="fa-solid fa-book-open text-indigo-500"></i> Elige un cuento popular para comenzar:</h3>
+            
+            <!-- Grid de Cuentos Populares -->
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3 w-full max-w-3xl px-2" id="stories-grid">
+                <!-- Se inyectan con JavaScript para mantener robustez -->
+            </div>
+        </div>
+
+        <!-- PANTALLA 2: MESA DE TRABAJO (JUEGO ACTIVO) -->
+        <div id="screen-game" class="flex flex-col gap-4 hidden">
+            
+            <!-- Botón Gigante de Audio -->
+            <div class="flex flex-col items-center justify-center p-3 bg-amber-50 rounded-2xl border-2 border-dashed border-amber-300 gap-2">
+                <button onclick="speakCurrentSentence()" id="btn-main-listen" class="pulse-slow w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-amber-400 to-orange-500 hover:scale-105 active:scale-95 text-white rounded-full flex flex-col items-center justify-center shadow-lg hover:shadow-orange-300/30 transition-all border-4 border-white">
+                    <i class="fa-solid fa-volume-high text-2xl sm:text-3xl"></i>
+                </button>
+                <span id="listen-status-text" class="text-[11px] font-bold text-amber-800 tracking-wider uppercase flex items-center gap-1">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    Presiona para escuchar la oración
+                </span>
+            </div>
+
+            <!-- El Pergamino de Construcción (Espacio donde van cayendo las palabras correctas) -->
+            <div class="bg-amber-50 border-4 border-amber-200 rounded-2xl p-4 min-h-[90px] flex flex-wrap items-center justify-center gap-1.5 shadow-inner relative overflow-hidden">
+                <div class="absolute top-1 right-2 text-amber-200 text-3xl pointer-events-none opacity-40"><i class="fa-solid fa-scroll"></i></div>
+                
+                <!-- Letrero de Guía de Palabras Vacío o en Progreso -->
+                <div id="sentence-progress-container" class="flex flex-wrap gap-2 justify-center w-full">
+                    <!-- Aquí se inyectan los casilleros de las palabras -->
+                </div>
+            </div>
+
+            <!-- El Panel de Palabras Mezcladas con Distractores -->
+            <div class="bg-slate-100/80 border-2 border-slate-200 p-4 rounded-2xl flex flex-col gap-2">
+                <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider text-center"><i class="fa-solid fa-shuffle"></i> Selecciona la palabra correcta según el audio:</h4>
+                <div id="word-pool" class="flex flex-wrap gap-2.5 justify-center min-h-[110px] items-center p-2">
+                    <!-- Aquí se inyectan las palabras y distractores ortográficos mezclados -->
+                </div>
+            </div>
+
+            <!-- Tutor Lápiz Sabio Interactivo para el Feedback -->
+            <div id="tutor-box" class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300 opacity-100">
+                <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-2xl shadow-inner border border-indigo-100">
+                    ✏️
+                </div>
+                <div>
+                    <h5 class="text-xs font-bold text-indigo-900 font-title">El Lápiz Sabio dice:</h5>
+                    <p id="tutor-message" class="text-[11px] text-indigo-700 font-semibold">¡Hola! Escucha el audio atentamente con el botón amarillo y arma la frase en orden.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- PANTALLA 3: VICTORIA DEL CUENTO COMPLETO -->
+        <div id="screen-victory" class="flex flex-col items-center justify-center text-center gap-4 py-4 hidden">
+            <div class="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center text-4xl animate-bounce">
+                🎉
+            </div>
+            <h2 class="font-title text-xl sm:text-2xl font-bold text-emerald-800">¡Maravilloso, Reconstruiste el Cuento!</h2>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-lg font-medium leading-relaxed">
+                Has escuchado y escrito correctamente cada fragmento del relato. ¡Tus habilidades ortográficas son asombrosas!
+            </p>
+
+            <!-- Pergamino compilado de la historia completa construida -->
+            <div class="bg-amber-50 border-8 double border-amber-400 p-4 rounded-2xl max-w-xl w-full max-h-[160px] overflow-y-auto shadow-inner text-left">
+                <h3 id="victory-story-title" class="font-title text-sm font-bold text-amber-950 underline mb-2 text-center">Título del Cuento</h3>
+                <p id="victory-story-text" class="text-xs sm:text-sm text-amber-900 leading-relaxed font-semibold italic text-justify">
+                    El texto completo...
+                </p>
+            </div>
+
+            <div class="flex gap-3 justify-center">
+                <button onclick="exitToMenu()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-title font-bold text-xs py-2.5 px-6 rounded-full transition-all flex items-center gap-1.5 shadow-md">
+                    Elegir Otro Cuento <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button id="btn-full-audio" onclick="speakFullStory()" class="bg-amber-500 hover:bg-amber-600 text-white font-title font-bold text-xs py-2.5 px-6 rounded-full transition-all flex items-center gap-1.5 shadow-md">
+                    Escuchar Cuento Completo <i class="fa-solid fa-headphones"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AUDIO SINTETIZADOR - WEB AUDIO API -->
+    <script>
+        // --- STREAMING_CHUNK: Initializing Web Audio API context for sound effects... ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'correct-but-delayed') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(554.37, now + 0.15);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'victory') {
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                    let delay = 0;
+                    notes.forEach((freq) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.type = 'triangle';
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        noteOsc.frequency.setValueAtTime(freq, now + delay);
+                        noteGain.gain.setValueAtTime(0.08, now + delay);
+                        noteGain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.12);
+                        noteOsc.start(now + delay);
+                        noteOsc.stop(now + delay + 0.12);
+                        delay += 0.08;
+                    });
+                }
+            } catch (err) {
+                console.log("No se pudo iniciar el sintetizador:", err);
+            }
+        }
+    </script>
+
+    <!-- BANCO DE DATOS DE HISTORIAS COMPLETAS (CON DETALLES DE TU RESUMEN) -->
+    <script>
+        // --- STREAMING_CHUNK: Setting up the complete database of stories, paragraphs, and rules... ---
+        const legacyStoriesData = [
+            {
+                id: "caperucita",
+                title: "Caperucita Roja 👧🌲",
+                sentences: [
+                    {
+                        text: "Había una vez una tierna niña que siempre usaba una hermosa caperuza roja",
+                        words: ["Había", "una", "vez", "una", "tierna", "niña", "que", "siempre", "usaba", "una", "hermosa", "caperuza", "roja"],
+                        distractors: [
+                            { original: "Había", wrong: "Abía" },
+                            { original: "vez", wrong: "bes" },
+                            { original: "hermosa", wrong: "ermosa" },
+                            { original: "caperuza", wrong: "caperusa" }
+                        ],
+                        rules: {
+                            "Abía": "¡Atención! 'Había' proviene del verbo haber, por lo tanto siempre se escribe con H y con B.",
+                            "bes": "¡Cuidado! 'Vez' (de tiempo) se escribe con V inicial y termina con la letra Z.",
+                            "ermosa": "¡Ojo! La palabra 'hermosa' lleva una letra H inicial que no tiene sonido.",
+                            "caperusa": "¡Recuerda! 'Caperuza' se escribe con la letra Z al final."
+                        }
+                    },
+                    {
+                        text: "Su madre le advirtió que fuera directamente a la casa de la abuelita enferma",
+                        words: ["Su", "madre", "le", "advirtió", "que", "fuera", "directamente", "a", "la", "casa", "de", "la", "abuelita", "enferma"],
+                        distractors: [
+                            { original: "advirtió", wrong: "adbirtió" },
+                            { original: "casa", wrong: "caza" },
+                            { original: "abuelita", wrong: "abuelitha" }
+                        ],
+                        rules: {
+                            "adbirtió": "¡Atención! 'Advirtió' se escribe con V después de la letra D.",
+                            "caza": "¡Cuidado! 'Casa' (de vivienda) se escribe con S. 'Caza' con Z es de cazar animales.",
+                            "abuelitha": "¡Ojo! En español, la palabra 'abuelita' no contiene la letra H intercalada."
+                        }
+                    },
+                    {
+                        text: "En el bosque se encontró con un lobo y conversó inocentemente",
+                        words: ["En", "el", "bosque", "se", "encontró", "con", "un", "lobo", "y", "conversó", "inocentemente"],
+                        distractors: [
+                            { original: "bosque", wrong: "vosque" },
+                            { original: "lobo", wrong: "lovo" },
+                            { original: "conversó", wrong: "conbersó" }
+                        ],
+                        rules: {
+                            "vosque": "¡Atención! 'Bosque' se escribe con la letra B inicial.",
+                            "lovo": "¡Cuidado! 'Lobo' se escribe con dos letras B de forma consecutiva.",
+                            "conbersó": "¡Ojo! 'Conversó' proviene de conversar, que se escribe con la letra V."
+                        }
+                    },
+                    {
+                        text: "El animal convenció a Caperucita de recoger hermosas flores para ganar tiempo",
+                        words: ["El", "animal", "convenció", "a", "Caperucita", "de", "recoger", "hermosas", "flores", "para", "ganar", "tiempo"],
+                        distractors: [
+                            { original: "convenció", wrong: "conbensió" },
+                            { original: "recoger", wrong: "recojer" },
+                            { original: "hermosas", wrong: "ermosas" }
+                        ],
+                        rules: {
+                            "conbensió": "¡Recuerda! Se escribe con N antes de V, y con C en la sílaba final 'ció'.",
+                            "recojer": "¡Atención! El verbo 'recoger' se escribe con la letra G.",
+                            "ermosas": "¡Ojo! 'Hermosas' lleva una H inicial muda."
+                        }
+                    },
+                    {
+                        text: "El lobo corrió rápidamente a la casa y se tragó a la abuelita",
+                        words: ["El", "lobo", "corrió", "rápidamente", "a", "la", "casa", "y", "se", "tragó", "a", "la", "abuelita"],
+                        distractors: [
+                            { original: "lobo", wrong: "lovo" },
+                            { original: "corrió", wrong: "corió" },
+                            { original: "rápidamente", wrong: "rapidamente" }
+                        ],
+                        rules: {
+                            "lovo": "¡Atención! 'Lobo' se escribe con B.",
+                            "corió": "¡Cuidado! 'Corrió' requiere doble R (rr) para sonar fuerte entre dos vocales.",
+                            "rapamente": "¡Ojo! 'Rápidamente' mantiene la tilde de su palabra base 'rápido'."
+                        }
+                    },
+                    {
+                        text: "La niña llegó y vio al lobo disfrazado en la cama",
+                        words: ["La", "niña", "llegó", "y", "vio", "al", "lobo", "disfrazado", "en", "la", "cama"],
+                        distractors: [
+                            { original: "llegó", wrong: "yegó" },
+                            { original: "vio", wrong: "vió" },
+                            { original: "disfrazado", wrong: "disfrasado" }
+                        ],
+                        rules: {
+                            "yegó": "¡Atención! 'Llegó' se escribe con doble L (ll), no con Y.",
+                            "vió": "¡Cuidado! En español, el monosílabo 'vio' nunca lleva tilde.",
+                            "disfrasado": "¡Ojo! 'Disfrazado' proviene de disfraz, por lo que se escribe con la letra Z."
+                        }
+                    },
+                    {
+                        text: "Un valiente cazador abrió la barriga del lobo dormido y salvó a todos",
+                        words: ["Un", "valiente", "cazador", "abrió", "la", "barriga", "del", "lobo", "dormido", "y", "salvó", "a", "todos"],
+                        distractors: [
+                            { original: "valiente", wrong: "baliente" },
+                            { original: "cazador", wrong: "casador" },
+                            { original: "salvó", wrong: "salbó" }
+                        ],
+                        rules: {
+                            "baliente": "¡Atención! 'Valiente' proviene de valor, por lo que se escribe con V inicial.",
+                            "casador": "¡Cuidado! 'Cazador' viene del verbo cazar (con Z), no de casa.",
+                            "salbó": "¡Recuerda! 'Salvó' proviene del verbo salvar (con V), y lleva tilde en la O por ser palabra aguda."
+                        }
+                    }
+                ]
+            },
+            {
+                id: "cerditos",
+                title: "Los Tres Cerditos 🐷🏠",
+                sentences: [
+                    {
+                        text: "Tres hermanos cerditos vivían felices junto a sus padres en una cabaña del bosque",
+                        words: ["Tres", "hermanos", "cerditos", "vivían", "felices", "junto", "a", "sus", "padres", "en", "una", "cabaña", "del", "bosque"],
+                        distractors: [
+                            { original: "hermanos", wrong: "ermanos" },
+                            { original: "cerditos", wrong: "serditos" },
+                            { original: "vivían", wrong: "bibían" },
+                            { original: "felices", wrong: "felizes" }
+                        ],
+                        rules: {
+                            "ermanos": "¡Atención! 'Hermanos' proviene de hermano, por lo que siempre se escribe con H inicial.",
+                            "serditos": "¡Ojo! 'Cerditos' se escribe con la letra C, al igual que cerdo.",
+                            "bibían": "¡Cuidado! 'Vivían' proviene del verbo vivir, el cual se escribe con dos letras V consecutivas.",
+                            "felizes": "¡Recuerda! El plural de las palabras terminadas en Z (como feliz) se escribe siempre con C antes de la E."
+                        }
+                    },
+                    {
+                        text: "Ellos decidieron construir sus propias casas de paja madera y ladrillos",
+                        words: ["Ellos", "decidieron", "construir", "sus", "propias", "casas", "de", "paja", "madera", "y", "ladrillos"],
+                        distractors: [
+                            { original: "Ellos", wrong: "Eyos" },
+                            { original: "decidieron", wrong: "desidieron" },
+                            { original: "paja", wrong: "paha" },
+                            { original: "ladrillos", wrong: "ladriyos" }
+                        ],
+                        rules: {
+                            "Eyos": "¡Atención! 'Ellos' se escribe con doble L (ll), no con Y.",
+                            "desidieron": "¡Cuidado! 'Decidieron' se escribe con la letra C en su segunda sílaba.",
+                            "paha": "¡Ojo! 'Paja' se escribe con J, al igual que caja y pajarito.",
+                            "ladriyos": "¡Recuerda! 'Ladrillos' contiene la doble L (ll) para formar su sonido correspondiente."
+                        }
+                    },
+                    {
+                        text: "El lobo feroz sopló con gran fuerza y destruyó las casas débiles",
+                        words: ["El", "lobo", "feroz", "sopló", "con", "gran", "fuerza", "y", "destruyó", "las", "casas", "débiles"],
+                        distractors: [
+                            { original: "lobo", wrong: "lovo" },
+                            { original: "feroz", wrong: "feros" },
+                            { original: "fuerza", wrong: "fuersa" },
+                            { original: "destruyó", wrong: "destruió" },
+                            { original: "débiles", wrong: "déviles" }
+                        ],
+                        rules: {
+                            "lovo": "¡Cuidado! 'Lobo' se escribe con dos letras B de forma consecutiva.",
+                            "feros": "¡Atención! 'Feroz' termina con Z, al igual que veloz y audaz.",
+                            "fuersa": "¡Atención! 'Fuerza' se escribe con la letra Z en su última sílaba.",
+                            "destruió": "¡Ojo! Al conjugar verbos como destruir en tercera persona del pasado, se usa la letra Y ('destruyó').",
+                            "déviles": "¡Recuerda! 'Débiles' proviene de la raíz de débil, la cual se escribe con la letra B."
+                        }
+                    },
+                    {
+                        text: "Los hermanos asustados escaparon rápidamente hasta la casa resistente",
+                        words: ["Los", "hermanos", "asustados", "escaparon", "rápidamente", "hasta", "la", "casa", "resistente"],
+                        distractors: [
+                            { original: "hermanos", wrong: "ermanos" },
+                            { original: "escaparon", wrong: "ezcaparon" },
+                            { original: "rápidamente", wrong: "rapidamente" },
+                            { original: "hasta", wrong: "asta" }
+                        ],
+                        rules: {
+                            "ermanos": "¡Atención! 'Hermanos' se escribe siempre con H inicial.",
+                            "ezcaparon": "¡Cuidado! 'Escaparon' se escribe con S en su primera sílaba.",
+                            "rapidamente": "¡Ojo! 'Rápidamente' mantiene la tilde de la palabra base (rápido).",
+                            "asta": "¡Recuerda! 'Hasta' (preposición de límite) lleva H inicial. 'Asta' sin H es el palo de una bandera."
+                        }
+                    },
+                    {
+                        text: "El lobo hambriento cayó por la chimenea sobre el caldero hirviendo",
+                        words: ["El", "lobo", "hambriento", "cayó", "por", "la", "chimenea", "sobre", "el", "caldero", "hirviendo"],
+                        distractors: [
+                            { original: "hambriento", wrong: "ambriento" },
+                            { original: "cayó", wrong: "calló" },
+                            { original: "chimenea", wrong: "chimeneha" },
+                            { original: "hirviendo", wrong: "irviendo" }
+                        ],
+                        rules: {
+                            "ambriento": "¡Atención! 'Hambriento' proviene de hambre, por lo que se escribe con H inicial y M antes de B.",
+                            "cayó": "¡Cuidado! 'Cayó' proviene del verbo caer (con Y). 'Calló' con doble L es del verbo callar.",
+                            "chimeneha": "¡Ojo! En español, 'chimenea' no lleva la letra H intercalada.",
+                            "irviendo": "¡Recuerda! 'Hirviendo' proviene de hervir, por lo que se escribe con H inicial y con V."
+                        }
+                    },
+                    {
+                        text: "Finalmente todos pudieron vivir tranquilos construyendo hermosas casas de ladrillo",
+                        words: ["Finalmente", "todos", "pudieron", "vivir", "tranquilos", "construyendo", "hermosas", "casas", "de", "ladrillo"],
+                        distractors: [
+                            { original: "vivir", wrong: "vibir" },
+                            { original: "construyendo", wrong: "construiendo" },
+                            { original: "hermosas", wrong: "ermosas" },
+                            { original: "ladrillo", wrong: "ladriyo" }
+                        ],
+                        rules: {
+                            "vibir": "¡Atención! El verbo 'vivir' se escribe con dos letras V consecutivas.",
+                            "construiendo": "¡Cuidado! 'Construyendo' se escribe con la letra Y en el gerundio.",
+                            "ermosas": "¡Ojo! 'Hermosas' lleva una H inicial muda que no debes olvidar.",
+                            "ladriyo": "¡Recuerda! 'Ladrillo' se escribe con doble L (ll)."
+                        }
+                    }
+                ]
+            },
+            {
+                id: "pulgarcito",
+                title: "Pulgarcito 👦🌾",
+                sentences: [
+                    {
+                        text: "Nació un niño diminuto del tamaño de un dedo pulgar",
+                        words: ["Nació", "un", "niño", "diminuto", "del", "tamaño", "de", "un", "dedo", "pulgar"],
+                        distractors: [
+                            { original: "Nació", wrong: "Nacio" },
+                            { original: "tamaño", wrong: "tamano" },
+                            { original: "diminuto", wrong: "diminutho" }
+                        ],
+                        rules: {
+                            "Nacio": "¡Atención! El verbo 'nació' es agudo y termina en vocal, por lo que debe llevar tilde en la O.",
+                            "tamano": "¡Ojo! La palabra 'tamaño' se escribe con la letra Ñ.",
+                            "diminutho": "¡Cuidado! En español, la palabra 'diminuto' no contiene la letra H intercalada."
+                        }
+                    },
+                    {
+                        text: "Él guiaba el gran carro sentado en la oreja del caballo",
+                        words: ["Él", "guiaba", "el", "gran", "carro", "sentado", "en", "la", "oreja", "del", "caballo"],
+                        distractors: [
+                            { original: "guiaba", wrong: "guiava" },
+                            { original: "carro", wrong: "caro" },
+                            { original: "oreja", wrong: "oreha" },
+                            { original: "caballo", wrong: "cabayo" }
+                        ],
+                        rules: {
+                            "guiava": "¡Atención! Las conjugaciones en pasado terminadas en -aba siempre se escriben con B.",
+                            "caro": "¡Cuidado! 'Carro' requiere doble R (rr) para sonar fuerte entre vocales. 'Caro' es algo de precio alto.",
+                            "oreha": "¡Ojo! 'Oreja' se escribe con la letra J.",
+                            "cabayo": "¡Recuerda! 'Caballo' se escribe con doble L (ll)."
+                        }
+                    },
+                    {
+                        text: "Dos extraños hombres compraron al astuto niño para exhibirlo",
+                        words: ["Dos", "extraños", "hombres", "compraron", "al", "astuto", "niño", "para", "exhibirlo"],
+                        distractors: [
+                            { original: "extraños", wrong: "hestraños" },
+                            { original: "hombres", wrong: "ombres" },
+                            { original: "exhibirlo", wrong: "exibirlo" }
+                        ],
+                        rules: {
+                            "hestraños": "¡Cuidado! 'Extraños' se escribe con E inicial y X, no lleva H.",
+                            "ombres": "¡Atención! 'Hombres' siempre se escribe con H inicial y M antes de B.",
+                            "exibirlo": "¡Ojo! 'Exhibirlo' proviene de exhibir, que conserva una H muda después de la X."
+                        }
+                    },
+                    {
+                        text: "Pulgarcito escapó astutamente y durmió dentro de un caracol",
+                        words: ["Pulgarcito", "escapó", "astutamente", "y", "durmió", "dentro", "de", "un", "caracol"],
+                        distractors: [
+                            { original: "escapó", wrong: "ezcapó" },
+                            { original: "durmió", wrong: "durmio" },
+                            { original: "caracol", wrong: "caracoll" }
+                        ],
+                        rules: {
+                            "ezcapó": "¡Atención! El verbo 'escapar' se escribe con S.",
+                            "durmio": "¡Cuidado! 'Durmió' es una palabra aguda que termina en vocal, por lo que lleva tilde en la O.",
+                            "caracoll": "¡Ojo! En español, 'caracol' termina con una sola L."
+                        }
+                    },
+                    {
+                        text: "El pequeño gritó fuerte para asustar a los ladrones",
+                        words: ["El", "pequeño", "gritó", "fuerte", "para", "asustar", "a", "los", "ladrones"],
+                        distractors: [
+                            { original: "pequeño", wrong: "pequeno" },
+                            { original: "gritó", wrong: "grito" },
+                            { original: "asustar", wrong: "azustar" }
+                        ],
+                        rules: {
+                            "pequeno": "¡Recuerda! Usamos la letra Ñ para escribir 'pequeño'.",
+                            "grito": "¡Atención! El pasado 'gritó' lleva tilde en la O. Sin tilde significa 'yo grito' en presente.",
+                            "azustar": "¡Cuidado! 'Asustar' se escribe con S en ambas sílabas."
+                        }
+                    },
+                    {
+                        text: "Un lobo hambriento se tragó al niño sin sospechar nada",
+                        words: ["Un", "lobo", "hambriento", "se", "tragó", "al", "niño", "sin", "sospechar", "nada"],
+                        distractors: [
+                            { original: "lobo", wrong: "lovo" },
+                            { original: "hambriento", wrong: "ambriento" },
+                            { original: "tragó", wrong: "trago" }
+                        ],
+                        rules: {
+                            "lovo": "¡Atención! 'Lobo' se escribe con B.",
+                            "ambriento": "¡Cuidado! 'Hambriento' viene de hambre, se escribe con H inicial y M antes de B.",
+                            "trago": "¡Ojo! El pasado 'tragó' es agudo y requiere tilde en la O."
+                        }
+                    },
+                    {
+                        text: "El lobo comió tanto en la despensa que quedó atrapado",
+                        words: ["El", "lobo", "comió", "tanto", "en", "la", "despensa", "que", "quedó", "atrapado"],
+                        distractors: [
+                            { original: "comió", wrong: "comio" },
+                            { original: "despensa", wrong: "dezpensa" },
+                            { original: "quedó", wrong: "quedo" }
+                        ],
+                        rules: {
+                            "comio": "¡Atención! 'Comió' lleva tilde en la O por ser palabra aguda.",
+                            "dezpensa": "¡Cuidado! 'Despensa' se escribe con S, no con Z.",
+                            "quedo": "¡Ojo! El verbo en pasado 'quedó' requiere tilde en la O."
+                        }
+                    },
+                    {
+                        text: "Los felices padres prometieron proteger a su hijo para siempre",
+                        words: ["Los", "felices", "padres", "prometieron", "proteger", "a", "su", "hijo", "para", "siempre"],
+                        distractors: [
+                            { original: "felices", wrong: "felizes" },
+                            { original: "proteger", wrong: "protejer" },
+                            { original: "hijo", wrong: "ijo" }
+                        ],
+                        rules: {
+                            "felizes": "¡Atención! El plural de las palabras terminadas en Z (como feliz) se escribe con C antes de la E.",
+                            "protejer": "¡Cuidado! El verbo 'proteger' se escribe con la letra G.",
+                            "ijo": "¡Ojo! 'Hijo' se escribe siempre con la letra H inicial muda y con J."
+                        }
+                    }
+                ]
+            }
+        ];
+
+        // Banco ampliado: quince adaptaciones de cuentos populares con al menos
+        // quinientas palabras cada una. Los fragmentos se construyen de forma
+        // automática para que sigan funcionando las pistas ortográficas.
+        const storySources = [
+            {
+                id: "caperucita", title: "Caperucita Roja 👧🌲", hero: "Caperucita", companion: "su abuelita", setting: "el bosque", virtue: "prudencia", object: "la canasta",
+                beats: [
+                    "Caperucita Roja vivía con su madre cerca de un bosque lleno de senderos y flores silvestres",
+                    "Una mañana recibió una canasta con pan y frutas para visitar a su abuelita enferma",
+                    "Su madre le pidió avanzar por el camino seguro y no conversar con ningún desconocido",
+                    "Un lobo astuto apareció entre los árboles y consiguió averiguar hacia dónde caminaba la niña",
+                    "Mientras Caperucita recogía flores el animal corrió hasta la casa y engañó a la abuelita",
+                    "Cuando la niña llegó observó unas orejas enormes unos ojos brillantes y unos dientes muy afilados",
+                    "Un guardabosques oyó los gritos entró rápidamente y logró rescatar a la niña y a su abuela",
+                    "Caperucita comprendió la advertencia prometió ser prudente y regresó acompañada por el camino seguro"
+                ]
+            },
+            {
+                id: "cerditos", title: "Los Tres Cerditos 🐷🏠", hero: "los tres cerditos", companion: "sus hermanos", setting: "el bosque", virtue: "responsabilidad", object: "los ladrillos",
+                beats: [
+                    "Tres hermanos cerditos dejaron la casa familiar para construir hogares propios cerca del bosque",
+                    "El primero levantó una vivienda de paja porque deseaba terminar pronto y salir a jugar",
+                    "El segundo utilizó madera y trabajó un poco más aunque también se apresuró demasiado",
+                    "El tercero ordenó ladrillos preparó una mezcla resistente y revisó cuidadosamente cada pared",
+                    "Un lobo hambriento derribó con fuertes soplidos las dos casas construidas sin suficiente esfuerzo",
+                    "Los hermanos corrieron hasta la vivienda de ladrillo donde encontraron refugio y seguridad",
+                    "El lobo intentó entrar por la chimenea pero cayó sobre un caldero y huyó asustado",
+                    "Desde entonces los cerditos trabajaron unidos y aprendieron que una tarea responsable protege a todos"
+                ]
+            },
+            {
+                id: "pulgarcito", title: "Pulgarcito 👦🌾", hero: "Pulgarcito", companion: "sus hermanos", setting: "los caminos del reino", virtue: "ingenio", object: "las pequeñas botas",
+                beats: [
+                    "Pulgarcito era el menor de siete hermanos y apenas alcanzaba el tamaño de un dedo pulgar",
+                    "Aunque parecía frágil escuchaba con atención y encontraba soluciones cuando los demás sentían miedo",
+                    "Una noche oyó que su familia atravesaba dificultades y decidió proteger a todos durante el viaje",
+                    "El pequeño dejó piedras brillantes sobre el sendero para reconocer la ruta de regreso a casa",
+                    "Más tarde unas migas desaparecieron y los hermanos llegaron a la vivienda de un gigante peligroso",
+                    "Pulgarcito intercambió unas coronas durante la noche y consiguió escapar con sus hermanos",
+                    "Luego utilizó unas botas mágicas para llevar mensajes veloces entre pueblos muy distantes",
+                    "Con su recompensa ayudó a su familia y demostró que el ingenio no depende del tamaño"
+                ]
+            },
+            {
+                id: "cenicienta", title: "Cenicienta 👠✨", hero: "Cenicienta", companion: "sus amigos del jardín", setting: "el reino", virtue: "bondad", object: "el zapato de cristal",
+                beats: [
+                    "Cenicienta vivía en una gran casa donde realizaba trabajos difíciles sin recibir palabras amables",
+                    "A pesar de la injusticia cuidaba el jardín compartía su alimento y conservaba una esperanza luminosa",
+                    "Cuando el palacio anunció un baile sus hermanastras escondieron la invitación y rompieron su vestido",
+                    "Una protectora apareció transformó una calabaza y le entregó un traje para asistir a la celebración",
+                    "Cenicienta bailó con el príncipe pero recordó que el encanto terminaría exactamente a medianoche",
+                    "Al correr por la escalera perdió un zapato de cristal que quedó brillando frente al palacio",
+                    "El príncipe recorrió el reino y descubrió que el pequeño zapato pertenecía a la joven bondadosa",
+                    "Cenicienta eligió una vida libre perdonó sin olvidar y llenó el palacio de gestos generosos"
+                ]
+            },
+            {
+                id: "blancanieves", title: "Blancanieves 🍎🏡", hero: "Blancanieves", companion: "los siete mineros", setting: "las montañas", virtue: "amistad", object: "el espejo",
+                beats: [
+                    "Blancanieves creció en un castillo bajo la vigilancia de una reina orgullosa y envidiosa",
+                    "Un espejo sincero declaró que la joven poseía una belleza nacida también de su buen corazón",
+                    "La reina ordenó alejarla pero Blancanieves logró escapar y se internó entre árboles desconocidos",
+                    "En una pequeña casa conoció a siete mineros que aceptaron compartir techo comida y amistad",
+                    "La reina preparó una manzana encantada y visitó la cabaña usando un disfraz convincente",
+                    "Blancanieves probó la fruta cayó dormida y sus amigos buscaron ayuda por toda la montaña",
+                    "Un viajero reconoció el encantamiento y colaboró para despertar a la joven de su profundo sueño",
+                    "La verdad venció al engaño y Blancanieves construyó una comunidad donde nadie vivía con temor"
+                ]
+            },
+            {
+                id: "hansel-gretel", title: "Hansel y Gretel 🍬🌳", hero: "Hansel y Gretel", companion: "los pájaros del bosque", setting: "el bosque profundo", virtue: "cooperación", object: "las piedras blancas",
+                beats: [
+                    "Hansel y Gretel vivían con su familia junto a un bosque que parecía inmenso durante la noche",
+                    "Al perderse dejaron piedras blancas en el suelo y pudieron reconocer el camino bajo la luna",
+                    "En otra ocasión los pájaros comieron las migas y los hermanos avanzaron sin encontrar el regreso",
+                    "Tras muchas horas descubrieron una casa cubierta con dulces ventanas de azúcar y techo de galleta",
+                    "Una anciana fingió recibirlos amablemente pero pronto reveló que pretendía mantenerlos prisioneros",
+                    "Gretel observó cada detalle preparó un plan valiente y liberó a Hansel de su encierro",
+                    "Los hermanos encontraron provisiones siguieron a un ave blanca y cruzaron un río tranquilo",
+                    "Al volver compartieron lo aprendido y comprendieron que juntos podían superar cualquier dificultad"
+                ]
+            },
+            {
+                id: "patito-feo", title: "El Patito Feo 🦢🌾", hero: "el joven cisne", companion: "las aves viajeras", setting: "la laguna", virtue: "autoestima", object: "el reflejo del agua",
+                beats: [
+                    "En un nido junto a la laguna nació un polluelo distinto de todos sus pequeños hermanos",
+                    "Las otras aves lo llamaron feo porque era grande gris y todavía caminaba con torpeza",
+                    "Cansado de las burlas abandonó el corral y buscó un lugar donde pudiera vivir tranquilo",
+                    "Durante el otoño conoció campos nuevos escuchó aves viajeras y aprendió a buscar alimento",
+                    "El invierno fue difícil pero algunas personas generosas le ofrecieron abrigo y agua limpia",
+                    "Cuando regresó la primavera el ave observó varios cisnes blancos descendiendo sobre la laguna",
+                    "Al acercarse vio su reflejo y descubrió que también se había convertido en un hermoso cisne",
+                    "Entonces comprendió que crecer requiere tiempo y que ninguna burla determina nuestro verdadero valor"
+                ]
+            },
+            {
+                id: "pinocho", title: "Pinocho 🤥🪵", hero: "Pinocho", companion: "el grillo consejero", setting: "el pueblo de los artesanos", virtue: "honestidad", object: "la marioneta de madera",
+                beats: [
+                    "El carpintero Gepeto construyó una marioneta de madera y deseó tener un hijo para acompañarlo",
+                    "Durante la noche una luz mágica dio movimiento a Pinocho y le pidió aprender a actuar bien",
+                    "El muñeco salió hacia la escuela pero unos vendedores tramposos lo convencieron de cambiar su rumbo",
+                    "Cada mentira hacía crecer su nariz y mostraba de inmediato aquello que intentaba mantener oculto",
+                    "Después llegó a una isla engañosa donde los juegos nunca terminaban y nadie cumplía responsabilidades",
+                    "Pinocho escapó buscó a Gepeto y descubrió que una enorme criatura marina lo había tragado",
+                    "Con valentía encendió una fogata ideó la salida y condujo a su padre hasta la costa",
+                    "Sus decisiones honestas demostraron cuánto había madurado y la magia lo transformó en un niño real"
+                ]
+            },
+            {
+                id: "aladino", title: "Aladino y la Lámpara 🪔🌟", hero: "Aladino", companion: "la princesa viajera", setting: "la ciudad de las cúpulas", virtue: "generosidad", object: "la lámpara antigua",
+                beats: [
+                    "Aladino era un joven curioso que ayudaba a su madre en una ciudad llena de mercados coloridos",
+                    "Un hechicero lo condujo hasta una cueva y le ordenó buscar una antigua lámpara cubierta de polvo",
+                    "Cuando Aladino frotó el metal apareció un genio poderoso capaz de conceder deseos extraordinarios",
+                    "Al principio imaginó riquezas y palacios pero pronto descubrió que la apariencia no garantiza felicidad",
+                    "El hechicero robó la lámpara trasladó el palacio y amenazó la tranquilidad de toda la ciudad",
+                    "Aladino y la princesa elaboraron un plan sin depender solamente de la magia del genio",
+                    "Juntos recuperaron la lámpara vencieron el engaño y devolvieron cada edificio a su lugar",
+                    "Finalmente Aladino liberó al genio y utilizó sus recursos para mejorar la vida de sus vecinos"
+                ]
+            },
+            {
+                id: "bella-bestia", title: "La Bella y la Bestia 🌹🏰", hero: "Bella", companion: "la Bestia", setting: "el castillo encantado", virtue: "empatía", object: "la rosa protegida",
+                beats: [
+                    "Bella disfrutaba los libros y soñaba con conocer paisajes más amplios que las calles de su aldea",
+                    "Su padre se perdió durante una tormenta y encontró refugio dentro de un castillo misterioso",
+                    "Al cortar una rosa fue descubierto por la Bestia que protegía aquel lugar bajo un encantamiento",
+                    "Bella decidió ocupar el lugar de su padre y comenzó a vivir entre salones silenciosos",
+                    "Con el paso de los días escuchó a la Bestia compartió lecturas y comprendió su tristeza",
+                    "Cuando su padre enfermó la Bestia permitió que Bella regresara para acompañarlo y cuidarlo",
+                    "Bella volvió al castillo descubrió a su amigo herido y expresó el cariño que había crecido",
+                    "La empatía rompió el encantamiento y todos celebraron una convivencia basada en respeto y libertad"
+                ]
+            },
+            {
+                id: "sirenita", title: "La Sirenita 🧜‍♀️🌊", hero: "la joven sirena", companion: "sus hermanas", setting: "el reino submarino", virtue: "identidad", object: "la caracola musical",
+                beats: [
+                    "Una joven sirena coleccionaba objetos perdidos y preguntaba cómo vivían las personas sobre la superficie",
+                    "Al cumplir la edad permitida nadó hacia la luz y contempló un barco cruzando el horizonte",
+                    "Una tormenta rompió las velas y ella rescató a un joven llevándolo cuidadosamente hasta la playa",
+                    "Deseosa de conocer la tierra aceptó un trato peligroso que le quitó temporalmente su voz",
+                    "En el palacio descubrió música bailes y palabras escritas pero también extrañó profundamente su hogar",
+                    "Sus hermanas llegaron para recordarle que ninguna aventura debía obligarla a perder su identidad",
+                    "La sirena recuperó su voz explicó la verdad y logró detener a quien había preparado el engaño",
+                    "Desde entonces conectó ambos reinos y viajó libremente compartiendo historias del mar y la tierra"
+                ]
+            },
+            {
+                id: "rapunzel", title: "Rapunzel 🌼🗼", hero: "Rapunzel", companion: "un joven explorador", setting: "la torre del valle", virtue: "valentía", object: "la larga trenza",
+                beats: [
+                    "Rapunzel creció en una torre elevada desde cuya ventana podía observar montañas pueblos y caminos",
+                    "Una hechicera aseguraba que el mundo era peligroso y mantenía cerrada la única puerta",
+                    "La joven llenaba sus días con canciones pinturas preguntas y planes para conocer las luces lejanas",
+                    "Un explorador oyó su canto descubrió la torre y comenzó a conversar con ella desde el jardín",
+                    "Juntos estudiaron un mapa prepararon una cuerda segura y eligieron una noche para escapar",
+                    "La hechicera descubrió el plan levantó una tormenta y separó a los amigos entre la oscuridad",
+                    "Rapunzel siguió las señales del mapa pidió ayuda en el pueblo y encontró nuevamente al explorador",
+                    "Con valentía enfrentó a la hechicera abrió la torre y convirtió aquel lugar en una gran biblioteca"
+                ]
+            },
+            {
+                id: "flautista", title: "El Flautista de Hamelín 🎶🐭", hero: "el flautista", companion: "los niños del pueblo", setting: "Hamelín", virtue: "cumplimiento", object: "la flauta plateada",
+                beats: [
+                    "La ciudad de Hamelín enfrentó una invasión de ratones que entraban en almacenes cocinas y escuelas",
+                    "Un flautista viajero ofreció guiarlos fuera del pueblo a cambio de una recompensa acordada públicamente",
+                    "Su melodía recorrió las calles y todos los ratones siguieron el sonido hasta abandonar la ciudad",
+                    "Los gobernantes celebraron el resultado pero se negaron a cumplir la promesa que habían firmado",
+                    "El músico interpretó otra canción y los niños caminaron tras él hasta un jardín escondido",
+                    "Allí explicó que las promesas sostienen la confianza y que los adultos debían reconocer su falta",
+                    "Las familias exigieron justicia los gobernantes pagaron la recompensa y ofrecieron disculpas sinceras",
+                    "El flautista devolvió a los niños y Hamelín creó reglas claras para respetar cada compromiso futuro"
+                ]
+            },
+            {
+                id: "gato-botas", title: "El Gato con Botas 🐱🥾", hero: "el Gato con Botas", companion: "el joven molinero", setting: "los campos del reino", virtue: "creatividad", object: "las botas rojas",
+                beats: [
+                    "Un joven molinero recibió como herencia solamente un gato y creyó que tendría pocas oportunidades",
+                    "El animal pidió unas botas resistentes una bolsa de tela y confianza para poner en marcha su plan",
+                    "Con paciencia llevó regalos al palacio y presentó a su amigo como un respetuoso marqués campesino",
+                    "Después convenció a varios trabajadores para contar al rey cuánto cuidaba el joven aquellas tierras",
+                    "Un ogro presumido dominaba el castillo y aseguraba que podía transformarse en cualquier criatura",
+                    "El gato lo desafió a convertirse en ratón y aprovechó el momento para terminar con sus amenazas",
+                    "El joven confesó su origen ante la corte pero mostró su deseo de trabajar con absoluta honestidad",
+                    "La creatividad del gato abrió una oportunidad y ambos administraron las tierras ayudando a sus habitantes"
+                ]
+            },
+            {
+                id: "soldadito", title: "El Soldadito de Plomo 🪖❤️", hero: "el soldadito", companion: "la bailarina de papel", setting: "la casa junto al canal", virtue: "perseverancia", object: "el pequeño corazón de plomo",
+                beats: [
+                    "Entre varios juguetes apareció un soldadito de plomo que se sostenía con firmeza sobre una pierna",
+                    "Desde su caja observaba a una bailarina de papel que también parecía mantener una pierna levantada",
+                    "Una ráfaga abrió la ventana y el soldadito cayó hacia la calle dentro de un pequeño barco",
+                    "La corriente lo llevó por túneles oscuros mientras él protegía su corazón y conservaba la calma",
+                    "Un pez enorme tragó el barco pero terminó en la cocina de la misma casa horas después",
+                    "El cocinero encontró al soldadito y lo devolvió al salón donde seguía esperando la bailarina",
+                    "Otra corriente de aire acercó ambos juguetes junto a la chimenea encendida durante la noche",
+                    "A la mañana siguiente encontraron un corazón de plomo como recuerdo de su perseverancia y afecto"
+                ]
+            }
+        ];
+
+        const enrichmentTemplates = [
+            s => `En aquel momento ${s.hero} observó con atención cada detalle de ${s.setting} antes de escoger el siguiente paso`,
+            s => `${s.companion} recordó que la verdadera ${s.virtue} aparece cuando una decisión difícil exige pensar también en los demás`,
+            s => `El viento movía suavemente ${s.object} mientras nuevas preguntas ayudaban a comprender lo ocurrido durante aquella jornada`,
+            s => `Nadie conocía todavía el final pero todos podían avanzar escuchando consejos y revisando con cuidado sus propias decisiones`,
+            s => `Durante el trayecto surgieron obstáculos inesperados que exigieron paciencia imaginación y una conversación sincera entre los protagonistas`,
+            s => `${s.hero} descubrió que pedir ayuda no era una debilidad sino una manera inteligente de reunir experiencias diferentes`,
+            s => `Los sonidos de ${s.setting} acompañaron el camino y convirtieron cada pausa en una oportunidad para observar y aprender`,
+            s => `Aunque el temor seguía presente la ${s.virtue} permitió ordenar las ideas y elegir una respuesta justa para todos`,
+            s => `${s.object} parecía un objeto sencillo pero guardaba el recuerdo de las promesas realizadas al comenzar la aventura`,
+            s => `Cada personaje aportó una habilidad distinta y esa diversidad hizo posible resolver problemas que parecían demasiado grandes`,
+            s => `Antes de continuar revisaron el camino recorrido corrigieron un error y celebraron las pequeñas mejoras conseguidas juntos`,
+            s => `${s.companion} compartió una idea inesperada que cambió la situación y devolvió la esperanza al grupo completo`,
+            s => `La luz sobre ${s.setting} anunciaba un nuevo momento para actuar con claridad sin olvidar las consecuencias de cada elección`,
+            s => `${s.hero} respiró profundamente escuchó las opiniones cercanas y explicó su plan usando palabras honestas y respetuosas`,
+            s => `La experiencia demostraba que las soluciones más duraderas nacen del esfuerzo constante y no solamente de la buena suerte`,
+            s => `Mientras avanzaban comprendieron que una aventura también transforma la forma de mirar los problemas cotidianos y las diferencias`,
+            s => `Un gesto amable alivió el cansancio del grupo y recordó a todos el valor de acompañarse durante los momentos difíciles`,
+            s => `Al caer la tarde cada aprendizaje quedó unido a la historia como una página importante que nadie deseaba olvidar`,
+            s => `La ${s.virtue} no resolvió todo de inmediato pero entregó la fuerza necesaria para intentar una estrategia mejor`,
+            s => `Finalmente los habitantes de ${s.setting} escucharon el relato y reconocieron cómo habían cambiado quienes participaron en la aventura`
+        ];
+
+        function countWords(text) {
+            return (text.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g) || []).length;
+        }
+
+        function createWrongWord(word) {
+            const options = [
+                [/[áéíóú]/i, value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), "Las palabras deben conservar la tilde cuando corresponde según su acentuación."],
+                [/^h/i, value => value.slice(1), "Esta palabra se escribe con H inicial aunque esa letra no tenga sonido."],
+                [/v/i, value => value.replace(/v/i, match => match === "V" ? "B" : "b"), "Aquí corresponde utilizar V y no B."],
+                [/b/i, value => value.replace(/b/i, match => match === "B" ? "V" : "v"), "Aquí corresponde utilizar B y no V."],
+                [/ll/i, value => value.replace(/ll/i, "y"), "Esta palabra se escribe con doble L y no con Y."],
+                [/ñ/i, value => value.replace(/ñ/i, "n"), "Esta palabra necesita la letra Ñ."],
+                [/z/i, value => value.replace(/z/i, "s"), "Esta palabra se escribe con Z."],
+                [/j/i, value => value.replace(/j/i, "g"), "Revisa el sonido: en esta palabra corresponde la letra J."],
+                [/g/i, value => value.replace(/g/i, "j"), "Revisa el sonido: en esta palabra corresponde la letra G."],
+                [/rr/i, value => value.replace(/rr/i, "r"), "Entre vocales se necesita doble R para conservar el sonido fuerte."]
+            ];
+            for (const [pattern, transform, rule] of options) {
+                if (pattern.test(word)) {
+                    const wrong = transform(word);
+                    if (wrong !== word) return { original: word, wrong, rule };
+                }
+            }
+            if (word.length > 5) return { original: word, wrong: `${word.slice(0, -1)}s`, rule: "Escucha con atención y revisa la terminación correcta de esta palabra." };
+            return null;
+        }
+
+        function createSentence(text) {
+            const words = text.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g) || [];
+            const distractors = [];
+            const used = new Set();
+            for (const word of words) {
+                const option = createWrongWord(word);
+                if (!option || used.has(option.wrong.toLowerCase())) continue;
+                distractors.push({ original: option.original, wrong: option.wrong });
+                used.add(option.wrong.toLowerCase());
+                if (distractors.length === 3) break;
+            }
+            const rules = {};
+            distractors.forEach(item => {
+                const detail = createWrongWord(item.original);
+                rules[item.wrong] = `¡Atención! ${detail?.rule || "Compara la palabra con su forma correcta antes de continuar."}`;
+            });
+            return { text: words.join(" "), words, distractors, rules };
+        }
+
+        function buildStory(source) {
+            const sentences = [];
+            let templateIndex = 0;
+            source.beats.forEach(beat => {
+                sentences.push(beat);
+                sentences.push(enrichmentTemplates[templateIndex++ % enrichmentTemplates.length](source));
+                sentences.push(enrichmentTemplates[templateIndex++ % enrichmentTemplates.length](source));
+            });
+            while (countWords(sentences.join(" ")) < 500) {
+                sentences.push(enrichmentTemplates[templateIndex++ % enrichmentTemplates.length](source));
+            }
+            const prepared = sentences.map(createSentence);
+            return {
+                id: source.id,
+                title: source.title,
+                wordCount: prepared.reduce((total, sentence) => total + sentence.words.length, 0),
+                sentences: prepared
+            };
+        }
+
+        const storiesData = storySources.map(buildStory);
+
+        // --- ESTADO GLOBAL DEL JUEGO ---
+        const state = {
+            currentStory: null,
+            currentSentenceIndex: 0,
+            score: 0,
+            wordsCorrectPlaced: [],
+            scrambledPool: [],
+            isTransitioning: false,
+            voiceRate: 0.85,
+            audioCache: {}, // Almacena URLs de audios generados por Gemini para instant replay
+            activeAudioNode: null // Nodo de audio reproduciéndose actualmente
+        };
+
+        // --- DECODIFICADORES PCM16 A WAV ---
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16Data, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16Data.length * 2);
+            const view = new DataView(buffer);
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcm16Data.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // Linear PCM
+            view.setUint16(22, 1, true); // Mono
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true); // sampleRate * blockAlign
+            view.setUint16(32, 2, true); // Block align (1 channel * 2 bytes)
+            view.setUint16(34, 16, true); // 16 bits
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcm16Data.length * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16Data.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16Data[i], true);
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+    </script>
+
+    <script>
+        // --- CONECTAR CON GEMINI TTS (PRIMARY SPEECH ENGINE) ---
+        async function fetchGeminiSpeech(textToSpeak) {
+            try {
+                const prompt = `Say in friendly Spanish: "${textToSpeak}"`;
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Puck" } // Upbeat y amigable para niños
+                            }
+                        }
+                    }
+                };
+                const apiKey = ""; // API key manejada en Canvas
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error("Fallo la respuesta de la API de Gemini");
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)?.[1] || "24000", 10);
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    return URL.createObjectURL(wavBlob);
+                }
+                throw new Error("No se recibieron datos de audio válidos.");
+            } catch (error) {
+                console.warn("Gemini TTS falló, se usará el respaldo local del navegador:", error);
+                return null;
+            }
+        }
+
+        // --- SISTEMA DE RESPALDO LOCAL (Navegador) ---
+        function speakLocalFallback(text, onEndCallback) {
+            try {
+                window.speechSynthesis.cancel();
+                if (window.speechSynthesis.paused) {
+                    window.speechSynthesis.resume();
+                }
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-CL'; // Español de Chile escolar preferido
+                utterance.rate = state.voiceRate;
+
+                // Intentar buscar una voz en español en el dispositivo
+                const voices = window.speechSynthesis.getVoices();
+                const esVoice = voices.find(v => v.lang.includes('es-CL') || v.lang.includes('es-ES') || v.lang.includes('es-MX') || v.lang.includes('es'));
+                if (esVoice) utterance.voice = esVoice;
+
+                utterance.onend = () => {
+                    if (onEndCallback) onEndCallback();
+                };
+                utterance.onerror = (e) => {
+                    console.error("Error local SpeechSynthesis:", e);
+                    if (onEndCallback) onEndCallback();
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } catch (err) {
+                console.error("Fallo definitivo de reproducción de voz local:", err);
+                if (onEndCallback) onEndCallback();
+            }
+        }
+    </script>
+
+    <script>
+        // --- CONTROLADORES DE VOZ DE JUEGO ---
+
+        // Reproduce la oración actual (con cached de Gemini y respaldo local)
+        async function speakCurrentSentence() {
+            if (!state.currentStory) return;
+            const text = state.currentStory.sentences[state.currentSentenceIndex].text;
+
+            // Detener reproducción actual si existe
+            stopAllAudios();
+
+            const btn = document.getElementById('btn-main-listen');
+            const statusText = document.getElementById('listen-status-text');
+
+            // Colocar botón en modo de carga / animación de voz
+            btn.classList.add('bg-gradient-to-tr', 'from-emerald-400', 'to-teal-500', 'scale-105');
+            statusText.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping"></span> Generando voz mágica... 🌟`;
+
+            const resetBtnState = () => {
+                btn.classList.remove('bg-gradient-to-tr', 'from-emerald-400', 'to-teal-500', 'scale-105');
+                statusText.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Presiona para escuchar la oración`;
+            };
+
+            // 1. Revisar si ya lo tenemos en el Caché
+            if (state.audioCache[text]) {
+                playCachedAudio(state.audioCache[text], resetBtnState);
+                return;
+            }
+
+            // 2. Intentar descargar con la API de Gemini
+            const audioUrl = await fetchGeminiSpeech(text);
+            if (audioUrl) {
+                state.audioCache[text] = audioUrl; // Almacenar en caché
+                playCachedAudio(audioUrl, resetBtnState);
+            } else {
+                // 3. Si falla Gemini, usar respaldo local del navegador
+                statusText.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span> Hablando (respaldo local)...`;
+                speakLocalFallback(text, resetBtnState);
+            }
+        }
+
+        // Reproducir audio completo al final
+        async function speakFullStory() {
+            if (!state.currentStory) return;
+            const fullText = state.currentStory.sentences.map(s => s.text).join(". ");
+
+            stopAllAudios();
+
+            const btn = document.getElementById('btn-full-audio');
+            btn.innerHTML = `Generando audiolibro... <i class="fa-solid fa-spinner animate-spin"></i>`;
+
+            const resetBtn = () => {
+                btn.innerHTML = `Escuchar Cuento Completo <i class="fa-solid fa-headphones"></i>`;
+            };
+
+            if (state.audioCache[fullText]) {
+                playCachedAudio(state.audioCache[fullText], resetBtn);
+                return;
+            }
+
+            const audioUrl = await fetchGeminiSpeech(fullText);
+            if (audioUrl) {
+                state.audioCache[fullText] = audioUrl;
+                playCachedAudio(audioUrl, resetBtn);
+            } else {
+                speakLocalFallback(fullText, resetBtn);
+            }
+        }
+
+        // Reproduce un blob URL en caché
+        function playCachedAudio(url, onEndCallback) {
+            try {
+                const audio = new Audio(url);
+                state.activeAudioNode = audio;
+                audio.play();
+                audio.onended = () => {
+                    if (onEndCallback) onEndCallback();
+                    state.activeAudioNode = null;
+                };
+                audio.onerror = () => {
+                    console.warn("Fallo el nodo de audio cached, usando SpeechSynthesis...");
+                    // En caso de que se bloquee el recurso Audio
+                    const text = state.currentStory.sentences[state.currentSentenceIndex].text;
+                    speakLocalFallback(text, onEndCallback);
+                };
+            } catch (e) {
+                console.error("Error al reproducir audio:", e);
+                if (onEndCallback) onEndCallback();
+            }
+        }
+
+        function stopAllAudios() {
+            try {
+                window.speechSynthesis.cancel();
+                if (state.activeAudioNode) {
+                    state.activeAudioNode.pause();
+                    state.activeAudioNode = null;
+                }
+            } catch (e) {
+                console.log(e);
+            }
+        }
+    </script>
+
+    <script>
+        // --- CONTROLADORES DE MENÚ Y SELECCIÓN DE CUENTO ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderWelcomeGrid();
+        });
+
+        function renderWelcomeGrid() {
+            const grid = document.getElementById('stories-grid');
+            grid.innerHTML = "";
+
+            storiesData.forEach(story => {
+                const btn = document.createElement('button');
+                btn.onclick = () => selectStory(story.id);
+                btn.className = "bounce-hover border-4 border-amber-300 bg-amber-50 hover:bg-amber-100 p-4 rounded-2xl flex flex-col items-center gap-2 transition-all text-center wood-shadow active:translate-y-1.5 active:shadow-none";
+                
+                btn.innerHTML = `
+                    <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-3xl shadow-inner">
+                        📖
+                    </div>
+                    <span class="font-title font-bold text-xs sm:text-sm text-slate-800 leading-tight">${story.title}</span>
+                    <span class="text-[10px] font-bold text-indigo-600">${story.wordCount} palabras</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectStory(storyId) {
+            playSound('correct');
+            state.currentStory = storiesData.find(s => s.id === storyId);
+            state.currentSentenceIndex = 0;
+            state.score = 0;
+
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            document.getElementById('game-header').classList.remove('hidden');
+
+            document.getElementById('story-title-header').innerText = state.currentStory.title;
+            document.getElementById('score-indicator').innerText = "0 Puntos";
+
+            loadSentence(0);
+        }
+
+        function exitToMenu() {
+            playSound('correct-but-delayed');
+            stopAllAudios();
+
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-victory').classList.add('hidden');
+            document.getElementById('game-header').classList.add('hidden');
+            document.getElementById('screen-welcome').classList.remove('hidden');
+        }
+
+        function loadSentence(index) {
+            state.currentSentenceIndex = index;
+            state.wordsCorrectPlaced = [];
+            state.isTransitioning = false;
+
+            const currentSentence = state.currentStory.sentences[index];
+
+            updateLevelDots();
+
+            // Preparar el pergamino (Espacios vacíos de palabras)
+            const sentenceContainer = document.getElementById('sentence-progress-container');
+            sentenceContainer.innerHTML = "";
+            currentSentence.words.forEach((word, idx) => {
+                const slot = document.createElement('div');
+                slot.id = `word-slot-${idx}`;
+                slot.className = "min-w-[70px] h-9 bg-amber-100/50 border-2 border-dashed border-amber-300 rounded-xl flex items-center justify-center text-xs font-bold text-amber-900 px-3 transition-all";
+                slot.innerHTML = `<span class="opacity-30">${idx + 1}</span>`;
+                sentenceContainer.appendChild(slot);
+            });
+
+            prepareWordPool(currentSentence);
+
+            // Actualizar mensaje del tutor
+            document.getElementById('tutor-message').innerHTML = `¡Comenzamos el fragmento <strong>${index + 1}</strong> de la historia! Presiona el botón amarillo del parlante para escuchar lo que debes armar.`;
+
+            // Reproducir automáticamente la primera voz de guía lúdica
+            setTimeout(() => {
+                speakCurrentSentence();
+            }, 600);
+        }
+
+        function updateLevelDots() {
+            const dotsContainer = document.getElementById('level-dots');
+            dotsContainer.innerHTML = "";
+            const totalSentences = state.currentStory.sentences.length;
+            for (let i = 0; i < totalSentences; i++) {
+                const dot = document.createElement('span');
+                dot.className = `w-3 h-3 rounded-full transition-all duration-300 ${i <= state.currentSentenceIndex ? 'bg-amber-400 border border-amber-500 scale-110 shadow-sm' : 'bg-slate-300'}`;
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        function prepareWordPool(sentenceObj) {
+            const poolContainer = document.getElementById('word-pool');
+            poolContainer.innerHTML = "";
+
+            let items = sentenceObj.words.map((w, idx) => ({
+                text: w,
+                isCorrect: true,
+                order: idx
+            }));
+
+            sentenceObj.distractors.forEach(dist => {
+                items.push({
+                    text: dist.wrong,
+                    isCorrect: false,
+                    correctVersion: dist.original
+                });
+            });
+
+            // Mezclar al azar
+            for (let i = items.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+
+            state.scrambledPool = items;
+
+            items.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.id = `pool-word-btn-${idx}`;
+                btn.innerText = item.text;
+                btn.className = "bg-white border-2 border-slate-200 text-slate-800 font-bold px-4 py-2.5 rounded-2xl text-xs sm:text-sm tile-shadow active:translate-y-1 active:shadow-none transition-all hover:bg-indigo-50";
+                
+                btn.onclick = () => handleWordClick(item, idx, btn);
+                poolContainer.appendChild(btn);
+            });
+        }
+
+        function handleWordClick(item, poolIdx, btnElement) {
+            if (state.isTransitioning) return;
+
+            const currentSentence = state.currentStory.sentences[state.currentSentenceIndex];
+            const nextCorrectIndex = state.wordsCorrectPlaced.length;
+
+            if (!item.isCorrect) {
+                playSound('wrong');
+                btnElement.classList.add('shake', 'bg-red-500', 'text-white', 'border-red-600');
+                
+                state.score = Math.max(0, state.score - 5);
+                document.getElementById('score-indicator').innerText = `${state.score} Puntos`;
+
+                const ruleMessage = currentSentence.rules[item.text] || "¡Cuidado! Esa palabra contiene faltas de ortografía. Escucha de nuevo y busca la palabra bien escrita.";
+                
+                document.getElementById('tutor-box').className = "bg-red-50 border-2 border-red-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300";
+                document.getElementById('tutor-message').innerHTML = ruleMessage;
+
+                setTimeout(() => {
+                    btnElement.classList.remove('shake', 'bg-red-500', 'text-white', 'border-red-600');
+                    document.getElementById('tutor-box').className = "bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300";
+                }, 4000);
+
+                return;
+            }
+
+            const expectedWord = currentSentence.words[nextCorrectIndex];
+            if (item.text !== expectedWord) {
+                playSound('correct-but-delayed');
+                btnElement.classList.add('bg-amber-400', 'text-amber-950', 'border-amber-500');
+
+                document.getElementById('tutor-box').className = "bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300";
+                document.getElementById('tutor-message').innerHTML = `¡Esa palabra está bien escrita! Pero no va en la posición <strong>${nextCorrectIndex + 1}</strong>. Escucha con atención el orden correcto de la voz.`;
+
+                setTimeout(() => {
+                    btnElement.classList.remove('bg-amber-400', 'text-amber-950', 'border-amber-500');
+                    document.getElementById('tutor-box').className = "bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 flex items-center gap-3 transition-all duration-300";
+                }, 3000);
+
+                return;
+            }
+
+            playSound('correct');
+            state.wordsCorrectPlaced.push(item.text);
+
+            const slot = document.getElementById(`word-slot-${nextCorrectIndex}`);
+            slot.className = "bg-emerald-500 border-2 border-emerald-600 rounded-xl flex items-center justify-center text-xs sm:text-sm font-bold text-white px-3 py-1.5 transition-all shadow-md transform scale-105";
+            slot.innerText = item.text;
+
+            btnElement.className = "opacity-20 pointer-events-none bg-slate-100 border border-slate-200 text-slate-300 px-4 py-2.5 rounded-2xl text-xs sm:text-sm transition-all";
+
+            state.score += 10;
+            document.getElementById('score-indicator').innerText = `${state.score} Puntos`;
+            document.getElementById('tutor-message').innerHTML = "¡Excelente! Encontraste y ordenaste la palabra perfectamente.";
+
+            if (state.wordsCorrectPlaced.length === currentSentence.words.length) {
+                state.isTransitioning = true;
+                setTimeout(() => {
+                    handleSentenceComplete();
+                }, 1000);
+            }
+        }
+
+        function handleSentenceComplete() {
+            const totalSentences = state.currentStory.sentences.length;
+            if (state.currentSentenceIndex < totalSentences - 1) {
+                playSound('victory');
+                document.getElementById('tutor-message').innerHTML = "<strong>¡Fabuloso!</strong> Has reparado este fragmento. Cargando la siguiente parte de la historia...";
+                
+                setTimeout(() => {
+                    loadSentence(state.currentSentenceIndex + 1);
+                }, 2000);
+            } else {
+                showVictoryScreen();
+            }
+        }
+
+        function showVictoryScreen() {
+            playSound('victory');
+            stopAllAudios();
+
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('game-header').classList.add('hidden');
+            document.getElementById('screen-victory').classList.remove('hidden');
+
+            document.getElementById('victory-story-title').innerText = state.currentStory.title;
+            
+            const finalStoryText = state.currentStory.sentences.map(s => s.text).join(". ");
+            document.getElementById('victory-story-text').innerHTML = `"${finalStoryText}."`;
+        }
+    </script>
+
+</body>
+</html>

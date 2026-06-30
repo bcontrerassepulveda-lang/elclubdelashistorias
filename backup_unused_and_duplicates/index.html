@@ -1,0 +1,1065 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>El Club de las Historias</title>
+    <link rel="stylesheet" href="./styles.css?v=pergaminos-store-22" />
+  </head>
+  <body>
+    <header class="site-nav">
+      <div class="nav-left">
+        <a class="brand" href="#crear" aria-label="El Club de las Historias">
+          <span class="brand-mark" aria-hidden="true">🪄</span>
+          <span>El Club de las Historias</span>
+        </a>
+        <div class="theme-switcher">
+          <button id="themePink" class="theme-btn">Versión Rosa</button>
+          <button id="themeBlue" class="theme-btn">Versión Azul</button>
+          <span id="themeCooldown" class="theme-cooldown" hidden></span>
+        </div>
+      </div>
+      <nav id="mainNav" aria-label="Secciones">
+        <a id="createTab" class="tab-link active" href="#crear"><span>Inicio</span></a>
+        <a id="writingTab" class="tab-link" href="#escritura"><span>Taller de escritura</span></a>
+        <a id="savedTab" class="tab-link" href="#guardados"><span>Cuentos</span></a>
+        <a id="myCuentosTab" class="tab-link" href="#miscuentos" hidden>Mis Cuentos</a>
+        <a id="storeTab" class="tab-link" href="#tienda" hidden><span>Tienda</span></a>
+        <a id="docenteTab" class="tab-link" href="#docente" hidden><span>Panel Docente</span></a>
+        
+        <a id="studentsTab" class="tab-link" href="#estudiantes" hidden><span>Estudiantes</span></a>
+        <a id="coursesTab" class="tab-link" href="#cursos" hidden><span>Cursos</span></a>
+        <a id="challengesTab" class="tab-link" href="#desafios" hidden><span>Desafíos</span></a>
+        <a id="teamTab" class="tab-link" href="#equipo" hidden><span>Equipo</span></a>
+        <a id="settingsTab" class="tab-link" href="#configuracion" hidden><span>Configuración</span></a>
+        <a id="historyTab" class="tab-link" href="#historial" hidden><span>Actividad</span></a>
+        <a id="importTab" class="tab-link" href="#importar" hidden><span>Importar</span></a>
+      </nav>
+      <div class="status-panel" aria-live="polite">
+        <button id="logoutBtn" class="secondary-button compact-button" type="button" style="padding: 4px 10px; font-size: 0.75rem;" hidden>Cerrar sesión</button>
+        <span id="onlineCount" class="online-count">1 online</span>
+        <span id="syncStatus" class="sync-status offline" aria-label="Firebase no conectado" title="Firebase no conectado"></span>
+      </div>
+    </header>
+
+    <main>
+      <section id="crear" class="view view-create">
+        <section class="hero" aria-labelledby="heroTitle">
+          <div class="hero-card">
+            <p class="eyebrow">Taller de historias en vivo</p>
+            <h1 id="heroTitle">ESCRIBE, GUARDA Y COMPARTE TU CUENTO</h1>
+            <p class="hero-copy">
+              Entra con tu nombre, crea una historia, guarda un archivo y revisa todo lo que el grupo va subiendo.
+            </p>
+            <button id="startWritingBtn" class="primary-button hero-action-button" type="button">Crear historia</button>
+          </div>
+        </section>
+
+        <div class="app-shell create-shell">
+        <section class="teacher-mode-header mode-writing full-span" aria-labelledby="writingModeTitle">
+          <div class="mode-icon" aria-hidden="true">✏️</div>
+          <div class="mode-copy">
+          <span class="role-pill" data-staff-role-label>Docente</span>
+            <p class="eyebrow">Modo actual: Taller de escritura</p>
+            <h2 id="writingModeTitle">Taller de escritura</h2>
+            <p>Crea cuentos modelo, guarda borradores o publica historias para inspirar a tus estudiantes.</p>
+          </div>
+          <div class="mode-actions">
+            <button class="secondary-button compact-button" type="button" data-mode-action="oracle">Usar Or&aacute;culo</button>
+          </div>
+        </section>
+        <section id="editor" class="editor-section" aria-labelledby="editorTitle">
+          <div class="section-heading">
+            <div>
+              <p id="welcomeLine" class="muted">Hola</p>
+              <h2 id="editorTitle">Mesa de escritura pedag&oacute;gica</h2>
+            </div>
+            <button id="openOracleBtn" class="secondary-button compact-button" type="button" style="display: flex; align-items: center; gap: 4px;">🎲 Oraculo del destino</button>
+          </div>
+
+          <form id="storyForm" class="story-form">
+            <section id="studentWritingGuide" class="student-writing-guide" aria-labelledby="studentWritingGuideTitle" hidden>
+              <h3 id="studentWritingGuideTitle">Antes de escribir, piensa</h3>
+              <ul>
+                <li>¿Quién será tu personaje?</li>
+                <li>¿Dónde ocurre la historia?</li>
+                <li>¿Qué problema tendrá?</li>
+                <li>¿Cómo terminará?</li>
+              </ul>
+            </section>
+            <label>
+              T&iacute;tulo del cuento
+              <input id="storyTitle" name="title" type="text" maxlength="90" placeholder="Ej: La noche de las luci&eacute;rnagas" required />
+            </label>
+
+            <label class="spell-label">
+              Cuento
+              <div class="spell-wrapper">
+                <textarea id="storyBody" name="body" rows="13" placeholder="Escribe tu historia aquí..." required></textarea>
+                <div id="spellOverlay" class="spell-overlay" hidden></div>
+              </div>
+            </label>
+
+            <div class="file-row">
+              <label class="file-picker">
+                Adjuntar archivo opcional
+                <input id="storyFile" name="file" type="file" />
+              </label>
+              <div id="selectedFile" class="file-preview">Sin archivo seleccionado</div>
+            </div>
+
+            <div class="actions creative-actions">
+              <button id="saveBtn" class="primary-button" type="submit">📝 Publicar cuento</button>
+              <button id="saveDraftBtn" class="secondary-button" type="button">💾 Guardar borrador</button>
+              <button id="spellCheckBtn" class="secondary-button spell-btn" type="button">🔍 Revisar ortografía</button>
+              <button id="newBtn" class="secondary-button" type="button">➕ Nuevo cuento</button>
+            </div>
+            <div class="danger-zone danger-zone-inline">
+              <div>
+                <strong>Zona de riesgo</strong>
+                <p>Usa esta acci&oacute;n solo si el cuento publicado debe retirarse.</p>
+              </div>
+              <button id="deleteStoryBtn" class="secondary-button danger-btn" type="button">🗑️ Eliminar cuento</button>
+            </div>
+          </form>
+
+          <div id="successCard" class="success-card" hidden aria-live="polite">
+            <p class="eyebrow">Cuento publicado</p>
+            <h3>Tu texto ya fue guardado y compartido</h3>
+            <p>Ya aparece en la Biblioteca de cuentos para que otras personas puedan leerlo, puntuarlo y comentarlo.</p>
+            <div class="success-actions">
+              <button id="viewSavedBtn" class="primary-button" type="button">Ver en Biblioteca</button>
+              <button id="writeAnotherBtn" class="secondary-button" type="button">Crear otro cuento</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Nuevo Panel del Oráculo a la derecha -->
+        <aside id="oracleResultsPanel" class="oracle-results-panel">
+          <div class="section-heading">
+            <div>
+              <p class="muted">Tus descubrimientos</p>
+              <h3>Resultados del Oráculo</h3>
+            </div>
+          </div>
+          <ul id="oracleResultsList" class="oracle-results-list">
+            <li class="empty-msg">Aún no has lanzado el dado mágico. ¡Presiona el botón para inspirarte!</li>
+          </ul>
+        </aside>
+
+        </div>
+      </section>
+
+      <!-- SECCIÓN MIS CUENTOS -->
+      <section id="miscuentos" class="view view-feed" hidden>
+        <!-- Notificaciones de Docente -->
+        <div id="studentNotifications" class="student-notifications" hidden>
+          <h3>🔔 Notificaciones de Acompañamiento Docente</h3>
+          <ul id="studentNotificationsList" class="notifications-list"></ul>
+        </div>
+        <section id="studentAchievementProfile" class="student-achievement-profile" aria-labelledby="studentAchievementTitle" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="muted">Perfil de estudiante</p>
+              <h2 id="studentAchievementTitle">Mis t&iacute;tulos y desaf&iacute;os</h2>
+            </div>
+          </div>
+          <div id="studentAchievementContent" class="student-achievement-content" aria-live="polite"></div>
+        </section>
+        <aside class="stories-section social-feed" aria-labelledby="myCuentosTitle">
+          <div class="section-heading">
+            <div>
+              <p class="muted">Solo tú los ves</p>
+              <h2 id="myCuentosTitle">📚 Mis Cuentos</h2>
+            </div>
+          </div>
+          <div id="myCuentosList" class="stories-list" aria-live="polite">
+            <p class="muted" style="text-align:center;padding:24px">Inicia sesión para ver tus cuentos publicados.</p>
+          </div>
+        </aside>
+      </section>
+
+      <section id="guardados" class="view view-feed" hidden>
+        <aside class="stories-section social-feed" aria-labelledby="storiesTitle">
+          <section class="teacher-mode-header mode-library" aria-labelledby="libraryModeTitle">
+            <div class="mode-icon" aria-hidden="true">📚</div>
+            <div class="mode-copy">
+              <span class="role-pill" data-staff-role-label>Docente</span>
+              <p class="eyebrow">Modo actual: Biblioteca de cuentos</p>
+              <h2 id="libraryModeTitle">Biblioteca de cuentos</h2>
+              <p>Revisa cuentos publicados, lee producciones del curso, modera contenido y acompa&ntilde;a el proceso de escritura.</p>
+            </div>
+            <div class="mode-actions">
+
+            </div>
+          </section>
+          <div class="section-heading">
+            <div>
+              <p id="storiesEyebrow" class="muted">Biblioteca escolar con herramientas docentes</p>
+              <h2 id="storiesTitle">Biblioteca de cuentos del curso</h2>
+              <p id="storiesIntro" class="muted-small" hidden></p>
+            </div>
+            <button id="refreshBtn" class="icon-button" type="button" title="Actualizar" aria-label="Actualizar">
+              <span aria-hidden="true">OK</span>
+            </button>
+          </div>
+
+          <div id="libraryTabs" class="library-tabs" hidden>
+            <button type="button" class="tab-btn active" data-status-tab="all">Todos</button>
+            <button type="button" class="tab-btn" data-status-tab="recent">Recientes</button>
+            <button type="button" class="tab-btn" data-status-tab="no_feedback">Sin retroalimentación</button>
+            <button type="button" class="tab-btn" data-status-tab="graded">Calificados</button>
+            <button type="button" class="tab-btn" data-status-tab="featured">Destacados</button>
+            <button type="button" class="tab-btn" data-status-tab="reported">Reportados</button>
+          </div>
+
+          <form class="library-filters" aria-label="Filtros de biblioteca">
+  <label>
+    <input type="checkbox" id="filterOracle" /> Usa Oráculo
+  </label>
+  <label>
+    Curso
+    <select id="filterCourse">
+      <option value="">Todos</option>
+      <!-- options will be populated dynamically -->
+    </select>
+  </label>
+  <label>
+    Fecha desde
+    <input type="date" id="filterDateFrom" />
+  </label>
+  <label>
+    Fecha hasta
+    <input type="date" id="filterDateTo" />
+  </label>
+  <button id="applyFiltersBtn" class="primary-button compact-button">Aplicar filtros</button>
+</form>
+
+          <div id="storiesList" class="stories-list" aria-live="polite"></div>
+        </aside>
+      </section>
+
+      <section id="tienda" class="view view-store" hidden>
+        <section class="club-store-shell" aria-labelledby="clubStoreTitle">
+          <div class="club-store-hero">
+            <div>
+              <p class="eyebrow">Baúl de Recompensas</p>
+              <h2 id="clubStoreTitle">🛒 Tienda del Club</h2>
+              <p id="clubStoreSubtitle">Usa tus 📜 Pergaminos para personalizar tu perfil de escritor.</p>
+            </div>
+            <div id="clubStoreBalance" class="store-balance-card" aria-live="polite"></div>
+          </div>
+          <div id="clubStoreContent" class="club-store-content" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <dialog id="storePreviewDialog" class="story-dialog store-preview-dialog">
+        <article class="story-detail-card store-preview-card">
+          <div class="story-dialog-bar">
+            <div>
+              <p class="muted">Vista previa de recompensa</p>
+              <h2 id="storePreviewTitle">Recompensa del Club</h2>
+            </div>
+            <button id="closeStorePreviewBtn" class="icon-button" type="button" aria-label="Cerrar vista previa">X</button>
+          </div>
+          <div id="storePreviewContent" class="store-preview-content"></div>
+        </article>
+      </dialog>
+
+      <section id="docente" class="view view-docente" hidden>
+        <div class="app-shell docente-shell">
+          <section class="editor-section" aria-labelledby="docenteTitle">
+            <section class="teacher-mode-header mode-admin" aria-labelledby="docenteTitle">
+              <div class="mode-icon" aria-hidden="true">🗂️</div>
+              <div class="mode-copy">
+                <span class="role-pill" data-staff-role-label>Docente</span>
+                <p class="eyebrow">Modo actual: Administraci&oacute;n del curso</p>
+                <h2 id="docenteTitle">Administraci&oacute;n del curso</h2>
+                <p>Gestiona estudiantes, importa cursos, revisa registros y administra la informaci&oacute;n del grupo.</p>
+              </div>
+              <div class="mode-actions">
+                <button class="primary-button compact-button" type="button" data-mode-action="import-students">Importar estudiantes</button>
+              </div>
+            </section>
+
+            <div class="course-summary-bar">
+              <div>
+                <span>Vista del panel</span>
+                <strong id="activeCourseLabel">Vista general de todos los cursos</strong>
+              </div>
+              <div>
+                <span>Nivel y letra</span>
+                <strong id="activeLevelLetter">Todos</strong>
+              </div>
+              <div>
+                <span>Estudiantes registrados</span>
+                <strong id="studentCountLabel">0</strong>
+              </div>
+              <div>
+                <span>Última importación</span>
+                <strong id="lastImportLabel">Sin registros</strong>
+              </div>
+              <div>
+                <span>Estado de base de datos</span>
+                <strong id="databaseStatusLabel">Modo local</strong>
+              </div>
+              <div>
+                <span>Administrador actual</span>
+                <strong id="adminUserLabel">Docente</strong>
+              </div>
+            </div>
+
+            <section class="teacher-analytics-panel" aria-labelledby="analyticsTitle">
+              <div class="section-heading">
+                <div>
+                  <p class="muted">Resumen pedagógico del curso</p>
+                  <h3 id="analyticsTitle">Avance y participación</h3>
+                  <p class="muted-small">Observa el avance general del curso y detecta rápidamente cuentos pendientes, participación y actividad reciente.</p>
+                </div>
+              </div>
+              <div class="analytics-grid">
+                <article><span>Estudiantes registrados</span><strong id="metricStudents">0</strong></article>
+                <article><span>Cuentos publicados</span><strong id="metricPublishedStories">0</strong></article>
+                <article><span>Cuentos eliminados</span><strong id="metricPendingStories">0</strong></article>
+                <article><span>Participación</span><strong id="metricParticipation">0%</strong></article>
+              </div>
+              <div class="analytics-details-grid">
+                <section>
+                  <h4>Últimos cuentos creados</h4>
+                  <div id="recentStoriesList" class="analytics-list"><p class="muted-small">Selecciona un curso para visualizar actividad reciente.</p></div>
+                </section>
+                <section>
+                  <h4>Estudiantes sin participación</h4>
+                  <div id="inactiveStudentsList" class="analytics-list"><p class="muted-small">Selecciona un curso para revisar participación.</p></div>
+                </section>
+              </div>
+
+              <!-- Avance Semanal y Panel de Destacados/Seguimiento -->
+              <div class="pedagogical-dashboard-sections" style="margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <section class="docente-panel-card" style="padding: 16px;">
+                  <h4>📈 Avance Semanal (Cuentos creados)</h4>
+                  <p class="muted-small" style="margin-bottom: 12px;">Cuentos publicados en las últimas 4 semanas.</p>
+                  <div id="weeklyProgressChart" class="weekly-progress-chart">
+                    <!-- Barras de progreso generadas en JS -->
+                  </div>
+                  <div id="weeklyProgressLabels" style="display: flex; justify-content: space-around; margin-top: 6px; font-size: 0.8rem; font-weight: 700;">
+                    <span>Sem 4</span>
+                    <span>Sem 3</span>
+                    <span>Sem 2</span>
+                    <span>Sem 1</span>
+                  </div>
+                </section>
+                
+                <section class="docente-panel-card" style="padding: 16px;">
+                  <h4>🏆 Seguimiento y Destacados</h4>
+                  <p class="muted-small" style="margin-bottom: 12px;">Estudiantes destacados por rendimiento o que necesitan apoyo.</p>
+                  <div class="table-container" style="max-height: 190px; overflow-y: auto;">
+                    <table class="student-table" style="width: 100%; font-size: 0.85rem;">
+                      <thead>
+                        <tr>
+                          <th>Estudiante</th>
+                          <th>Promedio</th>
+                          <th>Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody id="studentTrackingBody">
+                        <!-- Generado en JS -->
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+
+              <div class="quick-actions-row">
+                <button id="quickPendingBtn" class="secondary-button compact-button" type="button">Ver cuentos sin retroalimentación</button>
+                <button id="quickLibraryBtn" class="secondary-button compact-button" type="button">Ir a Biblioteca de cuentos</button>
+                <button id="quickImportBtn" class="secondary-button compact-button" type="button" hidden>Importar estudiantes</button>
+              </div>
+            </section>
+
+            <section id="adminCoursesPage" class="admin-page-section docente-panel-card" hidden aria-labelledby="adminCoursesTitle">
+              <div class="section-heading">
+                <div>
+                  <p class="muted">Administración de cursos</p>
+                  <h3 id="adminCoursesTitle">Cursos</h3>
+                  <p class="muted-small">Revisa comportamiento, participación y actividad por curso.</p>
+                </div>
+              </div>
+              <div id="adminCoursesGrid" class="admin-data-grid"></div>
+            </section>
+
+            <section id="adminChallengesPage" class="admin-page-section docente-panel-card" hidden aria-labelledby="adminChallengesTitle">
+              <div class="section-heading">
+                <div>
+                  <p class="muted">Motivación escritora</p>
+                  <h3 id="adminChallengesTitle">Desafíos</h3>
+                  <p class="muted-small">Crea desafíos de escritura y gestiona títulos desbloqueables.</p>
+                </div>
+              </div>
+              <div class="admin-summary-cards">
+                <article><span>Desafíos activos</span><strong id="metricActiveChallenges">0</strong></article>
+                <article><span>Títulos activos</span><strong id="metricActiveTitles">0</strong></article>
+                <article><span>Más completado</span><strong id="metricTopChallenge">-</strong></article>
+              </div>
+              <form id="challengeForm" class="story-form admin-inline-form">
+                <label>Nombre del desafío<input id="challengeTitleInput" type="text" maxlength="90" required /></label>
+                <label>Descripción<textarea id="challengeDescriptionInput" rows="3" maxlength="500" required></textarea></label>
+                <label>Qué debe conseguir<select id="challengeTypeInput">
+                  <option value="keyword">Usar palabra clave</option>
+                  <option value="oracle_uses">Usar el Oráculo</option>
+                  <option value="votes_received">Conseguir votos</option>
+                  <option value="stories_published">Publicar cuentos</option>
+                </select></label>
+                <label>Cuántos debe conseguir<input id="challengeTargetInput" type="number" min="1" max="100" value="1" required /></label>
+                <label>Palabra clave<input id="challengeKeywordInput" type="text" maxlength="60" placeholder="Ej: monstruo" /></label>
+                <label>Título que desbloquea<input id="challengeRewardTitleInput" type="text" maxlength="80" placeholder="Ej: Cazador de Monstruos" required /></label>
+                <label>Personaje sugerido<input id="challengeCharacterInput" type="text" maxlength="80" /></label>
+                <label>Lugar sugerido<input id="challengePlaceInput" type="text" maxlength="80" /></label>
+                <label>Objeto sugerido<input id="challengeObjectInput" type="text" maxlength="80" /></label>
+                <label>Condición especial<input id="challengeConditionInput" type="text" maxlength="120" /></label>
+                <label>Cursos asignados<input id="challengeCoursesInput" type="text" placeholder="Todos o 3A,4B" /></label>
+                <label>Inicio<input id="challengeStartInput" type="date" /></label>
+                <label>Cierre<input id="challengeEndInput" type="date" /></label>
+                <label>Estado<select id="challengeStatusInput"><option value="active">Activo</option><option value="inactive">Inactivo</option><option value="archived">Archivado</option></select></label>
+                <div class="actions"><button id="saveChallengeBtn" class="primary-button compact-button" type="submit">Crear desafío</button></div>
+              </form>
+              <div id="challengesList" class="admin-data-grid"></div>
+              <section class="unlockable-title-section">
+                <div class="section-heading">
+                  <div>
+                    <p class="muted">Recompensas</p>
+                    <h3>Títulos desbloqueables</h3>
+                  </div>
+                </div>
+                <form id="titleRuleForm" class="story-form admin-inline-form">
+                  <label>Desafíos requeridos<input id="titleRequiredInput" type="number" min="1" max="100" required /></label>
+                  <label>Nombre del título<input id="titleNameInput" type="text" maxlength="80" required /></label>
+                  <label>Estado<select id="titleStatusInput"><option value="active">Activo</option><option value="inactive">Inactivo</option><option value="archived">Archivado</option></select></label>
+                  <div class="actions"><button id="saveTitleRuleBtn" class="primary-button compact-button" type="submit">Guardar título</button></div>
+                </form>
+                <div id="titleRulesList" class="admin-data-grid"></div>
+              </section>
+            </section>
+
+            <section id="adminImportsPage" class="admin-page-section" hidden>
+              <div id="adminImportMount"></div>
+            </section>
+
+            <section id="adminTeamPage" class="admin-page-section" hidden>
+              <div id="adminTeamMount"></div>
+            </section>
+
+            <section id="adminAuditPage" class="admin-page-section" hidden>
+              <div id="adminAuditMount"></div>
+            </section>
+
+            <section id="adminSettingsPage" class="admin-page-section docente-panel-card" hidden aria-labelledby="adminSettingsTitle">
+              <div class="section-heading">
+                <div>
+                  <p class="muted">Configuración</p>
+                  <h3 id="adminSettingsTitle">Configuración de la plataforma</h3>
+                  <p class="muted-small">Identidad, estado técnico, reglas de publicación y zona de riesgo.</p>
+                </div>
+              </div>
+              <div class="settings-grid">
+                <section>
+                  <h4>Identidad visual</h4>
+                  <p class="muted-small">Nombre activo: El Club de las Historias</p>
+                  <div class="quick-actions-row">
+                    <button id="settingsThemePink" class="secondary-button compact-button" type="button">Versión Rosa</button>
+                    <button id="settingsThemeBlue" class="secondary-button compact-button" type="button">Versión Azul</button>
+                  </div>
+                </section>
+                <section>
+                  <h4>Estado técnico</h4>
+                  <p id="settingsFirebaseStatus" class="muted-small">Firebase conectado</p>
+                  <p id="settingsDriveStatus" class="muted-small">Drive configurado</p>
+                </section>
+                <section>
+                  <h4>Reglas de publicación</h4>
+                  <p class="muted-small">Los estudiantes pueden publicar cuentos directamente sin aprobación previa.</p>
+                </section>
+              </div>
+              <div id="settingsDangerMount"></div>
+            </section>
+
+            <div class="docente-panels">
+              <div id="importPanel" class="docente-panel-card">
+                <h3>Importar lista de estudiantes</h3>
+                <p class="muted-small">Sube un archivo Excel (.xlsx, .xls) o CSV con dos columnas: <strong>RUT</strong> en la primera columna y <strong>Nombre</strong> en la segunda columna.</p>
+                <a id="downloadTemplateBtn" class="secondary-button compact-button template-link" href="data:text/csv;charset=utf-8,RUT,Nombre%0A20007580-3,Ana%20Ejemplo%0A" download="plantilla-importacion-cuentos-colab.csv">Descargar plantilla</a>
+                <section class="format-help" aria-labelledby="formatHelpTitle">
+                  <h4 id="formatHelpTitle">Formato esperado</h4>
+                  <ul>
+                    <li>Formatos aceptados: .xlsx, .xls y .csv.</li>
+                    <li>Primera columna: RUT.</li>
+                    <li>Segunda columna: Nombre del estudiante.</li>
+                    <li>Evita filas vacías y estudiantes repetidos.</li>
+                    <li>Verifica que el curso seleccionado corresponda al archivo.</li>
+                  </ul>
+                  <div class="format-example" aria-label="Ejemplo de archivo">
+                    <span>RUT</span><span>Nombre</span>
+                    <span>12345678-9</span><span>Ana Pérez</span>
+                    <span>9876543-2</span><span>Juan Soto</span>
+                  </div>
+                </section>
+                
+                <form id="uploadExcelForm" class="story-form upload-excel-form">
+                  <div class="curso-selection-row" style="display: flex; gap: 10px; margin-bottom: 16px;">
+                    <label style="flex: 1;">
+                      Nivel
+                      <select id="cursoNivel" required style="width: 100%; padding: 8px; margin-top: 4px; border-radius: 6px; border: 2px solid var(--line);">
+                        <option value="" disabled selected>Seleccionar</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                      </select>
+                    </label>
+                    <label style="flex: 1;">
+                      Letra
+                      <select id="cursoLetra" required style="width: 100%; padding: 8px; margin-top: 4px; border-radius: 6px; border: 2px solid var(--line);">
+                        <option value="" disabled selected>Seleccionar</option>
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="file-row">
+                    <label class="file-picker">
+                      Subir lista de estudiantes
+                      <input id="excelFile" name="excel" type="file" accept=".xlsx,.xls,.csv" required />
+                    </label>
+                    <div id="selectedExcelFile" class="file-preview">Sin archivo seleccionado</div>
+                  </div>
+                  <div class="actions">
+                    <button id="importBtn" class="primary-button" type="submit" disabled>Confirmar importación</button>
+                  </div>
+                </form>
+                <section id="importPreviewPanel" class="import-preview-panel" hidden aria-labelledby="importPreviewTitle">
+                  <div class="section-heading">
+                    <div>
+                      <p class="muted">Vista previa</p>
+                      <h4 id="importPreviewTitle">Revisión antes de importar</h4>
+                    </div>
+                  </div>
+                  <div id="importPreviewSummary" class="import-preview-summary"></div>
+                  <div class="table-container import-preview-table-wrap">
+                    <table class="student-table import-preview-table">
+                      <thead>
+                        <tr>
+                          <th>RUT</th>
+                          <th>Nombre</th>
+                          <th>Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody id="importPreviewBody"></tbody>
+                    </table>
+                  </div>
+                </section>
+                <div id="importSuccessMessage" class="import-status-msg" hidden></div>
+                <div id="importValidationMessage" class="import-validation-msg" hidden></div>
+              </div>
+
+              <div class="docente-panel-card students-list-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                  <div>
+                    <h3 style="margin: 0;">Estudiantes registrados</h3>
+                    <p class="muted-small" style="margin: 4px 0 0;">Estudiantes autorizados para ingresar y participar en cuentos del curso.</p>
+                  </div>
+                  <div class="student-filter-bar">
+                    <span class="muted-small" style="font-weight: 700;">Filtrar:</span>
+                    <input id="studentSearchInput" type="search" placeholder="Nombre o RUT" />
+                    <select id="filterNivel" style="padding: 4px; border-radius: 4px; border: 2px solid var(--line); font-size: 0.85rem;">
+                      <option value="Todos">Nivel</option>
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                      <option value="6">6</option>
+                      <option value="7">7</option>
+                      <option value="8">8</option>
+                    </select>
+                    <select id="filterLetra" style="padding: 4px; border-radius: 4px; border: 2px solid var(--line); font-size: 0.85rem;">
+                      <option value="Todas">Letra</option>
+                      <option value="A">A</option>
+                      <option value="B">B</option>
+                      <option value="C">C</option>
+                    </select>
+                    <select id="studentStatusFilter">
+                      <option value="Todos">Estado</option>
+                      <option value="Activo">Activo</option>
+                      <option value="Duplicado">Duplicado</option>
+                      <option value="Incompleto">Incompleto</option>
+                    </select>
+                    <select id="studentSortSelect">
+                      <option value="name">A-Z</option>
+                      <option value="date">Fecha de registro</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="table-container">
+                  <table class="student-table">
+                    <thead>
+                      <tr>
+                        <th>RUT</th>
+                        <th style="width: 25%;">Nombre</th>
+                        <th>Curso</th>
+                        <th>Cuentos</th>
+                        <th>Promedio Nota</th>
+                        <th>Retro. Pendientes</th>
+                        <th style="width: auto; text-align: center; white-space: nowrap;">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody id="studentsTableBody">
+                      <tr>
+                        <td colspan="7" class="text-center">Cargando lista de alumnos...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <section class="danger-zone admin-danger-zone" aria-labelledby="dangerCourseTitle">
+              <div>
+                <p class="eyebrow">Administraci&oacute;n avanzada</p>
+                <h3 id="dangerCourseTitle">Zona de riesgo del curso</h3>
+                <p>Borrar curso seleccionado desactiva estudiantes asociados al filtro activo sin borrar sus registros. Verifica el curso antes de continuar.</p>
+              </div>
+              <button id="deleteCourseBtn" class="secondary-button danger-btn" type="button" title="Eliminar curso seleccionado">🗑️ Borrar curso seleccionado</button>
+            </section>
+            <section id="staffManagementPanel" class="docente-panel-card admin-only-panel" aria-labelledby="staffManagementTitle" hidden>
+              <div class="section-heading">
+                <div>
+                  <p class="muted">Permisos del equipo</p>
+                  <h3 id="staffManagementTitle">Añadir admin o docente</h3>
+                  <p class="muted-small">Crea manualmente una cuenta de equipo con nombre y RUT. El acceso usará el correo generado con dominio docente.</p>
+                </div>
+              </div>
+              <form id="staffManagementForm" class="story-form staff-management-form" autocomplete="off">
+                <label>
+                  Nombre
+                  <input id="staffNameInput" type="text" maxlength="80" placeholder="Ej: Marcela Rojas" required />
+                </label>
+                <label>
+                  RUT
+                  <input id="staffRutInput" type="text" maxlength="20" placeholder="Ej: 12345678-9" required />
+                </label>
+                <label>
+                  Perfil
+                  <select id="staffRoleSelect" required>
+                    <option value="teacher">Docente</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                </label>
+                <div class="actions">
+                  <button id="saveStaffUserBtn" class="primary-button compact-button" type="submit">Guardar perfil</button>
+                </div>
+              </form>
+              <div id="staffManagementMessage" class="import-status-msg" hidden></div>
+            </section>
+            <section id="historyPanel" class="docente-panel-card admin-log-card" aria-labelledby="adminLogTitle">
+              <div class="section-heading">
+                <div>
+                  <p class="muted">Historial administrativo</p>
+                  <h3 id="adminLogTitle">Registro de acciones cr&iacute;ticas</h3>
+                </div>
+                <button id="refreshAdminLogBtn" class="secondary-button compact-button" type="button">Actualizar historial</button>
+              </div>
+              <div id="adminActionLogList" class="admin-action-log-list" aria-live="polite">
+                <p class="muted-small">A&uacute;n no hay acciones administrativas registradas.</p>
+              </div>
+            </section>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="nameDialog" class="name-dialog login-dialog">
+      <div class="login-wrapper">
+        <!-- Step 1: Selection of Role -->
+        <div id="loginStepRole" class="login-step">
+          <h2>Ingresar a Cuentos</h2>
+          <p>Elige tu tipo de perfil para ingresar:</p>
+          <div class="role-selection-buttons">
+            <button id="selectEstudianteBtn" class="primary-button role-btn" type="button">Soy Estudiante</button>
+            <button id="selectDocenteBtn" class="secondary-button role-btn" type="button">Soy Docente administrador</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Student Login -->
+        <form id="loginFormEstudiante" class="login-step story-form" autocomplete="off" hidden>
+          <h2>Ingreso Estudiante</h2>
+          <label>
+            RUT o Correo
+            <input id="studentRutInput" name="rut" type="text" maxlength="80" placeholder="Ej: 12345678-9@cuentos.cl" autocomplete="off" required />
+          </label>
+          <label>
+            Clave Estudiantil
+            <div class="password-container">
+              <input id="studentCodeInput" name="code" type="password" placeholder="Ingresa clave del curso" autocomplete="new-password" required />
+              <button type="button" class="toggle-password-btn" aria-label="Mostrar contraseña" data-target="studentCodeInput">👁️</button>
+            </div>
+          </label>
+          <div id="studentLoginError" class="login-error-msg" hidden></div>
+          <div class="actions">
+            <button class="primary-button" type="submit">Entrar</button>
+            <button id="backFromStudentBtn" class="secondary-button" type="button">Volver</button>
+          </div>
+        </form>
+
+        <!-- Step 3: Teacher Login -->
+        <form id="loginFormDocente" class="login-step story-form" autocomplete="off" hidden>
+          <h2>Ingreso Docente administrador</h2>
+          <label>
+            RUT o Correo Docente
+            <input id="docenteRutInput" name="docenteRut" type="text" maxlength="80" placeholder="Ej: 12345678-9@docentes.cl" autocomplete="off" required />
+          </label>
+          <label>
+            Clave Docente
+            <div class="password-container">
+              <input id="docenteCodeInput" name="docenteCode" type="password" placeholder="Ingresa clave docente" autocomplete="new-password" required />
+              <button type="button" class="toggle-password-btn" aria-label="Mostrar contraseña" data-target="docenteCodeInput">👁️</button>
+            </div>
+          </label>
+          <div id="docenteLoginError" class="docente-error-msg" hidden></div>
+          <div class="actions">
+            <button class="primary-button" type="submit">Entrar</button>
+            <button id="backFromDocenteBtn" class="secondary-button" type="button">Volver</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <template id="storyTemplate">
+      <article class="story-card" tabindex="0" role="button" aria-label="Abrir cuento">
+        <div class="story-card-header">
+          <div>
+            <h3></h3>
+            <p class="story-meta"></p>
+          </div>
+          <span class="status-badge" data-status-badge>Publicado</span>
+        </div>
+        <dl class="story-admin-meta">
+          <div><dt>Curso</dt><dd data-story-course>-</dd></div>
+          <div><dt>Fecha</dt><dd data-story-date>-</dd></div>
+          <div><dt>Votos</dt><dd data-story-votes>0</dd></div>
+        </dl>
+        <div class="story-score-row">
+          <div class="stars-display" aria-label="Votos del cuento"></div>
+          <span class="rating-summary"></span>
+          <div class="rating-question">
+            <p>&iquest;Cu&aacute;ntas estrellas le das a este cuento?</p>
+            <div class="rating-options" aria-label="Puntuar cuento"></div>
+          </div>
+        </div>
+        <div class="card-actions-row">
+          <button class="read-story-button" type="button">Leer cuento</button>
+          <button class="info-story-button secondary-button compact-button" type="button" hidden>Ver detalles</button>
+          
+          <button class="feedback-story-button secondary-button compact-button" type="button" hidden>Agregar retroalimentación</button>
+          
+          <button class="report-story-button secondary-button compact-button" type="button" hidden>Reportar a administrador</button>
+          <button class="delete-story-button delete-button danger-btn" type="button" hidden>Eliminar cuento</button>
+        </div>
+      </article>
+    </template>
+
+    <dialog id="storyDialog" class="story-dialog">
+      <article class="story-detail-card">
+        <div class="story-dialog-bar">
+          <div>
+            <p id="dialogStoryMeta" class="muted"></p>
+            <h2 id="dialogStoryTitle"></h2>
+          </div>
+          <button id="closeStoryBtn" class="icon-button" type="button" aria-label="Cerrar cuento">X</button>
+        </div>
+        <div id="dialogStars" class="stars-display readonly-stars" aria-label="Puntaje del cuento"></div>
+        <p id="dialogRatingSummary" class="rating-summary"></p>
+        <p id="dialogStoryBody" class="dialog-story-body"></p>
+        <div id="dialogStoryFile" class="story-file"></div>
+        
+        <!-- Sección de Retroalimentación y Evaluación Pedagógica (Privada) -->
+        <div id="dialogPedagogyBox" class="pedagogy-box" hidden>
+          <div class="pedagogy-grade-badge" id="dialogPedagogyGradeWrap" hidden>
+            <span>Nota:</span>
+            <strong id="dialogPedagogyGrade">-</strong>
+          </div>
+          <div id="dialogPedagogyFeedbackWrap" hidden>
+            <h4 style="margin-top: 0; margin-bottom: 8px;">Retroalimentación Pedagógica</h4>
+            <div class="feedback-item"><strong>Fortalezas:</strong> <p id="dialogFeedbackStrengthsText" style="margin: 2px 0 6px 6px; color: var(--text-muted); font-size: 0.88rem;"></p></div>
+            <div class="feedback-item"><strong>Aspectos por mejorar:</strong> <p id="dialogFeedbackToImproveText" style="margin: 2px 0 6px 6px; color: var(--text-muted); font-size: 0.88rem;"></p></div>
+            <div class="feedback-item"><strong>Sugerencias:</strong> <p id="dialogFeedbackSuggestionsText" style="margin: 2px 0 6px 6px; color: var(--text-muted); font-size: 0.88rem;"></p></div>
+            <div class="feedback-item"><strong>Comentario final:</strong> <p id="dialogFeedbackGeneralText" style="margin: 2px 0 0 6px; color: var(--text-muted); font-size: 0.88rem; font-style: italic;"></p></div>
+          </div>
+        </div>
+
+        <div class="story-actions">
+          <button id="dialogShareBtn" class="share-button" type="button">COMPARTIR cuento</button>
+          <button id="dialogInfoBtn" class="secondary-button" type="button" hidden>Ver detalles</button>
+          
+          <button id="dialogFeedbackBtn" class="secondary-button" type="button">Agregar retroalimentación general</button>
+          <button id="dialogParagraphCommentBtn" class="secondary-button" type="button">Comentar párrafo</button>
+          <button id="dialogGradeBtn" class="secondary-button" type="button" hidden>Calificar cuento</button>
+          <button id="dialogFeatureBtn" class="secondary-button" type="button" hidden>Destacar como ejemplo</button>
+          <button id="dialogReportBtn" class="secondary-button" type="button" hidden>Reportar a administrador</button>
+          <button id="dialogDeleteBtn" class="delete-button" type="button" hidden>ELIMINAR cuento</button>
+        </div>
+        <section class="comments-section" aria-label="Comentarios del cuento">
+          <div class="comments-header">
+            <div>
+              <span>Conversaci&oacute;n lectora</span>
+              <h4>Comentarios <strong id="dialogCommentsCount">0</strong></h4>
+            </div>
+          </div>
+          <form id="dialogCommentForm" class="comment-form">
+            <label>
+              Opini&oacute;n o sugerencia
+              <textarea id="dialogCommentInput" class="comment-input" rows="2" maxlength="600" placeholder="Escribe qu&eacute; te gust&oacute;, una pregunta o qu&eacute; cambiar&iacute;as del final..." required></textarea>
+            </label>
+            <button class="secondary-button comment-button" type="submit">Enviar comentario</button>
+          </form>
+          <div id="dialogCommentsList" class="comments-list"></div>
+        </section>
+      </article>
+    </dialog>
+
+    <!-- Paragraph Comment Dialog -->
+    <dialog id="paragraphCommentDialog" class="story-dialog">
+      <article class="story-detail-card">
+        <div class="story-dialog-bar">
+          <div>
+            <h3>Comentario de párrafo</h3>
+          </div>
+          <button id="closeParagraphCommentBtn" class="icon-button" type="button" aria-label="Cerrar">X</button>
+        </div>
+        <form id="paragraphCommentForm" class="comment-form">
+          <label>
+            Párrafo (índice):
+            <input id="paragraphIndexInput" type="number" min="0" placeholder="0" required />
+          </label>
+          <label>
+            Comentario:
+            <textarea id="paragraphCommentInput" rows="3" maxlength="600" placeholder="Escribe tu comentario" required></textarea>
+          </label>
+          <button class="secondary-button comment-button" type="submit">Comentar</button>
+        </form>
+      </article>
+    </dialog>
+
+    <!-- Modal Oráculo 3D -->
+    <dialog id="storyInfoDialog" class="story-dialog">
+      <article class="story-detail-card story-info-card">
+        <div class="story-dialog-bar">
+          <div>
+            <p class="muted">Informaciones del cuento</p>
+            <h2 id="storyInfoTitle">Datos pedagógicos y administrativos</h2>
+          </div>
+          <button id="closeStoryInfoBtn" class="icon-button" type="button" aria-label="Cerrar informaciones">X</button>
+        </div>
+        <div id="storyInfoContent" class="story-info-content"></div>
+      </article>
+    </dialog>
+
+    <dialog id="confirmDialog" class="confirm-dialog">
+      <article class="confirm-card">
+        <p class="eyebrow">Confirmaci&oacute;n requerida</p>
+        <h3 id="confirmDialogTitle">Confirmar acci&oacute;n</h3>
+        <p id="confirmDialogMessage"></p>
+        <p id="confirmDialogSecondary" class="confirm-secondary"></p>
+        <div id="confirmReasonGroup" class="confirm-field-group" hidden>
+          <label>
+            Motivo de la acci&oacute;n
+            <select id="confirmReasonSelect">
+              <option value="">Seleccionar motivo</option>
+              <option value="Error de publicaci&oacute;n">Error de publicaci&oacute;n</option>
+              <option value="Contenido duplicado">Contenido duplicado</option>
+              <option value="Solicitud del estudiante">Solicitud del estudiante</option>
+              <option value="Contenido inapropiado">Contenido inapropiado</option>
+              <option value="Prueba o cuento de demostraci&oacute;n">Prueba o cuento de demostraci&oacute;n</option>
+              <option value="Otro motivo">Otro motivo</option>
+            </select>
+          </label>
+          <label id="confirmReasonOtherWrap" hidden>
+            Comentario breve
+            <textarea id="confirmReasonOther" rows="3" maxlength="180" placeholder="Describe brevemente el motivo"></textarea>
+          </label>
+        </div>
+        <div id="confirmPhraseGroup" class="confirm-field-group" hidden>
+          <label>
+            Para confirmar, escribe <strong id="confirmPhraseExpected">ELIMINAR</strong>
+            <input id="confirmPhraseInput" type="text" autocomplete="off" />
+          </label>
+        </div>
+        <div class="confirm-actions">
+          <button id="confirmCancelBtn" class="secondary-button" type="button">Cancelar</button>
+          <button id="confirmAcceptBtn" class="secondary-button danger-btn" type="button">Confirmar</button>
+        </div>
+      </article>
+    </dialog>
+
+    <!-- Dialog para Retroalimentación General -->
+    <dialog id="feedbackDialog" class="story-dialog">
+      <article class="story-detail-card">
+        <div class="story-dialog-bar">
+          <div>
+            <p class="muted">Retroalimentación Formativa</p>
+            <h3>Agregar retroalimentación general</h3>
+          </div>
+          <button id="closeFeedbackBtn" class="icon-button" type="button" aria-label="Cerrar">X</button>
+        </div>
+        <form id="feedbackForm" class="story-form">
+          <label>
+            <strong>Fortalezas del cuento</strong>
+            <textarea id="feedbackStrengths" rows="3" placeholder="¿Qué aspectos destacan positivamente en el cuento?" required></textarea>
+          </label>
+          <label>
+            <strong>Aspectos por mejorar</strong>
+            <textarea id="feedbackToImprove" rows="3" placeholder="¿Qué partes necesitan mayor atención o desarrollo?" required></textarea>
+          </label>
+          <label>
+            <strong>Sugerencias específicas</strong>
+            <textarea id="feedbackSuggestions" rows="3" placeholder="Ideas o ejercicios prácticos para que el alumno trabaje" required></textarea>
+          </label>
+          <label>
+            <strong>Comentario final de aliento</strong>
+            <textarea id="feedbackGeneral" rows="3" placeholder="Mensaje de apoyo pedagógico" required></textarea>
+          </label>
+          <div class="confirm-actions">
+            <button id="cancelFeedbackBtn" class="secondary-button" type="button">Cancelar</button>
+            <button type="submit" class="primary-button">Guardar retroalimentación</button>
+          </div>
+        </form>
+      </article>
+    </dialog>
+
+    <!-- Dialog para Calificar Cuento -->
+    <dialog id="gradeDialog" class="story-dialog">
+      <article class="story-detail-card">
+        <div class="story-dialog-bar">
+          <div>
+            <p class="muted">Evaluación Sumativa (Privada)</p>
+            <h3>Calificar cuento</h3>
+          </div>
+          <button id="closeGradeBtn" class="icon-button" type="button" aria-label="Cerrar">X</button>
+        </div>
+        <form id="gradeForm" class="story-form">
+          <label>
+            <strong>Calificación (Escala Chilena: 1.0 - 7.0)</strong>
+            <input id="gradeValue" type="number" min="1.0" max="7.0" step="0.1" placeholder="Ej: 6.5" required />
+          </label>
+          <label>
+            <strong>Comentario de la calificación</strong>
+            <textarea id="gradeComment" rows="3" placeholder="Comentarios justificando la nota asignada..." required></textarea>
+          </label>
+          <div class="confirm-actions">
+            <button id="cancelGradeBtn" class="secondary-button" type="button">Cancelar</button>
+            <button type="submit" class="primary-button">Guardar calificación</button>
+          </div>
+        </form>
+      </article>
+    </dialog>
+
+    <!-- Dialog para Comentario por Párrafo -->
+    <dialog id="paragraphCommentDialog" class="story-dialog">
+      <article class="story-detail-card">
+        <div class="story-dialog-bar">
+          <div>
+            <p class="muted">Comentario Pedagógico de Fragmento</p>
+            <h3>Comentar párrafo</h3>
+          </div>
+          <button id="closeParagraphCommentBtn" class="icon-button" type="button" aria-label="Cerrar">X</button>
+        </div>
+        <div class="paragraph-preview-box">
+          <strong>Fragmento seleccionado:</strong>
+          <p id="paragraphPreviewText" style="font-style: italic; margin-top: 6px; padding-left: 8px; border-left: 3px solid var(--accent);"></p>
+        </div>
+        <form id="paragraphCommentForm" class="story-form" style="margin-top: 12px;">
+          <label>
+            <strong>Comentario</strong>
+            <textarea id="paragraphCommentText" rows="3" placeholder="Escribe una sugerencia u observación sobre esta parte..." required></textarea>
+          </label>
+          <div class="confirm-actions">
+            <button id="cancelParagraphCommentBtn" class="secondary-button" type="button">Cancelar</button>
+            <button type="submit" class="primary-button">Guardar comentario</button>
+          </div>
+        </form>
+      </article>
+    </dialog>
+
+    <!-- Dialog para Perfil Pedagógico del Estudiante -->
+    <dialog id="studentDetailsDialog" class="story-dialog">
+      <article class="story-detail-card">
+        <div class="story-dialog-bar">
+          <div>
+            <p class="muted">Perfil Pedagógico del Estudiante</p>
+            <h3 id="studentDetailsName">Nombre del Estudiante</h3>
+          </div>
+          <button id="closeStudentDetailsBtn" class="icon-button" type="button" aria-label="Cerrar">X</button>
+        </div>
+        <div class="student-meta-info" style="margin-top: 10px; display: flex; gap: 16px; flex-wrap: wrap;">
+          <div><strong>Curso:</strong> <span id="studentDetailsCourse">-</span></div>
+          <div><strong>RUT:</strong> <span id="studentDetailsRut">-</span></div>
+          <div><strong>Cuentos creados:</strong> <span id="studentDetailsCount">0</span></div>
+          <div><strong>Promedio Notas:</strong> <span id="studentDetailsAverage">-</span></div>
+        </div>
+        
+        <h4 style="margin-top: 20px;">Historial de Cuentos</h4>
+        <div class="table-container" style="max-height: 300px; overflow-y: auto; margin-top: 8px;">
+          <table class="student-table" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Cuento</th>
+                <th>Fecha</th>
+                <th>Calificación</th>
+                <th>Retroalimentación</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="studentDetailsStoriesBody">
+              <!-- Cuentos del estudiante -->
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </dialog>
+
+    <div id="oracleModal" class="oracle-modal" hidden>
+      <div class="oracle-modal-content">
+        <button id="closeOracleBtn" class="oracle-close-btn" aria-label="Cerrar Oráculo">×</button>
+        <iframe data-src="or_culo_de_historias_3d.html" class="oracle-iframe" title="Oráculo del Destino"></iframe>
+      </div>
+    </div>
+
+
+    <!-- Popover de Corrección Ortográfica -->
+    <div id="spellPopover" class="spell-popover" hidden>
+      <div class="spell-popover-header">
+        <span class="spell-popover-title">Quizá quisiste decir...</span>
+        <button id="spellPopoverClose" class="spell-popover-x" type="button">×</button>
+      </div>
+      <div id="spellSuggestions" class="spell-suggestions"></div>
+      <button id="spellKeepBtn" class="spell-keep-btn" type="button">Mantener palabra</button>
+    </div>
+
+    <!-- Modal de Detalles de Corrección -->
+    <div id="spellDetailsModal" class="spell-details-modal" hidden>
+      <div class="spell-details-card">
+        <div class="spell-details-header">
+          <h3>📋 Detalles de escritura</h3>
+          <button id="spellDetailsClose" class="spell-popover-x" type="button">×</button>
+        </div>
+        <div id="spellDetailsList" class="spell-details-list"></div>
+        <button id="spellDetailsExit" class="primary-button" type="button" style="width:100%;margin-top:12px;">Cerrar</button>
+      </div>
+    </div>
+
+    <script defer src="app.js?v=pergaminos-store-22"></script>
+  </body>
+</html>

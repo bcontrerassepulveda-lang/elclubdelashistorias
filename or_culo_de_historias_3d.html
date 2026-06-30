@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Oráculo del Destino | StoryTelling 3D</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js para el motor 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <!-- Configuración personalizada de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'title': ['Cinzel', 'serif'],
+                        'body': ['Lora', 'serif'],
+                    },
+                    colors: {
+                        'mystic-dark': '#070714',     // Azul oscuro espacial profundo
+                        'mystic-card': '#11132d',     // Base azul-morado oscuro
+                        'mystic-pink': '#ff2a8d',     // Rosa neón brillante
+                        'mystic-blue': '#00f0ff',     // Cian/azul eléctrico neón
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0d0b2e; width: 100%; height: 100%; }
+        
+        /* Efecto de brillo de neón rosa/azul para las cartas y elementos */
+        .pink-glow {
+            box-shadow: 0 0 35px rgba(255, 42, 141, 0.3), inset 0 0 15px rgba(255, 42, 141, 0.15);
+        }
+        .text-glow-pink {
+            text-shadow: 0 0 12px rgba(255, 42, 141, 0.6);
+        }
+        .text-glow-blue {
+            text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+        }
+
+        @media (max-width: 640px) {
+            body { height: auto; min-height: 100dvh; overflow-x: hidden; overflow-y: auto; }
+            #menu-screen {
+                position: absolute !important;
+                min-height: 100dvh;
+                height: auto;
+                justify-content: flex-start;
+                overflow-y: auto;
+                padding: 4.7rem .9rem 1.25rem !important;
+            }
+            #menu-screen > div { gap: 1rem !important; }
+            #menu-screen .space-y-4 { margin: 0; }
+            #menu-screen h1 { font-size: 2.2rem !important; line-height: 1.05; }
+            #menu-screen .text-lg { font-size: 1rem !important; }
+            #menu-screen .grid {
+                gap: .65rem !important;
+                margin-top: 0 !important;
+                padding-inline: 0 !important;
+            }
+            #menu-screen .grid > button {
+                min-height: 104px !important;
+                padding: .9rem 1rem !important;
+                flex-direction: row !important;
+                justify-content: flex-start !important;
+                gap: 1rem;
+                text-align: left !important;
+            }
+            #menu-screen .grid > button > div:nth-child(2) {
+                margin: 0 !important;
+                font-size: 2.25rem !important;
+                flex: 0 0 auto;
+            }
+            #menu-screen .grid h3 { font-size: 1rem !important; }
+            #menu-screen .grid p { margin-top: .2rem !important; }
+            #menu-screen > div > p:last-child { margin-top: 0 !important; }
+            #result-overlay { overflow-y: auto; justify-content: flex-start; padding-top: 4.5rem; }
+            #final-card { flex: 0 0 auto; max-width: 300px; }
+        }
+    </style>
+</head>
+<body class="text-slate-200 font-body selection:bg-mystic-pink selection:text-mystic-dark">
+
+    <!-- Contenedor del Lienzo 3D -->
+    <div id="canvas-container" class="fixed inset-0 z-0"></div>
+
+    <!-- PANTALLA 1: MENU PRINCIPAL DE BIENVENIDA -->
+    <div id="menu-screen" class="fixed inset-0 z-20 flex flex-col items-center justify-center p-6 bg-transparent transition-all duration-700 ease-out">
+        <div class="max-w-4xl w-full flex flex-col items-center text-center gap-10">
+            
+            <!-- Cabecera de la Bienvenida -->
+            <div class="space-y-4">
+                <div class="text-mystic-blue font-title text-sm tracking-[0.3em] uppercase text-glow-blue">El Creador de Mundos</div>
+                <h1 class="text-5xl sm:text-7xl font-title font-bold text-transparent bg-clip-text bg-gradient-to-b from-white via-mystic-pink to-fuchsia-700 drop-shadow-lg pb-2">
+                    Oráculo del Destino
+                </h1>
+                <p class="text-slate-300 text-lg sm:text-2xl font-body italic max-w-2xl mx-auto px-4">
+                    "El dado de la suerte elegirá el destino de la trama"
+                </p>
+                <div class="w-32 h-0.5 bg-gradient-to-r from-transparent via-mystic-pink to-transparent mx-auto mt-4"></div>
+            </div>
+
+            <!-- Opciones del Menú (Categorías de Dados) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full px-4 sm:px-12 mt-4">
+                
+                <!-- Tarjeta: Personajes -->
+                <button onclick="seleccionarCategoria('personajes')" class="group relative bg-slate-950/60 hover:bg-slate-900/80 p-8 rounded-3xl border border-slate-800 hover:border-mystic-pink/60 transition-all duration-300 transform hover:-translate-y-2 flex flex-col items-center justify-between text-center min-h-[220px] shadow-2xl backdrop-blur-sm">
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-mystic-pink/5 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">🧚‍♀️</div>
+                    <div>
+                        <h3 class="font-title text-xl font-bold text-mystic-pink group-hover:text-pink-400 text-glow-pink">Personajes</h3>
+                        <p class="text-xs text-slate-400 mt-2 italic">Héroes, villanos y aliados que liderarán el drama.</p>
+                    </div>
+                </button>
+
+                <!-- Tarjeta: Escenarios -->
+                <button onclick="seleccionarCategoria('escenarios')" class="group relative bg-slate-950/60 hover:bg-slate-900/80 p-8 rounded-3xl border border-slate-800 hover:border-mystic-blue/60 transition-all duration-300 transform hover:-translate-y-2 flex flex-col items-center justify-between text-center min-h-[220px] shadow-2xl backdrop-blur-sm">
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-mystic-blue/5 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">🏜️</div>
+                    <div>
+                        <h3 class="font-title text-xl font-bold text-mystic-blue group-hover:text-cyan-400 text-glow-blue">Escenarios</h3>
+                        <p class="text-xs text-slate-400 mt-2 italic">Lugares inhóspitos y entornos donde transcurre la acción.</p>
+                    </div>
+                </button>
+
+                <!-- Tarjeta: Objetos -->
+                <button onclick="seleccionarCategoria('objetos')" class="group relative bg-slate-950/60 hover:bg-slate-900/80 p-8 rounded-3xl border border-slate-800 hover:border-myst-pink/60 transition-all duration-300 transform hover:-translate-y-2 flex flex-col items-center justify-between text-center min-h-[220px] shadow-2xl backdrop-blur-sm">
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-fuchsia-500/5 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">🪔</div>
+                    <div>
+                        <h3 class="font-title text-xl font-bold text-fuchsia-400 group-hover:text-fuchsia-300">Objetos</h3>
+                        <p class="text-xs text-slate-400 mt-2 italic">Artefactos clave, misterios y desencadenantes narrativos.</p>
+                    </div>
+                </button>
+
+            </div>
+
+            <p class="text-xs text-slate-500 uppercase tracking-widest mt-4">
+                Elige un aspecto para comenzar la simulación
+            </p>
+        </div>
+    </div>
+
+    <!-- PANTALLA 2: CONTROLES DEL JUEGO (Lanzar Dado) -->
+    <main id="main-ui" class="fixed inset-0 z-10 flex flex-col items-center justify-between p-4 sm:p-8 pointer-events-none opacity-0 transition-opacity duration-500">
+        
+        <!-- Cabecera de la Categoría Activa -->
+        <header class="text-center mt-4 sm:mt-6 pointer-events-auto max-w-[90%] sm:max-w-lg mx-auto">
+            <div class="flex items-center justify-center gap-3 flex-wrap">
+                <span id="header-category-icon" class="text-3xl sm:text-4xl leading-none">✨</span>
+                <h1 id="header-category-title" class="text-2xl sm:text-4xl font-title font-bold text-transparent bg-clip-text bg-gradient-to-r from-white via-mystic-pink to-mystic-blue drop-shadow-sm leading-tight">
+                    Categoría
+                </h1>
+            </div>
+            <p id="header-category-desc" class="text-slate-300 text-xs sm:text-sm italic mt-2">
+                Cargando...
+            </p>
+        </header>
+
+        <!-- Botones y Controles inferiores -->
+        <div class="pb-6 flex flex-col sm:flex-row items-center gap-4 pointer-events-auto">
+            <!-- Botón Volver al Menú Principal -->
+            <button onclick="volverAlMenu()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-title text-xs sm:text-sm px-6 py-3 rounded-full border border-slate-600 hover:border-slate-500 transition-all duration-300 flex items-center gap-2 shadow-lg">
+                ⬅ Volver al Menú
+            </button>
+            
+            <!-- Botón de Lanzar Dado -->
+            <button id="roll-btn" onclick="iniciarTirada()" class="relative overflow-hidden group bg-gradient-to-r from-mystic-pink to-fuchsia-600 hover:from-pink-500 hover:to-fuchsia-500 text-white font-bold font-title text-base sm:text-lg py-3 px-10 rounded-full shadow-[0_0_25px_rgba(255,42,141,0.4)] transition-all duration-300 transform hover:scale-105 active:scale-95">
+                <span class="relative z-10 flex items-center gap-2">
+                    🎲 Lanzar Dado
+                </span>
+                <div class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 to-transparent group-hover:animate-[shimmer_1.5s_infinite] z-0"></div>
+            </button>
+        </div>
+    </main>
+
+    <!-- Overlay de Resultado (La Ficha Revelada en Zoom) -->
+    <div id="result-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center hidden opacity-0 transition-opacity duration-700 bg-black/60 p-4">
+        
+        <div id="final-card" class="relative w-full aspect-[3/4] max-w-[340px] pink-glow rounded-3xl bg-gradient-to-br from-slate-950 to-mystic-card border-2 border-mystic-pink/40 flex flex-col items-center justify-between p-1 overflow-hidden transform scale-90 transition-transform duration-700 delay-100">
+            
+            <!-- Fondo superior decorativo de la carta -->
+            <div class="w-full h-1/3 bg-slate-900 rounded-t-3xl absolute top-0 left-0 z-0 border-b border-slate-800"></div>
+
+            <!-- Contenido del personaje / escenario / objeto -->
+            <div class="relative z-10 flex flex-col items-center w-full h-full p-5">
+                
+                <!-- Categoría / Emoji -->
+                <div id="char-emoji" class="text-5xl bg-mystic-dark p-3 rounded-full border border-slate-800 shadow-2xl -mt-2 z-20">
+                    ✨
+                </div>
+
+                <!-- Imagen del Elemento Elegido -->
+                <div class="w-44 h-44 mt-4 bg-mystic-dark rounded-full border-4 border-mystic-card shadow-inner overflow-hidden relative">
+                    <img id="char-image" src="" alt="Elemento" class="w-full h-full object-cover bg-slate-200 transition-opacity duration-500 opacity-0">
+                </div>
+
+                <!-- Info del Elemento Elegido -->
+                <div class="mt-6 flex flex-col flex-grow w-full items-center text-center justify-center space-y-3">
+                    <h2 id="char-name" class="text-2xl sm:text-3xl font-title font-bold text-transparent bg-clip-text bg-gradient-to-r from-white via-mystic-pink to-mystic-blue drop-shadow-md text-glow-pink">
+                        Nombre
+                    </h2>
+                    <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-mystic-pink to-transparent rounded-full"></div>
+                    <p id="char-desc" class="text-sm sm:text-base text-slate-300 leading-relaxed px-4 pb-2">
+                        Descripción...
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Acción de la Ficha -->
+        <div class="mt-4 flex flex-row items-center justify-center gap-3 flex-wrap">
+            <button onclick="reiniciarEscena()" class="bg-gradient-to-r from-mystic-pink to-fuchsia-600 hover:from-pink-500 hover:to-fuchsia-500 text-white font-bold font-title px-6 py-3 rounded-full transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg shadow-mystic-pink/30">
+                🎲 Lanzar de Nuevo
+            </button>
+            <button onclick="volverMenuDesdeResultado()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-title px-6 py-3 rounded-full transition-colors duration-300 border border-slate-600 hover:border-slate-500 transform hover:scale-105 active:scale-95 shadow-lg">
+                ⬅ Volver al Menú
+            </button>
+        </div>
+    </div>
+
+    <!-- Overlay de Éxito al Guardar -->
+    <div id="save-success-overlay" class="fixed inset-0 z-[60] flex items-center justify-center hidden opacity-0 transition-opacity duration-500 bg-black/60 p-4">
+        <div class="pink-glow bg-slate-900 border border-mystic-pink rounded-3xl p-8 sm:p-12 text-center transform scale-90 transition-transform duration-500 shadow-2xl flex flex-col items-center gap-4">
+            <div class="text-5xl animate-bounce">✨</div>
+            <h2 class="text-2xl sm:text-3xl font-title font-bold text-transparent bg-clip-text bg-gradient-to-r from-white via-mystic-pink to-mystic-blue drop-shadow-md text-glow-pink">
+                ¡Guardado en tus Descubrimientos!
+            </h2>
+            <p class="text-slate-300 italic text-sm mt-2">Ya está disponible en tu mesa de escritura.</p>
+        </div>
+    </div>
+
+    <style>
+        @keyframes shimmer {
+            100% { transform: translateX(100%); }
+        }
+    </style>
+
+    <script>
+        // --- BASE DE DATOS DE CATEGORÍAS ---
+        const databases = {
+            personajes: [
+                { name: "El Hada", emoji: "🧚‍♀️", desc: "Una criatura de los bosques profundos, portadora de magia antigua. Sus intenciones rara vez son lo que parecen.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Fairy&backgroundColor=b6e3f4&hair=long16&eyes=variant12" },
+                { name: "El Soldado", emoji: "🪖", desc: "Marcado por mil batallas. Su lealtad ha sido puesta a prueba tantas veces como el filo de su espada.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Soldier&backgroundColor=c0aede&hair=short02&features=scar" },
+                { name: "El Rey", emoji: "👑", desc: "Un monarca que carga con el peso de un reino fracturado. Su corona brilla con oro, pero sus manos están manchadas.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=King&backgroundColor=ffdfbf&hair=short05&accessories=glasses" },
+                { name: "El Niño", emoji: "👦", desc: "Inocente pero con una percepción única. Ve monstruos donde los adultos ven sombras.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Child&backgroundColor=ffd5dc&hair=short01&eyes=variant02" },
+                { name: "El Anciano", emoji: "🧓", desc: "Un guardián de la historia. Su mente es un vasto laberinto de conocimientos perdidos and advertencias.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Elder&backgroundColor=d1d5db&hair=short08&eyes=variant04" },
+                { name: "El Gigante", emoji: "👹", desc: "Incomprendido por su tamaño colosal. Puede mover montañas enteras, pero tiene un corazón melancólico.", image: "https://api.dicebear.com/7.x/adventurer-neutral/svg?seed=Giant&backgroundColor=fca5a5&eyes=variant06&mouth=variant08" },
+                { name: "La Bruja", emoji: "🧙‍♀️", desc: "Desterrada de la sociedad. Domina las artes arcanas. Toda su ayuda tiene un precio oculto.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Witch&backgroundColor=c4b5fd&hair=long05&features=birthmark" },
+                { name: "El Caballero", emoji: "🤺", desc: "Atado por un código de honor que se interpone en su camino. Su armadura esconde profundas cicatrices.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Knight&backgroundColor=94a3b8&hair=short04" },
+                { name: "La Sirena", emoji: "🧜‍♀️", desc: "Soberana de las corrientes abisales. Su voz puede calmar tormentas o hundir armadas enteras.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Mermaid&backgroundColor=67e8f9&hair=long01&eyes=variant05" },
+                { name: "El Vampiro", emoji: "🧛‍♂️", desc: "Un depredador sofisticado que lucha eternamente entre su sed y el recuerdo de su humanidad.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Vampire&backgroundColor=fda4af&hair=short11&mouth=variant05" },
+                { name: "El Pirata", emoji: "🏴‍☠️", desc: "Amante de la libertad absoluta. Su brújula nunca apunta al norte, sino hacia su perdición o gloria.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Pirate&backgroundColor=fcd34d&hair=short12&accessories=eyepatch" },
+                { name: "El Alienígena", emoji: "👽", desc: "Náufrago de las estrellas. Observa a la humanidad con fría curiosidad mientras repara su nave.", image: "https://api.dicebear.com/7.x/bottts/svg?seed=Alien&backgroundColor=86efac&eyes=bulging" },
+                { name: "El Robot", emoji: "🤖", desc: "Una reliquia que ha despertado recientemente. Busca su directriz en un mundo que ya no comprende.", image: "https://api.dicebear.com/7.x/bottts/svg?seed=Robot&backgroundColor=94a3b8" },
+                { name: "El Cazador", emoji: "🏹", desc: "Sobreviviente nato. Conoce las debilidades de las bestias, pero huye de los fantasmas de su pasado.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Hunter&backgroundColor=bef264&hair=short07" },
+                { name: "La Princesa", emoji: "👸", desc: "Detrás de su educación exquisita se esconde una estratega brillante dispuesta a todo para ser libre.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Princess&backgroundColor=f9a8d4&hair=long14" },
+                { name: "El Mago", emoji: "🧙‍♂️", desc: "Estudioso de los hilos de la realidad. Un solo error al lanzar un hechizo podría desatar el caos.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Wizard&backgroundColor=a5b4fc&hair=long19" },
+                { name: "El Ladrón", emoji: "🥷", desc: "Se mueve en las sombras. No confía en nadie, pero tiene un corazón bajo su gruesa capa de cinismo.", image: "https://api.dicebear.com/7.x/adventurer/svg?seed=Thief&backgroundColor=cbd5e1&hair=short15&accessories=mask" },
+                { name: "El Fantasma", emoji: "👻", desc: "Un eco del pasado atado a este mundo. Su tacto congela, pero su historia podría romper corazones.", image: "https://api.dicebear.com/7.x/adventurer-neutral/svg?seed=Ghost&backgroundColor=f1f5f9&eyes=variant07&mouth=variant06" }
+            ],
+            escenarios: [
+                { name: "El Bosque", emoji: "🌲", desc: "Un denso bosque cubierto de neblina misteriosa, donde cada árbol milenario parece vigilar tus pasos.", image: "https://picsum.photos/seed/forest/400/400" },
+                { name: "El Desierto", emoji: "🏜️", desc: "Un mar infinito de dunas doradas bajo un sol abrasador, custodiando ruinas sepultadas por el tiempo.", image: "https://picsum.photos/seed/desert/400/400" },
+                { name: "La Playa", emoji: "🏖️", desc: "Una costa de arena blanca donde las olas del océano arrastran extraños caracoles y antiguos tesoros olvidados.", image: "https://picsum.photos/seed/beach/400/400" },
+                { name: "El Pantano", emoji: "🐊", desc: "Aguas estancadas y sauces llorones ocultos en una penumbra perpetua, llenos de ruidos y luces flotantes.", image: "https://picsum.photos/seed/swamp/400/400" },
+                { name: "La Isla", emoji: "🏝️", desc: "Un remoto pedazo de tierra aislado en medio del océano, con montañas que ocultan cuevas inexploradas.", image: "https://picsum.photos/seed/island/400/400" },
+                { name: "El Océano", emoji: "🌊", desc: "Una inmensidad azul profundo donde las tormentas agitan aguas que ocultan abismos insondables.", image: "https://picsum.photos/seed/ocean/400/400" },
+                { name: "La Montaña", emoji: "🏔️", desc: "Picos nevados inaccesibles donde el viento ruge con fuerza y el oxígeno escasea.", image: "https://picsum.photos/seed/mountain/400/400" },
+                { name: "La Cueva", emoji: "🕳️", desc: "Una hendidura en la roca que desciende hacia la oscuridad total, repleta de estalactitas y ecos profundos.", image: "https://picsum.photos/seed/cave/400/400" },
+                { name: "La Selva", emoji: "🌴", desc: "Una jungla impenetrable repleta de vegetación exótica, ruinas olvidadas y cantos de aves desconocidas.", image: "https://picsum.photos/seed/jungle/400/400" },
+                { name: "El Volcán", emoji: "🌋", desc: "Una imponente cumbre que ruge de manera inquietante con ríos de lava ardiente e impredecible.", image: "https://picsum.photos/seed/volcano/400/400" },
+                { name: "El Castillo", emoji: "🏰", desc: "Una fortaleza de piedra con torreones altos, pasadizos oscuros y salones cargados de historia dinástica.", image: "https://picsum.photos/seed/castle/400/400" },
+                { name: "La Ciudad", emoji: "🏙️", desc: "Un laberinto de asfalto, rascacielos relucientes y callejones sombríos donde se cruzan mil vidas.", image: "https://picsum.photos/seed/city/400/400" },
+                { name: "El Templo", emoji: "🏛️", desc: "Santuario antiguo erigido a deidades olvidadas, donde se respira un aire de absoluto silencio místico.", image: "https://picsum.photos/seed/temple/400/400" },
+                { name: "La Pradera", emoji: "🌾", desc: "Campos interminables de hierba que ondean libremente bajo un cielo brillante y nubes algodonosas.", image: "https://picsum.photos/seed/meadow/400/400" },
+                { name: "El Río", emoji: "🏞️", desc: "Una corriente de agua cristalina y rápida que fluye con fuerza, esculpiendo el escarpado paisaje.", image: "https://picsum.photos/seed/river/400/400" },
+                { name: "El Glaciar", emoji: "❄️", desc: "Gigantescas masas de hielo milenario de color azul eléctrico que crujen bajo el sol ártico.", image: "https://picsum.photos/seed/glacier/400/400" },
+                { name: "El Cementerio", emoji: "🪦", desc: "Lápidas de piedra gris cubiertas de musgo bajo la pálida luz de la luna, donde reina el silencio sepulcral.", image: "https://picsum.photos/seed/graveyard/400/400" },
+                { name: "El Laberinto", emoji: "🌀", desc: "Muros interminables donde cada esquina parece idéntica y perder el rumbo es la única constante.", image: "https://picsum.photos/seed/maze/400/400" }
+            ],
+            objetos: [
+                { name: "Lámpara Mágica", emoji: "🪔", desc: "Un antiguo artefacto de bronce del que se dice que contiene un ser capaz de conceder deseos extraordinarios.", image: "https://picsum.photos/seed/lamp/400/400" },
+                { name: "Escalera", emoji: "🪜", desc: "Una estructura de madera que permite ascender a lugares olvidados, altillos misteriosos o nuevas alturas.", image: "https://picsum.photos/seed/ladder/400/400" },
+                { name: "Puerta", emoji: "🚪", desc: "Un umbral reforzado con hierro que resguarda un gran secreto o conecta mundos lejanos.", image: "https://picsum.photos/seed/door/400/400" },
+                { name: "Zapato", emoji: "👞", desc: "Un calzado gastado que perteneció a un viajero legendario, guardando un mapa oculto bajo su suela.", image: "https://picsum.photos/seed/shoe/400/400" },
+                { name: "Carrusel", emoji: "🎠", desc: "Una atracción mecánica en miniatura que evoca melodías de nostalgia y activa un mecanismo secreto.", image: "https://picsum.photos/seed/carousel/400/400" },
+                { name: "Nave Espacial", emoji: "🚀", desc: "Un vehículo con tecnología avanzada capaz de surcar el vacío cósmico y descubrir nuevas estrellas.", image: "https://picsum.photos/seed/spaceship/400/400" },
+                { name: "Libro", emoji: "📖", desc: "Un tomo antiguo encuadernado en cuero cuyas páginas contienen profecías escritas con tinta dorada.", image: "https://picsum.photos/seed/book/400/400" },
+                { name: "Reloj de Arena", emoji: "⏳", desc: "Un instrumento de cristal que mide el transcurrir de los segundos, y quizás, tiene el poder de alterarlo.", image: "https://picsum.photos/seed/hourglass/400/400" },
+                { name: "Espejo", emoji: "🪞", desc: "Un cristal pulido capaz de reflejar algo más que tu rostro físico: muestra tus deseos ocultos o realidades alternas.", image: "https://picsum.photos/seed/mirror/400/400" },
+                { name: "Llave", emoji: "🔑", desc: "Una pieza de hierro dentada y oxidada que promete abrir el cofre más resguardado o la cerradura de tu destino.", image: "https://picsum.photos/seed/key/400/400" },
+                { name: "Brújula", emoji: "🧭", desc: "Un medidor de rumbos cuya aguja no apunta hacia el norte geográfico, sino hacia lo que más anhela tu corazón.", image: "https://picsum.photos/seed/compass/400/400" },
+                { name: "Cofre", emoji: "📦", desc: "Una caja pesada de madera noble que contiene riquezas incalculables o una trampa astutamente diseñada.", image: "https://picsum.photos/seed/chest/400/400" },
+                { name: "Poción", emoji: "🧪", desc: "Un frasco de cristal que resguarda un elíxir brillante de propiedades mágicas completamente impredecibles.", image: "https://picsum.photos/seed/potion/400/400" },
+                { name: "Anillo", emoji: "💍", desc: "Una pequeña banda metálica grabada con runas antiguas que confiere invisibilidad o fuerza a quien la lleve.", image: "https://picsum.photos/seed/ring/400/400" },
+                { name: "Espada", emoji: "⚔️", desc: "Un arma de filo impecable con runas grabadas que representa la herencia, el liderazgo y el conflicto.", image: "https://picsum.photos/seed/sword/400/400" },
+                { name: "Máscara", emoji: "🎭", desc: "Un accesorio teatral que oculta las facciones del rostro de quien la usa o le permite canalizar un espíritu antiguo.", image: "https://picsum.photos/seed/mask/400/400" },
+                { name: "Pluma", emoji: "🪶", desc: "Un fino objeto de escritura de un ave mística que parece escribir el destino antes de que suceda.", image: "https://picsum.photos/seed/quill/400/400" },
+                { name: "Globo Terráqueo", emoji: "🌐", desc: "Una esfera cartográfica que detalla el mundo entero y revela un pasadizo secreto al tocar una ciudad específica.", image: "https://picsum.photos/seed/globe/400/400" }
+            ]
+        };
+
+        // --- SISTEMA DE AUDIO NATIVO ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playImpactSound(velocityStr) {
+            if (!audioCtx || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(140 * velocityStr, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+            gain.gain.setValueAtTime(0.25 * velocityStr, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.12);
+        }
+
+        // Mapa de sonidos por categoría
+        const categorySounds = {
+            personajes: new Audio('personajes.mp3'),
+            escenarios: new Audio('paisajes.mp3'),
+            objetos:    new Audio('objetos.mp3')
+        };
+        // Precargar los audios
+        Object.values(categorySounds).forEach(a => { a.preload = 'auto'; a.volume = 0.85; });
+
+        function playMagicSound() {
+            // Detener todos los audios en curso
+            Object.values(categorySounds).forEach(a => { a.pause(); a.currentTime = 0; });
+            const sound = categorySounds[activeCategory] || categorySounds['personajes'];
+            sound.play().catch(() => {
+                // Si el navegador bloquea la reproducción automática, intentar con audioCtx
+                if (!audioCtx || audioCtx.state === 'suspended') return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(350, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(750, audioCtx.currentTime + 0.6);
+                gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.35, audioCtx.currentTime + 0.25);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 2.2);
+            });
+        }
+
+
+        // --- MOTOR 3D (THREE.JS) ---
+        let scene, camera, renderer, dice;
+        let rollState = 'IDLE'; // IDLE, ROLLING, SNAPPING, SHOWING_CARD
+        let velocity = { x: 0, y: 0, z: 0, y_pos: 0 };
+        let targetQuaternion = new THREE.Quaternion();
+        
+        let activeCategory = 'personajes'; // Por defecto
+        let selectedElementIndex = 0;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            // Eliminada la niebla para no ensuciar la transparencia del fondo
+
+            // Cámara inicial calibrada más baja y con un ángulo de inclinación para centrar el dado
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 3.8, 10.5);
+            camera.lookAt(0, 1.4, 0);
+
+            // Renderizador
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x0d0b2e, 1);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Iluminación Mágica
+            const ambient = new THREE.AmbientLight(0x1e1b4b, 0.6); // Luz ambiental azulada/morada
+            scene.add(ambient);
+            
+            // Foco Rosa Neón (Principal de la escena)
+            const spotLight = new THREE.SpotLight(0xff2a8d, 2.2);
+            spotLight.position.set(5, 15, 5);
+            spotLight.angle = Math.PI / 4;
+            spotLight.penumbra = 0.6;
+            spotLight.castShadow = true;
+            spotLight.shadow.mapSize.width = 1024;
+            spotLight.shadow.mapSize.height = 1024;
+            scene.add(spotLight);
+
+            // Foco de relleno Cian/Azul Eléctrico (Contraste perfecto)
+            const fillLight = new THREE.DirectionalLight(0x00f0ff, 0.85);
+            fillLight.position.set(-5, 5, -5);
+            scene.add(fillLight);
+
+            // Suelo Metálico Oscuro
+            const floorGeo = new THREE.PlaneGeometry(100, 100);
+            const floorMat = new THREE.MeshStandardMaterial({ 
+                color: '#060610', 
+                roughness: 0.1,
+                metalness: 0.8
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // El Dado colocado a una altura inicial centrada y más baja para evitar colisiones visuales
+            const geometry = new THREE.BoxGeometry(2, 2, 2);
+            dice = new THREE.Mesh(geometry, createDiceMaterials(0)); 
+            dice.position.y = 1.1; 
+            dice.castShadow = true;
+            scene.add(dice);
+
+            window.addEventListener('resize', onWindowResize);
+            
+            // Iniciar bucle de animación
+            animate();
+        }
+
+        // Crear dinámicamente las texturas de las caras según la base de datos activa
+        function createDiceMaterials(winnerIndex) {
+            const materials = [];
+            const activeDb = databases[activeCategory];
+            
+            for (let i = 0; i < 6; i++) {
+                // Cara (+Y) corresponde al ganador, las demás son aleatorias de la misma base de datos
+                let element = (i === 2) ? activeDb[winnerIndex] : activeDb[Math.floor(Math.random() * activeDb.length)];
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                // Color de fondo de la cara (Azul Marino Oscuro)
+                ctx.fillStyle = '#0f1124'; 
+                ctx.fillRect(0, 0, 512, 512);
+                
+                // Borde Rosa Neón Brillante
+                ctx.strokeStyle = '#ff2a8d';
+                ctx.lineWidth = 24;
+                ctx.strokeRect(12, 12, 488, 488);
+                
+                // Fondo interior (Negro Profundo)
+                ctx.fillStyle = '#060610';
+                ctx.fillRect(24, 24, 464, 464);
+
+                // Dibujar el emoji del elemento gigante
+                ctx.font = '220px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(element.emoji, 256, 220);
+                
+                // Dibujar Nombre en Rosa Neón
+                ctx.font = 'bold 45px "Cinzel", serif';
+                ctx.fillStyle = '#ff2a8d';
+                ctx.shadowColor = 'rgba(255, 42, 141, 0.8)';
+                ctx.shadowBlur = 10;
+                ctx.fillText(element.name, 256, 420);
+
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                
+                materials.push(new THREE.MeshStandardMaterial({ 
+                    map: texture, 
+                    roughness: 0.25, 
+                    metalness: 0.4 
+                }));
+            }
+            return materials;
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (rollState === 'IDLE') {
+                // Movimiento flotante pasivo perfectamente centrado (evita colisionar con la cabecera)
+                dice.rotation.x += 0.003;
+                dice.rotation.y += 0.004;
+                dice.position.y = 1.1 + Math.sin(Date.now() * 0.0015) * 0.15;
+
+            } else if (rollState === 'ROLLING') {
+                // Rotaciones físicas
+                dice.rotation.x += velocity.x;
+                dice.rotation.y += velocity.y;
+                dice.rotation.z += velocity.z;
+                
+                // Caída libre y rebotes
+                dice.position.y += velocity.y_pos;
+                velocity.y_pos -= 0.015; // Gravedad
+                
+                if (dice.position.y <= 1) {
+                    dice.position.y = 1;
+                    if (Math.abs(velocity.y_pos) > 0.05) {
+                        velocity.y_pos *= -0.6; // Coeficiente de rebote
+                        playImpactSound(Math.abs(velocity.y_pos));
+                    } else {
+                        velocity.y_pos = 0;
+                    }
+                }
+
+                // Fricciones ambientales
+                velocity.x *= 0.98;
+                velocity.y *= 0.98;
+                velocity.z *= 0.98;
+
+                // Detección de detenimiento casi total para pasar a acomodación
+                if (Math.abs(velocity.x) < 0.035 && Math.abs(velocity.y) < 0.035 && Math.abs(velocity.z) < 0.035 && dice.position.y === 1) {
+                    rollState = 'SNAPPING';
+                    targetQuaternion.setFromEuler(new THREE.Euler(0, 0, 0));
+                }
+
+            } else if (rollState === 'SNAPPING') {
+                // INTERPOLACIÓN SIMULTÁNEA: Acomodamos el dado y movemos la cámara de forma paralela 
+                
+                // Rotación de acomodo muy suave
+                dice.quaternion.slerp(targetQuaternion, 0.075);
+                
+                // Descenso de cámara integrado suave (calibrado a Y=4.8 para mantener una distancia idónea y ver todos los vértices)
+                camera.position.lerp(new THREE.Vector3(0, 4.8, 0.01), 0.045);
+                camera.lookAt(0, 0, 0);
+                
+                // Si la rotación de la cara y el zoom están casi completos, mostramos la ficha
+                if (dice.quaternion.angleTo(targetQuaternion) < 0.02 && camera.position.y < 4.95) {
+                    dice.quaternion.copy(targetQuaternion);
+                    camera.position.set(0, 4.8, 0.01);
+                    camera.lookAt(0, 0, 0);
+                    rollState = 'SHOWING_CARD';
+                    mostrarCartaFinal();
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // --- SISTEMA DE TRANSICIÓN DE PÁGINAS ---
+
+        function seleccionarCategoria(categoria) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            activeCategory = categoria;
+
+            // Actualizar la información visual del panel de juego según la selección
+            const icon = document.getElementById('header-category-icon');
+            const title = document.getElementById('header-category-title');
+            const desc = document.getElementById('header-category-desc');
+
+            if (categoria === 'personajes') {
+                icon.innerText = "🧚‍♀️";
+                title.innerText = "Oráculo de Personajes";
+                desc.innerText = "Dale un rostro y un trasfondo al protagonista de tu historia";
+            } else if (categoria === 'escenarios') {
+                icon.innerText = "🏜️";
+                title.innerText = "Oráculo de Escenarios";
+                desc.innerText = "Descubre el entorno donde todo va a transcurrir";
+            } else if (categoria === 'objetos') {
+                icon.innerText = "🪔";
+                title.innerText = "Oráculo de Objetos";
+                desc.innerText = "Consigue un elemento crucial para desatar el conflicto";
+            }
+
+            // Repintar el dado mágico tridimensional
+            dice.material = createDiceMaterials(0);
+
+            // Transicionar pantallas
+            document.getElementById('menu-screen').classList.add('opacity-0', 'pointer-events-none');
+            
+            setTimeout(() => {
+                document.getElementById('menu-screen').classList.add('hidden');
+                
+                const mainUi = document.getElementById('main-ui');
+                mainUi.classList.remove('opacity-0', 'pointer-events-none');
+                mainUi.classList.add('opacity-100', 'pointer-events-auto');
+            }, 500);
+        }
+
+        function volverAlMenu() {
+            // Regresar al inicio
+            const mainUi = document.getElementById('main-ui');
+            mainUi.classList.add('opacity-0', 'pointer-events-none');
+            mainUi.classList.remove('opacity-100', 'pointer-events-auto');
+
+            setTimeout(() => {
+                const menu = document.getElementById('menu-screen');
+                menu.classList.remove('hidden');
+                setTimeout(() => {
+                    menu.classList.remove('opacity-0', 'pointer-events-none');
+                }, 50);
+            }, 500);
+        }
+
+        // --- LÓGICA DE LANZAMIENTO ---
+
+        function iniciarTirada() {
+            if (rollState !== 'IDLE') return;
+
+            // Ocultar por completo la interfaz del juego de forma limpia y exclusiva
+            const mainUi = document.getElementById('main-ui');
+            mainUi.classList.remove('opacity-100', 'pointer-events-auto');
+            mainUi.classList.add('opacity-0', 'pointer-events-none');
+
+            // Elegir elemento ganador
+            const currentDb = databases[activeCategory];
+            selectedElementIndex = Math.floor(Math.random() * currentDb.length);
+
+            // Reconfigurar dado con el ganador
+            dice.material = createDiceMaterials(selectedElementIndex);
+
+            // Lanzar dado (Aumentamos altura de cámara para el efecto de lanzamiento)
+            dice.position.set(0, 6, 0);
+            velocity = { 
+                x: (Math.random() * 0.7) + 0.3,
+                y: (Math.random() * 0.7) + 0.3,
+                z: (Math.random() * 0.7) + 0.3,
+                y_pos: 0.15 
+            };
+            
+            camera.position.set(0, 7, 13);
+            camera.lookAt(0, 0, 0);
+
+            rollState = 'ROLLING';
+        }
+
+        function mostrarCartaFinal() {
+            const item = databases[activeCategory][selectedElementIndex];
+            
+            // Asignar los textos e imágenes dinámicas a la ficha final
+            document.getElementById('char-name').innerText = item.name;
+            document.getElementById('char-emoji').innerText = item.emoji;
+            document.getElementById('char-desc').innerText = item.desc;
+            
+            // Enviar resultado al padre (app.js)
+            try {
+                window.parent.postMessage({
+                    type: 'ORACLE_RESULT',
+                    payload: { category: activeCategory, name: item.name, emoji: item.emoji, desc: item.desc }
+                }, '*');
+            } catch (e) { console.error("Error al enviar mensaje:", e); }
+
+            const img = document.getElementById('char-image');
+            img.style.opacity = '0';
+            img.src = item.image;
+            img.onload = () => { img.style.opacity = '1'; };
+
+            // Mostrar el modal superpuesto
+            const overlay = document.getElementById('result-overlay');
+            overlay.classList.remove('hidden');
+            
+            setTimeout(() => {
+                overlay.classList.remove('opacity-0');
+                document.getElementById('final-card').classList.remove('scale-90');
+                document.getElementById('final-card').classList.add('scale-100');
+                playMagicSound();
+            }, 50);
+        }
+
+        function mostrarMensajeExito(callback) {
+            const successOverlay = document.getElementById('save-success-overlay');
+            const successCard = successOverlay.querySelector('div');
+            
+            // Ocultar modal actual
+            document.getElementById('final-card').classList.remove('scale-100');
+            document.getElementById('final-card').classList.add('scale-90');
+            document.getElementById('result-overlay').classList.add('opacity-0');
+            
+            setTimeout(() => {
+                document.getElementById('result-overlay').classList.add('hidden');
+                
+                // Mostrar tarjeta de éxito
+                successOverlay.classList.remove('hidden');
+                setTimeout(() => {
+                    successOverlay.classList.remove('opacity-0');
+                    successCard.classList.remove('scale-90');
+                    successCard.classList.add('scale-100');
+                }, 50);
+                
+                // Esperar 3 segundos y continuar
+                setTimeout(() => {
+                    successOverlay.classList.add('opacity-0');
+                    successCard.classList.remove('scale-100');
+                    successCard.classList.add('scale-90');
+                    
+                    setTimeout(() => {
+                        successOverlay.classList.add('hidden');
+                        callback();
+                    }, 500);
+                }, 2500); // 2.5s + 0.5s animación = 3s
+            }, 500);
+        }
+
+        function reiniciarEscena() {
+            mostrarMensajeExito(() => {
+                // Mostrar controles del juego
+                const mainUi = document.getElementById('main-ui');
+                mainUi.classList.remove('opacity-0', 'pointer-events-none');
+                mainUi.classList.add('opacity-100', 'pointer-events-auto');
+                
+                // Reiniciar coordenadas 3D
+                camera.position.set(0, 3.8, 10.5);
+                camera.lookAt(0, 1.4, 0);
+                dice.position.set(0, 1.1, 0);
+                rollState = 'IDLE';
+            });
+        }
+
+        function volverMenuDesdeResultado() {
+            mostrarMensajeExito(() => {
+                // Resetear estado 3D
+                camera.position.set(0, 3.8, 10.5);
+                camera.lookAt(0, 1.4, 0);
+                dice.position.set(0, 1.1, 0);
+                rollState = 'IDLE';
+
+                // Mostrar menú principal
+                const menu = document.getElementById('menu-screen');
+                menu.classList.remove('hidden');
+                setTimeout(() => {
+                    menu.classList.remove('opacity-0', 'pointer-events-none');
+                }, 50);
+            });
+        }
+
+        // Iniciar motor de render
+        window.onload = init3D;
+
+    </script>
+</body>
+</html>

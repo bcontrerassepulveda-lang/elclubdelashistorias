@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ortografía al Rescate - ¡Apunta y Aprende!</title>
+    <!-- Tailwind CSS para el diseño UI rápido y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts para tipografías infantiles divertidas -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos atractivos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .title-font {
+            font-family: 'Fredoka One', cursive;
+        }
+        /* Efecto de sombra 3D para botones infantiles */
+        .btn-game {
+            box-shadow: 0 6px 0px #1d4ed8;
+            transition: all 0.1s ease;
+        }
+        .btn-game:active {
+            box-shadow: 0 2px 0px #1d4ed8;
+            transform: translateY(4px);
+        }
+        .btn-green {
+            box-shadow: 0 6px 0px #15803d;
+        }
+        .btn-green:active {
+            box-shadow: 0 2px 0px #15803d;
+            transform: translateY(4px);
+        }
+        canvas {
+            image-rendering: pixelated;
+        }
+        /* Animación personalizada de victoria de ronda */
+        @keyframes bounceSlow {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.02); }
+        }
+        .animate-bounce-slow {
+            animation: bounceSlow 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 md:p-6 text-slate-100">
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="max-w-4xl w-full mx-auto bg-slate-850 rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-750 flex flex-col flex-grow">
+        
+        <!-- PANTALLA DE INICIO -->
+        <div id="screen-start" class="flex-grow flex flex-col items-center justify-center text-center p-6 space-y-6">
+            <div class="space-y-2">
+                <div class="text-6xl animate-bounce">🦉✨🔮⚡</div>
+                <h1 class="text-4xl md:text-5xl title-font text-yellow-400 drop-shadow-md">Ortografía al Rescate</h1>
+                <p class="text-lg md:text-xl text-slate-300">¡Destruye la fortaleza arcoíris y obtén fabulosos regalos mágicos!</p>
+            </div>
+            
+            <div class="bg-slate-800 p-6 rounded-xl border border-slate-700 max-w-md text-left text-sm md:text-base space-y-3">
+                <h3 class="font-bold text-yellow-300 text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad"></i> ¿Cómo jugar al Gran Muro?
+                </h3>
+                <p>1. 🦉 El búho <strong>Gugli</strong> te dará un desafío ortográfico arriba.</p>
+                <p>2. ¡Rompe los divertidos ladrillos de colores para abrir un camino hacia la palabra correcta!</p>
+                <p>3. 🎁 ¡Cuidado con los <strong>regalos flotantes</strong>! Trápalos para conseguir Súper-Palas, Disparos de Láser o Multi-bolas.</p>
+                <p>4. Evita tocar las palabras incorrectas, ¡o perderás <strong>25 puntos</strong>!</p>
+            </div>
+
+            <button onclick="startGame()" class="btn-game btn-green bg-green-500 hover:bg-green-400 text-white font-bold text-2xl py-4 px-8 rounded-full transition title-font uppercase tracking-wide">
+                ¡Destruir el muro! 🚀
+            </button>
+        </div>
+
+        <!-- PANTALLA DE JUEGO PRINCIPAL -->
+        <div id="screen-game" class="hidden flex-grow flex flex-col">
+            <!-- Barra superior de estado -->
+            <div class="bg-slate-800 p-3 flex justify-between items-center border-b border-slate-700 text-base md:text-lg">
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400 font-bold">Nivel:</span>
+                    <span id="ui-level" class="bg-yellow-500 text-slate-950 font-extrabold px-3 py-0.5 rounded-full title-font">1/30</span>
+                </div>
+                <div class="flex items-center gap-1" id="ui-lives">
+                    <!-- Los corazones se llenan dinámicamente -->
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400 font-bold">Puntos:</span>
+                    <span id="ui-score" class="text-green-400 font-extrabold title-font">0</span>
+                </div>
+            </div>
+
+            <!-- Panel de Pregunta con Gugli -->
+            <div class="bg-slate-800/50 p-4 border-b border-slate-700 flex items-center gap-4">
+                <div class="text-4xl md:text-5xl animate-pulse flex-shrink-0" id="gugli-avatar">🦉</div>
+                <div class="flex-grow">
+                    <div class="bg-slate-900 border-2 border-slate-700 rounded-xl p-3 relative">
+                        <!-- Flechita para simular bocadillo de diálogo -->
+                        <div class="absolute top-1/2 -left-2 -translate-y-1/2 w-0 h-0 border-t-8 border-t-transparent border-b-8 border-b-transparent border-r-8 border-r-slate-900"></div>
+                        <p id="ui-question" class="text-sm md:text-lg font-bold text-yellow-300">Cargando desafío...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas del Juego -->
+            <div class="flex-grow bg-slate-950 relative overflow-hidden flex items-center justify-center p-2">
+                <canvas id="gameCanvas" width="800" height="520" class="max-w-full h-auto aspect-[800/520] bg-slate-900 rounded-lg shadow-inner border border-slate-800"></canvas>
+                
+                <!-- Overlay de "Lanzar Bola" al iniciar -->
+                <div id="ui-launch-prompt" class="absolute inset-0 flex items-center justify-center bg-black/60 text-center select-none pointer-events-none transition-opacity duration-300">
+                    <div class="bg-slate-800 p-5 rounded-2xl border-2 border-yellow-500 max-w-xs animate-bounce shadow-2xl">
+                        <p class="text-xl font-bold text-yellow-300 title-font">¡Presiona CLIC, ESPACIO o toca la pantalla para lanzar!</p>
+                    </div>
+                </div>
+
+                <!-- Efecto visual de Flash de pantalla -->
+                <div id="screen-flash" class="absolute inset-0 pointer-events-none bg-transparent transition-colors duration-150"></div>
+
+                <!-- Overlay de Éxito de Ronda (¡Se ve súper grande y festivo!) -->
+                <div id="ui-round-success" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center text-center p-6 select-none z-10 transition-all duration-300">
+                    <div class="space-y-4 max-w-md animate-bounce-slow">
+                        <div class="text-7xl">🏆🦉✨</div>
+                        <h2 class="text-3xl md:text-5xl font-extrabold text-green-400 title-font tracking-wide drop-shadow-lg leading-tight">
+                            ¡Has acertado a la palabra correcta!
+                        </h2>
+                        <div class="bg-slate-900 border-4 border-green-500/50 p-6 rounded-3xl shadow-2xl transform rotate-1 scale-105">
+                            <p class="text-slate-400 text-xs md:text-sm uppercase tracking-widest font-black">Palabra Salvada:</p>
+                            <p id="ui-success-word" class="text-4xl md:text-5xl font-black text-yellow-400 title-font mt-2 drop-shadow-md tracking-wider">PALABRA</p>
+                        </div>
+                        <p class="text-yellow-300 font-bold animate-pulse text-base md:text-lg">¡Fortaleza superada! Preparando el siguiente desafío...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mensajes de feedback abajo de la pantalla -->
+            <div class="bg-slate-800 p-3 text-center text-sm md:text-base border-t border-slate-700 text-slate-300 italic min-h-[48px] flex items-center justify-center">
+                <p id="ui-feedback" class="font-bold text-yellow-400 animate-pulse">¡Abre un camino entre las piedras para golpear la respuesta!</p>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE GANADOR -->
+        <div id="screen-win" class="hidden flex-grow flex flex-col items-center justify-center text-center p-6 space-y-6">
+            <div class="text-7xl animate-bounce">🏆🎓👑</div>
+            <h1 class="text-4xl md:text-5xl title-font text-yellow-400">¡Súper Héroe de la Ortografía!</h1>
+            <p class="text-xl text-slate-300">¡Has derribado todos los 30 muros ortográficos con éxito!</p>
+            
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 max-w-md w-full space-y-2">
+                <p class="text-lg">Tu puntaje final de la gran victoria es:</p>
+                <p id="ui-win-score" class="text-5xl font-extrabold text-green-400 title-font">0000</p>
+                <p class="text-sm text-slate-400 mt-2">¡Gugli el Búho está extremadamente orgulloso de ti!</p>
+            </div>
+
+            <button onclick="resetGame()" class="btn-game btn-green bg-green-500 hover:bg-green-400 text-white font-bold text-xl py-4 px-8 rounded-full transition title-font uppercase">
+                ¡Jugar otra vez! 🔄
+            </button>
+        </div>
+
+        <!-- PANTALLA DE JUEGO TERMINADO -->
+        <div id="screen-lose" class="hidden flex-grow flex flex-col items-center justify-center text-center p-6 space-y-6">
+            <div class="text-7xl animate-bounce">🤕💖🔥</div>
+            <h1 class="text-4xl md:text-5xl title-font text-red-500">¡Buen intento!</h1>
+            <p class="text-xl text-slate-300">¡Tu energía se acabó, pero el aprendizaje nunca se detiene!</p>
+            
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 max-w-sm w-full space-y-1">
+                <p class="text-md text-slate-400">Te quedaste en el nivel:</p>
+                <p id="ui-lose-level" class="text-3xl font-bold text-yellow-400 title-font">1</p>
+                <p class="text-sm text-slate-300 mt-2">¿Quieres intentarlo de nuevo para romper el récord?</p>
+            </div>
+
+            <button onclick="resetGame()" class="btn-game bg-blue-600 hover:bg-blue-500 text-white font-bold text-xl py-4 px-8 rounded-full transition title-font uppercase">
+                ¡Volver a intentar! 🚀
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Footer de créditos -->
+    <div class="text-center mt-4 text-xs text-slate-500">
+        Diseñado para mentes curiosas de 10 años • Ortografía al Rescate © 2026
+    </div>
+
+    <script>
+        const DATABASE_PREGUNTAS = [
+            {
+                enunciado: "Gugli dice: Completa la frase: 'Ayer fui al cine a _______ una película'.",
+                options: [
+                    { texto: "ver", esCorrecta: true },
+                    { texto: "ber", esCorrecta: false },
+                    { texto: "haber", esCorrecta: false },
+                    { texto: "aver", esCorrecta: false }
+                ],
+                pista: "¡La acción de observar con los ojos empieza con 'v'!"
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál de estas palabras está escrita correctamente?",
+                options: [
+                    { texto: "Sanaoria", esCorrecta: false },
+                    { texto: "Zanahorria", esCorrecta: false },
+                    { texto: "Zanahoria", esCorrecta: true },
+                    { texto: "Sanaorria", esCorrecta: false }
+                ],
+                pista: "Esta verdura naranja lleva 'Z' y tiene una 'h' muda en el medio."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál de estas palabras lleva tilde (acento ortográfico)?",
+                options: [
+                    { texto: "Mesa", esCorrecta: false },
+                    { texto: "Libro", esCorrecta: false },
+                    { texto: "Pelota", esCorrecta: false },
+                    { texto: "Fútbol", esCorrecta: true }
+                ],
+                pista: "¡Fútbol es una palabra grave que termina en 'L'!"
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: '¡________ que limpiar la habitación antes de jugar!'",
+                options: [
+                    { texto: "Ay", esCorrecta: false },
+                    { texto: "Ahí", esCorrecta: false },
+                    { texto: "Hay", esCorrecta: true },
+                    { texto: "Ahi", esCorrecta: false }
+                ],
+                pista: "Viene del verbo 'haber', por lo tanto lleva la letra 'H'."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cómo se escribe el transporte escolar o deportivo de dos ruedas?",
+                options: [
+                    { texto: "Vicicleta", esCorrecta: false },
+                    { texto: "Bicicleta", esCorrecta: true },
+                    { texto: "Visicleta", esCorrecta: false },
+                    { texto: "Biciclieta", esCorrecta: false }
+                ],
+                pista: "El prefijo 'bi-' significa dos (dos ruedas). Comienza con 'B'."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'Me gusta comer ensalada de ________'.",
+                options: [
+                    { texto: "lechuga", esCorrecta: true },
+                    { texto: "leshuga", esCorrecta: false },
+                    { texto: "lechuca", esCorrecta: false },
+                    { texto: "lecuga", esCorrecta: false }
+                ],
+                pista: "¡Usa la 'ch' para escribir la hortaliza de hojas verdes!"
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'La oveja pace libremente en la ________'.",
+                options: [
+                    { texto: "yerba", esCorrecta: false },
+                    { texto: "yerva", esCorrecta: false },
+                    { texto: "hierba", esCorrecta: true },
+                    { texto: "hierva", esCorrecta: false }
+                ],
+                pista: "Las plantas pequeñas del campo se escriben con 'H' y 'B'."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál es el plural correcto de la palabra 'pez'?",
+                options: [
+                    { texto: "peces", esCorrecta: true },
+                    { texto: "peges", esCorrecta: false },
+                    { texto: "peses", esCorrecta: false },
+                    { texto: "pezes", esCorrecta: false }
+                ],
+                pista: "¡En español, al pasar al plural, la 'z' se transforma en 'c'!"
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'El sol brilla con mucho ________ hoy'.",
+                options: [
+                    { texto: "brillo", esCorrecta: true },
+                    { texto: "briyo", esCorrecta: false },
+                    { texto: "vriyo", esCorrecta: false },
+                    { texto: "vrillo", esCorrecta: false }
+                ],
+                pista: "Esta palabra se escribe con 'B' alta y con doble 'L'."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál de estas palabras es esdrújula y siempre lleva tilde?",
+                options: [
+                    { texto: "pájaro", esCorrecta: true },
+                    { texto: "ordenador", esCorrecta: false },
+                    { texto: "libreta", esCorrecta: false },
+                    { texto: "cartel", esCorrecta: false }
+                ],
+                pista: "Las esdrújulas tienen la fuerza de voz en la antepenúltima sílaba."
+            },
+            {
+                enunciado: "Gugli dice: Completa: 'Voy a ________ un lindo dibujo en mi cuaderno'.",
+                options: [
+                    { texto: "hacer", esCorrecta: true },
+                    { texto: "acer", esCorrecta: false },
+                    { texto: "hazer", esCorrecta: false },
+                    { texto: "azer", esCorrecta: false }
+                ],
+                pista: "Viene del verbo 'hacer'. ¡Lleva una 'h' al principio y una 'c' intermedia!"
+            },
+            {
+                enunciado: "Gugli dice: ¿Cómo se escribe correctamente el nombre de este mamífero marino gigante?",
+                options: [
+                    { texto: "ballena", esCorrecta: true },
+                    { texto: "bayena", esCorrecta: false },
+                    { texto: "vayena", esCorrecta: false },
+                    { texto: "vallena", esCorrecta: false }
+                ],
+                pista: "Este gran animal marino empieza por 'B' y se escribe con 'll'."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'El coche va muy ________ por la autopista'.",
+                options: [
+                    { texto: "rápido", esCorrecta: true },
+                    { texto: "rapido", esCorrecta: false },
+                    { texto: "rrapido", esCorrecta: false },
+                    { texto: "rrápido", esCorrecta: false }
+                ],
+                pista: "Al inicio de palabra, el sonido fuerte de la 'r' se escribe con una sola letra."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'Me duele la ________ después de comer tanto'.",
+                options: [
+                    { texto: "barriga", esCorrecta: true },
+                    { texto: "varriga", esCorrecta: false },
+                    { texto: "bariga", esCorrecta: false },
+                    { texto: "variga", esCorrecta: false }
+                ],
+                pista: "Usa la 'B' y la doble 'r' para escribir esta zona de tu cuerpo."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál de estas palabras lleva la letra 'H' muda al inicio?",
+                options: [
+                    { texto: "hielo", esCorrecta: true },
+                    { texto: "ielo", esCorrecta: false },
+                    { texto: "jielo", esCorrecta: false },
+                    { texto: "yelo", esCorrecta: false }
+                ],
+                pista: "El agua congelada se escribe con 'H' antes del diptongo 'ie'."
+            },
+            {
+                enunciado: "Gugli dice: Completa: '¿Me puedes ________ el lápiz, por favor?'.",
+                options: [
+                    { texto: "pasar", esCorrecta: true },
+                    { texto: "pazar", esCorrecta: false },
+                    { texto: "pacar", esCorrecta: false },
+                    { texto: "phasar", esCorrecta: false }
+                ],
+                pista: "El verbo de entregar algo o avanzar se escribe con una sola 's'."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál es la forma correcta de escribir el femenino de 'rey'?",
+                options: [
+                    { texto: "reina", esCorrecta: true },
+                    { texto: "reyna", esCorrecta: false },
+                    { texto: "rreina", esCorrecta: false },
+                    { texto: "rreyna", esCorrecta: false }
+                ],
+                pista: "Termina con la vocal 'a' y el diptongo 'ei' utiliza la letra 'i'."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: '¡Qué ________ que hayas venido a mi fiesta!'",
+                options: [
+                    { texto: "bueno", esCorrecta: true },
+                    { texto: "vueno", esCorrecta: false },
+                    { texto: "bueño", esCorrecta: false },
+                    { texto: "buehno", esCorrecta: false }
+                ],
+                pista: "El adjetivo positivo para algo agradable se escribe con 'B' alta."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cómo se escribe el número 15 en letras?",
+                options: [
+                    { texto: "quince", esCorrecta: true },
+                    { texto: "kince", esCorrecta: false },
+                    { texto: "quinse", esCorrecta: false },
+                    { texto: "cinse", esCorrecta: false }
+                ],
+                pista: "Este número se escribe con 'qu' y con una 'c' elegante al final."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'El ________ de agua está en la mesa'.",
+                options: [
+                    { texto: "vaso", esCorrecta: true },
+                    { texto: "baso", esCorrecta: false },
+                    { texto: "bazo", esCorrecta: false },
+                    { texto: "vazo", esCorrecta: false }
+                ],
+                pista: "El recipiente para beber líquidos siempre se escribe con 'V' y 'S'."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál de estas palabras lleva la letra 'G' y no la 'J'?",
+                options: [
+                    { texto: "gigante", esCorrecta: true },
+                    { texto: "jijante", esCorrecta: false },
+                    { texto: "gigantte", esCorrecta: false },
+                    { texto: "jijantte", esCorrecta: false }
+                ],
+                pista: "Alguien de gran tamaño empieza con la letra de 'gato'."
+            },
+            {
+                enunciado: "Gugli dice: Completa: 'Mañana voy a ________ al fútbol con mis amigos'.",
+                options: [
+                    { texto: "jugar", esCorrecta: true },
+                    { texto: "yugar", esCorrecta: false },
+                    { texto: "llugar", esCorrecta: false },
+                    { texto: "hugar", esCorrecta: false }
+                ],
+                pista: "La acción recreativa favorita de los niños empieza con 'J'."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál es la forma correcta de escribir el pasado del verbo decir?",
+                options: [
+                    { texto: "dijo", esCorrecta: true },
+                    { texto: "digo", esCorrecta: false },
+                    { texto: "diso", esCorrecta: false },
+                    { texto: "dillo", esCorrecta: false }
+                ],
+                pista: "Para referirnos a lo que alguien expresó antes, usamos la letra 'J'."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'El gato se subió a la ________ del árbol'.",
+                options: [
+                    { texto: "rama", esCorrecta: true },
+                    { texto: "rrama", esCorrecta: false },
+                    { texto: "hrama", esCorrecta: false },
+                    { texto: "rraama", esCorrecta: false }
+                ],
+                pista: "No uses nunca doble 'r' al iniciar una palabra."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál de estas palabras se escribe con 'C' suave antes de la 'i'?",
+                options: [
+                    { texto: "cine", esCorrecta: true },
+                    { texto: "sine", esCorrecta: false },
+                    { texto: "zine", esCorrecta: false },
+                    { texto: "xine", esCorrecta: false }
+                ],
+                pista: "El lugar al que vas a comer palomitas y ver pelis se escribe con 'C'."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: '¿Quieres comer una ________ roja y dulce?'",
+                options: [
+                    { texto: "manzana", esCorrecta: true },
+                    { texto: "mansana", esCorrecta: false },
+                    { texto: "mançana", esCorrecta: false },
+                    { texto: "manzanna", esCorrecta: false }
+                ],
+                pista: "Esta deliciosa fruta lleva la letra 'Z' en su segunda sílaba."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cuál de estas palabras es aguda y lleva tilde por terminar en vocal?",
+                options: [
+                    { texto: "bebé", esCorrecta: true },
+                    { texto: "bebe", esCorrecta: false },
+                    { texto: "bébe", esCorrecta: false },
+                    { texto: "bebée", esCorrecta: false }
+                ],
+                pista: "El recién nacido lleva tilde en la última 'e' porque tiene la fuerza de voz allí."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'El pirata busca el ________ escondido'.",
+                options: [
+                    { texto: "tesoro", esCorrecta: true },
+                    { texto: "tezoro", esCorrecta: false },
+                    { texto: "tesorrio", esCorrecta: false },
+                    { texto: "tezzoro", esCorrecta: false }
+                ],
+                pista: "Esta valiosa palabra se escribe con una sola 's' y una 'r' suave."
+            },
+            {
+                enunciado: "Gugli dice: ¿Cómo se escribe el instrumento que usamos para escribir con tinta?",
+                options: [
+                    { texto: "bolígrafo", esCorrecta: true },
+                    { texto: "voligrafo", esCorrecta: false },
+                    { texto: "boligrafo", esCorrecta: false },
+                    { texto: "volígrafo", esCorrecta: false }
+                ],
+                pista: "Es una palabra esdrújula que empieza por 'B' y lleva tilde en la 'í'."
+            },
+            {
+                enunciado: "Gugli dice: Completa la frase: 'El tren viaja veloz sobre las ________ de acero'.",
+                options: [
+                    { texto: "vías", esCorrecta: true },
+                    { texto: "bias", esCorrecta: false },
+                    { texto: "bías", esCorrecta: false },
+                    { texto: "vyas", esCorrecta: false }
+                ],
+                pista: "Los carriles del ferrocarril se escriben con 'V' y llevan tilde en la 'í'."
+            }
+        ];
+
+        let canvas = document.getElementById("gameCanvas");
+        let ctx = canvas.getContext("2d");
+
+        let audioCtx = null;
+        const bumperSize = 65; // Tamaño del esquinero triangular
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            try {
+                initAudio();
+                if (!audioCtx || audioCtx.state === 'suspended') return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'bounce') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'crack') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.linearRampToValueAtTime(30, now + 0.15);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'correct') {
+                    const notes = [261.63, 329.63, 392.00, 523.25, 659.25];
+                    notes.forEach((freq, idx) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        
+                        noteOsc.type = 'sine';
+                        noteOsc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        noteGain.gain.setValueAtTime(0, now + idx * 0.07);
+                        noteGain.gain.linearRampToValueAtTime(0.12, now + idx * 0.07 + 0.02);
+                        noteGain.gain.linearRampToValueAtTime(0, now + idx * 0.07 + 0.18);
+                        
+                        noteOsc.start(now + idx * 0.07);
+                        noteOsc.stop(now + idx * 0.07 + 0.22);
+                    });
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(90, now + 0.25);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'lose_life') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(350, now);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + 0.4);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'powerup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(900, now + 0.3);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'laser') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(440, now + 0.1);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'game_win') {
+                    const melody = [392, 440, 494, 523, 587, 659, 698, 784];
+                    melody.forEach((freq, idx) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        noteOsc.type = 'triangle';
+                        noteOsc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                        noteGain.gain.setValueAtTime(0.12, now + idx * 0.12);
+                        noteGain.gain.linearRampToValueAtTime(0, now + idx * 0.12 + 0.25);
+                        noteOsc.start(now + idx * 0.12);
+                        noteOsc.stop(now + idx * 0.12 + 0.25);
+                    });
+                }
+            } catch (e) {
+                console.log("Audio temporalmente no disponible", e);
+            }
+        }
+
+        let currentLevel = 0;
+        let score = 0;
+        let lives = 3;
+        let isPlaying = false;
+        let isBallLaunched = false;
+        let levelFinished = false;
+        let correctOptionHit = false; // Registra si se ha golpeado la palabra correcta en la ronda actual
+
+        // Estructuras principales
+        let paddle = {
+            x: 0,
+            y: 0,
+            width: 140,
+            originalWidth: 140,
+            height: 20,
+            color: '#3b82f6',
+            borderColor: '#1d4ed8',
+            speed: 9, // Reducido de 11 a 9 para un control más suave
+            powerUpTimer: 0,      
+            laserTimer: 0,        
+            laserCooldown: 0      
+        };
+
+        // Soporte para múltiples bolas (Multi-ball)
+        let balls = [];
+        let baseSpeed = 5.5; // Reducido de 8.5 a 5.5 para un ritmo de juego más cómodo y menos veloz
+
+        let blocks = [];
+        let particles = [];
+        let powerUps = []; 
+        let bullets = [];  
+        let keyboardState = {};
+        let screenShake = 0;
+
+        const motivaciones = [
+            "¡Eres espectacular! 🌟", 
+            "¡Qué puntería brillante! 🧠", 
+            "¡Dominas las palabras! 🚀", 
+            "¡Excelente tiro! ⚡", 
+            "¡Rescate completado! 🎉"
+        ];
+
+        const POWERUP_TYPES = [
+            { type: 'life', label: '❤️', color: '#ef4444', text: '¡VIDA EXTRA!' },
+            { type: 'grow', label: '↔️', color: '#10b981', text: '¡SÚPER PALETA!' },
+            { type: 'multiball', label: '🔮', color: '#a855f7', text: '¡MULTI-BOLA!' },
+            { type: 'laser', label: '⚡', color: '#f59e0b', text: '¡LÁSER ACTIVADO!' }
+        ];
+
+        window.addEventListener('keydown', (e) => {
+            keyboardState[e.code] = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                launchBall();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keyboardState[e.code] = false;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const mouseX = (e.clientX - rect.left) * scaleX;
+            paddle.x = mouseX - paddle.width / 2;
+            limitPaddle();
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const touchX = (e.touches[0].clientX - rect.left) * scaleX;
+                paddle.x = touchX - paddle.width / 2;
+                limitPaddle();
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('click', () => {
+            launchBall();
+        });
+        canvas.addEventListener('touchstart', () => {
+            launchBall();
+        });
+
+        function limitPaddle() {
+            if (paddle.x < 0) paddle.x = 0;
+            if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+        }
+
+        function showScreen(screenId) {
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-win').classList.add('hidden');
+            document.getElementById('screen-lose').classList.add('hidden');
+
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function updateUI() {
+            document.getElementById('ui-level').innerText = `${currentLevel + 1}/${DATABASE_PREGUNTAS.length}`;
+            document.getElementById('ui-score').innerText = score;
+            
+            const livesContainer = document.getElementById('ui-lives');
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) { 
+                const heart = document.createElement('i');
+                if (i < lives) {
+                    heart.className = 'fa-solid fa-heart text-red-500 text-lg md:text-xl animate-pulse mx-0.5';
+                } else {
+                    if (i < 3) {
+                        heart.className = 'fa-regular fa-heart text-slate-600 text-lg md:text-xl mx-0.5';
+                        livesContainer.appendChild(heart);
+                    }
+                    continue;
+                }
+                livesContainer.appendChild(heart);
+            }
+        }
+
+        function startGame() {
+            initAudio();
+            currentLevel = 0;
+            score = 0;
+            lives = 3;
+            isPlaying = true;
+            showScreen('screen-game');
+            loadLevel();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resetGame() {
+            showScreen('screen-start');
+        }
+
+        function loadLevel() {
+            levelFinished = false;
+            correctOptionHit = false; 
+            isBallLaunched = false;
+            document.getElementById('ui-launch-prompt').style.opacity = '1';
+            document.getElementById('ui-round-success').classList.add('hidden'); 
+            
+            paddle.width = paddle.originalWidth;
+            paddle.powerUpTimer = 0;
+            paddle.laserTimer = 0;
+            powerUps = [];
+            bullets = [];
+            
+            const qData = DATABASE_PREGUNTAS[currentLevel];
+            document.getElementById('ui-question').innerText = qData.enunciado;
+            
+            document.getElementById('gugli-avatar').innerText = "🦉🧠";
+            document.getElementById('ui-feedback').innerText = "Gugli dice: " + (qData.pista || "¡Rompe las piedras para encontrar la tablilla mágica!");
+            document.getElementById('ui-feedback').className = "font-bold text-yellow-400";
+
+            paddle.x = canvas.width / 2 - paddle.width / 2;
+            paddle.y = canvas.height - 40;
+
+            resetBallOnPaddle();
+
+            blocks = [];
+            particles = [];
+
+            const cols = 6;
+            const rows = 4;
+            const blockWidth = 115;
+            const blockHeight = 35;
+            const spacingX = 14;
+            const spacingY = 12;
+
+            const totalWidth = cols * blockWidth + (cols - 1) * spacingX;
+            const startX = (canvas.width - totalWidth) / 2;
+            const startY = 60; 
+
+            let positions = [];
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    positions.push({ r, c });
+                }
+            }
+
+            positions.sort(() => Math.random() - 0.5);
+            let optionPositions = positions.slice(0, 4);
+
+            const tabletColors = [
+                { fill: '#d946ef', border: '#a21caf' }, 
+                { fill: '#14b8a6', border: '#0f766e' }, 
+                { fill: '#f59e0b', border: '#b45309' }, 
+                { fill: '#6366f1', border: '#4338ca' }  
+            ];
+
+            const vibrantColors = [
+                { fill: '#ef4444', border: '#b91c1c' }, 
+                { fill: '#3b82f6', border: '#1d4ed8' }, 
+                { fill: '#10b981', border: '#047857' }, 
+                { fill: '#f97316', border: '#c2410c' }, 
+                { fill: '#ec4899', border: '#be185d' }, 
+                { fill: '#8b5cf6', border: '#6d28d9' }  
+            ];
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const bx = startX + c * (blockWidth + spacingX);
+                    const by = startY + r * (blockHeight + spacingY);
+
+                    const optionIndex = optionPositions.findIndex(p => p.r === r && p.c === c);
+
+                    if (optionIndex !== -1) {
+                        const opc = qData.options[optionIndex];
+                        blocks.push({
+                            type: 'option',
+                            x: bx,
+                            y: by,
+                            width: blockWidth,
+                            height: blockHeight,
+                            text: opc.texto,
+                            isCorrect: opc.esCorrecta,
+                            color: tabletColors[optionIndex].fill,
+                            borderColor: tabletColors[optionIndex].border,
+                            flashTimer: 0,
+                            destroyed: false
+                        });
+                    } else {
+                        const colorSet = vibrantColors[(r + c) % vibrantColors.length];
+                        const hasPowerUp = (r === 1 && c === 2) || (r === 3 && c === 4);
+
+                        blocks.push({
+                            type: 'obstacle',
+                            x: bx,
+                            y: by,
+                            width: blockWidth,
+                            height: blockHeight,
+                            color: colorSet.fill,
+                            borderColor: colorSet.border,
+                            hasPowerUp: hasPowerUp,
+                            destroyed: false
+                        });
+                    }
+                }
+            }
+
+            updateUI();
+        }
+
+        function resetBallOnPaddle() {
+            balls = [{
+                x: paddle.x + paddle.width / 2,
+                y: paddle.y - 9 - 2,
+                radius: 9,
+                vx: 0,
+                vy: 0,
+                speed: baseSpeed,
+                color: '#facc15'
+            }];
+            isBallLaunched = false;
+            document.getElementById('ui-launch-prompt').style.opacity = '1';
+        }
+
+        function launchBall() {
+            if (!isBallLaunched && isPlaying && !levelFinished) {
+                isBallLaunched = true;
+                document.getElementById('ui-launch-prompt').style.opacity = '0';
+                
+                const mainBall = balls[0];
+                if (mainBall) {
+                    const angle = -Math.PI / 4 - Math.random() * (Math.PI / 2);
+                    mainBall.vx = Math.cos(angle) * mainBall.speed;
+                    mainBall.vy = Math.sin(angle) * mainBall.speed;
+                    playSound('bounce');
+                }
+            }
+        }
+
+        function spawnConfetti(x, y, color, count = 35) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8 - 3,
+                    radius: Math.random() * 5 + 3,
+                    color: color || `hsl(${Math.random() * 360}, 100%, 60%)`,
+                    life: 1.0,
+                    decay: Math.random() * 0.02 + 0.015,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.25
+                });
+            }
+        }
+
+        function triggerScreenFlash(colorClass) {
+            const flash = document.getElementById('screen-flash');
+            flash.className = `absolute inset-0 pointer-events-none transition-none ${colorClass}`;
+            setTimeout(() => {
+                flash.className = "absolute inset-0 pointer-events-none bg-transparent transition-colors duration-300";
+            }, 60);
+        }
+
+        function checkCollisionRectBall(rect, ballObj) {
+            let closestX = Math.max(rect.x, Math.min(ballObj.x, rect.x + rect.width));
+            let closestY = Math.max(rect.y, Math.min(ballObj.y, rect.y + rect.height));
+
+            let distanceX = ballObj.x - closestX;
+            let distanceY = ballObj.y - closestY;
+            let distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
+
+            if (distanceSquared < (ballObj.radius * ballObj.radius)) {
+                let overlapX = ballObj.radius - Math.abs(distanceX);
+                let overlapY = ballObj.radius - Math.abs(distanceY);
+                return {
+                    collided: true,
+                    axis: overlapX < overlapY ? 'x' : 'y',
+                    sideX: distanceX > 0 ? 1 : -1,
+                    sideY: distanceY > 0 ? 1 : -1
+                };
+            }
+            return { collided: false };
+        }
+
+        function updatePhysics() {
+            if (!isPlaying) return;
+
+            if (keyboardState['ArrowLeft']) {
+                paddle.x -= paddle.speed;
+                limitPaddle();
+            }
+            if (keyboardState['ArrowRight']) {
+                paddle.x += paddle.speed;
+                limitPaddle();
+            }
+
+            if (!isBallLaunched) {
+                if (balls.length > 0) {
+                    balls[0].x = paddle.x + paddle.width / 2;
+                    balls[0].y = paddle.y - balls[0].radius - 2;
+                }
+            }
+
+            if (screenShake > 0) {
+                screenShake -= 0.6;
+            }
+
+            if (paddle.powerUpTimer > 0) {
+                paddle.powerUpTimer--;
+                if (paddle.powerUpTimer <= 0) {
+                    paddle.width = paddle.originalWidth; 
+                }
+            }
+
+            if (paddle.laserTimer > 0) {
+                paddle.laserTimer--;
+                paddle.laserCooldown--;
+                if (paddle.laserCooldown <= 0) {
+                    paddle.laserCooldown = 15; 
+                    bullets.push({ x: paddle.x + 10, y: paddle.y, vy: -7, radius: 4 });
+                    bullets.push({ x: paddle.x + paddle.width - 10, y: paddle.y, vy: -7, radius: 4 });
+                    playSound('laser');
+                }
+            }
+
+            bullets.forEach((bullet, bIdx) => {
+                bullet.y += bullet.vy;
+                if (bullet.y < 0) {
+                    bullets.splice(bIdx, 1);
+                    return;
+                }
+
+                blocks.forEach(block => {
+                    if (block.destroyed) return;
+                    if (bullet.x > block.x && bullet.x < block.x + block.width &&
+                        bullet.y > block.y && bullet.y < block.y + block.height) {
+                        
+                        bullets.splice(bIdx, 1);
+
+                        if (block.type === 'obstacle') {
+                            block.destroyed = true;
+                            score += 15;
+                            playSound('crack');
+                            spawnConfetti(block.x + block.width / 2, block.y + block.height / 2, block.color, 12);
+                            triggerPowerUpSpawn(block);
+                            updateUI();
+
+                            const remainingObstacles = blocks.filter(b => b.type === 'obstacle' && !b.destroyed).length;
+                            if (remainingObstacles === 0) {
+                                if (correctOptionHit) {
+                                    const correctBlock = blocks.find(b => b.type === 'option' && b.isCorrect);
+                                    completeLevel(correctBlock ? correctBlock.text : "");
+                                } else {
+                                    document.getElementById('gugli-avatar').innerText = "🦉🧱";
+                                    document.getElementById('ui-feedback').innerText = "¡Muro despejado! Ahora apunta y destruye la palabra correcta.";
+                                    document.getElementById('ui-feedback').className = "font-bold text-cyan-300";
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+
+            powerUps.forEach((pu, puIdx) => {
+                pu.y += pu.vy;
+                if (pu.y - pu.radius > canvas.height) {
+                    powerUps.splice(puIdx, 1);
+                    return;
+                }
+
+                if (pu.x + pu.radius > paddle.x && pu.x - pu.radius < paddle.x + paddle.width &&
+                    pu.y + pu.radius > paddle.y && pu.y - pu.radius < paddle.y + paddle.height) {
+                    
+                    activatePowerUp(pu.type);
+                    powerUps.splice(puIdx, 1);
+                }
+            });
+
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.12; 
+                p.life -= p.decay;
+                p.angle += p.spin;
+                if (p.life <= 0) {
+                    particles.splice(idx, 1);
+                }
+            });
+
+            balls.forEach((ballObj, bIdx) => {
+                // --- PROTECCIÓN DINÁMICA ANTI-REBOTE HORIZONTAL ---
+                if (isBallLaunched && Math.abs(ballObj.vy) < 2.5) {
+                    let sign = ballObj.vy >= 0 ? 1 : -1;
+                    if (ballObj.vy === 0) sign = -1; 
+                    ballObj.vy = 2.5 * sign;
+                    
+                    let vxSign = ballObj.vx >= 0 ? 1 : -1;
+                    ballObj.vx = Math.sqrt(Math.max(0, ballObj.speed * ballObj.speed - ballObj.vy * ballObj.vy)) * vxSign;
+                }
+
+                ballObj.x += ballObj.vx;
+                ballObj.y += ballObj.vy;
+
+                // --- COLISIÓN CON LOS BUMPERS TRIANGULARES DE LAS ESQUINAS SUPERIORES ---
+                if (ballObj.x + ballObj.y < bumperSize + ballObj.radius) {
+                    let push = (bumperSize + ballObj.radius) - (ballObj.x + ballObj.y);
+                    ballObj.x += push * 0.5;
+                    ballObj.y += push * 0.5;
+                    
+                    ballObj.vx = ballObj.speed * 0.707;
+                    ballObj.vy = ballObj.speed * 0.707;
+                    
+                    playSound('bounce');
+                    spawnConfetti(bumperSize / 2, bumperSize / 2, '#f59e0b', 12);
+                    screenShake = 6;
+                }
+
+                if ((canvas.width - ballObj.x) + ballObj.y < bumperSize + ballObj.radius) {
+                    let push = (bumperSize + ballObj.radius) - ((canvas.width - ballObj.x) + ballObj.y);
+                    ballObj.x -= push * 0.5;
+                    ballObj.y += push * 0.5;
+                    
+                    ballObj.vx = -ballObj.speed * 0.707;
+                    ballObj.vy = ballObj.speed * 0.707;
+                    
+                    playSound('bounce');
+                    spawnConfetti(canvas.width - bumperSize / 2, bumperSize / 2, '#f59e0b', 12);
+                    screenShake = 6;
+                }
+
+                // Colisiones tradicionales con paredes laterales
+                if (ballObj.x - ballObj.radius <= 0) {
+                    ballObj.x = ballObj.radius;
+                    ballObj.vx = -ballObj.vx;
+                    playSound('bounce');
+                } else if (ballObj.x + ballObj.radius >= canvas.width) {
+                    ballObj.x = canvas.width - ballObj.radius;
+                    ballObj.vx = -ballObj.vx;
+                    playSound('bounce');
+                }
+
+                // Colisión pared superior tradicional
+                if (ballObj.y - ballObj.radius <= 0) {
+                    ballObj.y = ballObj.radius;
+                    ballObj.vy = -ballObj.vy;
+                    playSound('bounce');
+                }
+
+                // Pérdida de bola (sale por abajo)
+                if (ballObj.y + ballObj.radius >= canvas.height) {
+                    balls.splice(bIdx, 1);
+                    
+                    if (balls.length === 0) {
+                        lives--;
+                        playSound('lose_life');
+                        triggerScreenFlash('bg-red-600/30');
+                        updateUI();
+                        
+                        if (lives <= 0) {
+                            isPlaying = false;
+                            document.getElementById('ui-lose-level').innerText = currentLevel + 1;
+                            showScreen('screen-lose');
+                        } else {
+                            document.getElementById('ui-feedback').innerText = "¡Oh no! ¡Perdiste la bola de rescate! ¡Inténtalo de nuevo!";
+                            document.getElementById('ui-feedback').className = "font-bold text-red-400";
+                            resetBallOnPaddle();
+                        }
+                    }
+                    return;
+                }
+
+                // Colisión de bola con la paleta del jugador
+                let colPaddle = checkCollisionRectBall(paddle, ballObj);
+                if (colPaddle.collided) {
+                    playSound('bounce');
+                    let hitPoint = (ballObj.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+                    hitPoint = Math.max(-1, Math.min(1, hitPoint));
+                    
+                    let angle = -Math.PI / 2 + (hitPoint * Math.PI / 3); 
+                    ballObj.vx = Math.sin(angle) * ballObj.speed;
+                    ballObj.vy = -Math.abs(Math.cos(angle) * ballObj.speed);
+                    ballObj.y = paddle.y - ballObj.radius - 1;
+                }
+
+                // Colisiones con bloques
+                if (!levelFinished) {
+                    blocks.forEach(block => {
+                        if (block.destroyed) return;
+
+                        let colBlock = checkCollisionRectBall(block, ballObj);
+                        if (colBlock.collided) {
+                            if (colBlock.axis === 'x') {
+                                ballObj.vx = -ballObj.vx;
+                            } else {
+                                ballObj.vy = -ballObj.vy;
+                            }
+
+                            if (block.type === 'obstacle') {
+                                block.destroyed = true;
+                                score += 15; 
+                                playSound('crack');
+                                spawnConfetti(block.x + block.width / 2, block.y + block.height / 2, block.color, 12);
+                                triggerPowerUpSpawn(block);
+                                updateUI();
+
+                                const remainingObstacles = blocks.filter(b => b.type === 'obstacle' && !b.destroyed).length;
+                                if (remainingObstacles === 0) {
+                                    if (correctOptionHit) {
+                                        const correctBlock = blocks.find(b => b.type === 'option' && b.isCorrect);
+                                        completeLevel(correctBlock ? correctBlock.text : "");
+                                    } else {
+                                        document.getElementById('gugli-avatar').innerText = "🦉🧱";
+                                        document.getElementById('ui-feedback').innerText = "¡Ladrillos eliminados! ¡Ahora golpea la palabra correcta para ganar!";
+                                        document.getElementById('ui-feedback').className = "font-bold text-yellow-400";
+                                    }
+                                }
+                            } 
+                            else if (block.type === 'option') {
+                                if (block.isCorrect) {
+                                    if (!correctOptionHit) {
+                                        correctOptionHit = true;
+                                        block.destroyed = true;
+                                        score += 150;
+                                        screenShake = 15;
+                                        triggerScreenFlash('bg-green-500/35');
+                                        playSound('correct');
+                                        spawnConfetti(block.x + block.width / 2, block.y + block.height / 2, block.color, 45);
+                                        updateUI();
+
+                                        const remainingObstacles = blocks.filter(b => b.type === 'obstacle' && !b.destroyed).length;
+                                        if (remainingObstacles === 0) {
+                                            completeLevel(block.text);
+                                        } else {
+                                            document.getElementById('gugli-avatar').innerText = "🦉🌟";
+                                            document.getElementById('ui-feedback').innerText = "¡Excelente! Encontraste la palabra correcta. ¡Ahora destruye los bloques de colores restantes!";
+                                            document.getElementById('ui-feedback').className = "font-bold text-green-400";
+                                        }
+                                    }
+                                } else {
+                                    // GOLPEÓ UNA TABLILLA INCORRECTA: Descontamos 25 puntos
+                                    playSound('wrong');
+                                    block.flashTimer = 18; 
+                                    screenShake = 6;
+                                    triggerScreenFlash('bg-yellow-500/20');
+                                    
+                                    score = Math.max(0, score - 25);
+                                    updateUI();
+                                    
+                                    document.getElementById('gugli-avatar').innerText = "🦉🧐";
+                                    document.getElementById('ui-feedback').innerText = "¡Casi! Esa palabra tiene un error. ¡Pierdes 25 puntos! ¡Apunta a otra!";
+                                    document.getElementById('ui-feedback').className = "font-bold text-orange-400";
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        function completeLevel(correctWord) {
+            levelFinished = true;
+            
+            balls.forEach(b => {
+                b.vx = 0;
+                b.vy = 0;
+            });
+
+            playSound('correct');
+            triggerScreenFlash('bg-green-500/40');
+            screenShake = 20;
+
+            document.getElementById('ui-success-word').innerText = correctWord.toUpperCase();
+            document.getElementById('ui-round-success').classList.remove('hidden');
+
+            let confettiInterval = setInterval(() => {
+                if (!levelFinished) {
+                    clearInterval(confettiInterval);
+                    return;
+                }
+                spawnConfetti(Math.random() * canvas.width, canvas.height - 50, null, 15);
+            }, 250);
+
+            document.getElementById('gugli-avatar').innerText = "🦉🎉";
+            const fraseFeliz = motivaciones[Math.floor(Math.random() * motivaciones.length)];
+            document.getElementById('ui-feedback').innerText = `${fraseFeliz} ¡Destruiste la fortaleza y acertaste!`;
+            document.getElementById('ui-feedback').className = "font-bold text-green-400 text-lg";
+
+            setTimeout(() => {
+                clearInterval(confettiInterval);
+                currentLevel++;
+                if (currentLevel >= DATABASE_PREGUNTAS.length) {
+                    isPlaying = false;
+                    playSound('game_win');
+                    document.getElementById('ui-win-score').innerText = score;
+                    showScreen('screen-win');
+                } else {
+                    loadLevel();
+                }
+            }, 3500);
+        }
+
+        function triggerPowerUpSpawn(block) {
+            if (block.hasPowerUp || Math.random() < 0.22) {
+                const randomDef = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+                powerUps.push({
+                    x: block.x + block.width / 2,
+                    y: block.y + block.height / 2,
+                    type: randomDef.type,
+                    label: randomDef.label,
+                    color: randomDef.color,
+                    radius: 14,
+                    vy: 2.5 
+                });
+            }
+        }
+
+        function activatePowerUp(type) {
+            playSound('powerup');
+            const def = POWERUP_TYPES.find(p => p.type === type);
+            
+            document.getElementById('gugli-avatar').innerText = "🦉🔥";
+            document.getElementById('ui-feedback').innerText = `¡Gugli te dio el regalo: ${def.text}!`;
+            document.getElementById('ui-feedback').className = "font-extrabold text-cyan-400 text-lg animate-bounce";
+
+            if (type === 'life') {
+                if (lives < 5) lives++;
+                updateUI();
+            } 
+            else if (type === 'grow') {
+                paddle.width = paddle.originalWidth * 1.5;
+                paddle.powerUpTimer = 600; 
+                limitPaddle();
+            } 
+            else if (type === 'multiball') {
+                if (balls.length > 0) {
+                    const srcBall = balls[0];
+                    for (let i = 0; i < 2; i++) {
+                        const angle = -Math.PI / 4 - Math.random() * (Math.PI / 2);
+                        balls.push({
+                            x: srcBall.x,
+                            y: srcBall.y,
+                            radius: srcBall.radius,
+                            vx: Math.cos(angle) * srcBall.speed,
+                            vy: Math.sin(angle) * srcBall.speed,
+                            speed: srcBall.speed,
+                            color: '#e9d5ff' 
+                        });
+                    }
+                }
+            } 
+            else if (type === 'laser') {
+                paddle.laserTimer = 420; 
+                paddle.laserCooldown = 0;
+            }
+        }
+
+        function drawGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            if (screenShake > 0) {
+                let dx = (Math.random() - 0.5) * screenShake;
+                let dy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(dx, dy);
+            }
+
+            // Dibujar fondo estilo cuadrícula de piedra escolar
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let i = 40; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let j = 40; j < canvas.height; j += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, j);
+                ctx.lineTo(canvas.width, j);
+                ctx.stroke();
+            }
+
+            // Dibujar los bloques del muro
+            blocks.forEach(block => {
+                if (block.destroyed) return;
+
+                if (block.type === 'obstacle') {
+                    ctx.fillStyle = block.color;
+                    ctx.strokeStyle = block.borderColor;
+                    ctx.lineWidth = 3;
+                    drawRoundedRect(ctx, block.x, block.y, block.width, block.height, 6);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                    ctx.beginPath();
+                    ctx.roundRect(block.x + 3, block.y + 3, block.width - 6, 4, 2);
+                    ctx.fill();
+
+                    if (block.hasPowerUp) {
+                        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                        ctx.font = '12px "Quicksand"';
+                        ctx.fillText('🎁', block.x + block.width - 15, block.y + block.height - 10);
+                    }
+                } 
+                else if (block.type === 'option') {
+                    if (block.flashTimer > 0) {
+                        ctx.fillStyle = '#ef4444'; 
+                        ctx.strokeStyle = '#991b1b';
+                        block.flashTimer--;
+                    } else {
+                        ctx.fillStyle = block.color;
+                        ctx.strokeStyle = block.borderColor;
+                    }
+
+                    ctx.lineWidth = 4;
+                    drawRoundedRect(ctx, block.x, block.y, block.width, block.height, 12);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                    ctx.beginPath();
+                    ctx.roundRect(block.x + 4, block.y + 4, block.width - 8, 6, 4);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 15px "Quicksand", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+                    ctx.shadowBlur = 4;
+                    ctx.shadowOffsetX = 1;
+                    ctx.shadowOffsetY = 2;
+                    
+                    ctx.fillText(block.text, block.x + block.width / 2, block.y + block.height / 2);
+                    
+                    ctx.shadowColor = 'transparent';
+                    ctx.shadowBlur = 0;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 0;
+                }
+            });
+
+            // --- DIBUJAR BUMPERS TRIANGULARES DE LAS ESQUINAS SUPERIORES ---
+            // Esquina Superior Izquierda
+            ctx.fillStyle = '#f59e0b';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(bumperSize, 0);
+            ctx.lineTo(0, bumperSize);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(15, 0); ctx.lineTo(0, 15);
+            ctx.moveTo(35, 0); ctx.lineTo(0, 35);
+            ctx.moveTo(55, 0); ctx.lineTo(0, 55);
+            ctx.stroke();
+
+            // Esquina Superior Derecha
+            ctx.fillStyle = '#f59e0b';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width, 0);
+            ctx.lineTo(canvas.width - bumperSize, 0);
+            ctx.lineTo(canvas.width, bumperSize);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(canvas.width - 15, 0); ctx.lineTo(canvas.width, 15);
+            ctx.moveTo(canvas.width - 35, 0); ctx.lineTo(canvas.width, 35);
+            ctx.moveTo(canvas.width - 55, 0); ctx.lineTo(canvas.width, 55);
+            ctx.stroke();
+
+            // Dibujar Balas de Láser
+            ctx.fillStyle = '#facc15';
+            bullets.forEach(bullet => {
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Dibujar Regalos Cayendo (Cápsulas de Poder)
+            powerUps.forEach(pu => {
+                ctx.save();
+                ctx.shadowColor = pu.color;
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = pu.color;
+                ctx.beginPath();
+                ctx.arc(pu.x, pu.y, pu.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(pu.label, pu.x, pu.y);
+            });
+
+            // Dibujar pala (plataforma del jugador)
+            ctx.fillStyle = paddle.color;
+            ctx.strokeStyle = paddle.borderColor;
+            ctx.lineWidth = 4;
+            drawRoundedRect(ctx, paddle.x, paddle.y, paddle.width, paddle.height, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            if (paddle.laserTimer > 0) {
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(paddle.x + 5, paddle.y - 8, 10, 8);
+                ctx.fillRect(paddle.x + paddle.width - 15, paddle.y - 8, 10, 8);
+            }
+
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath();
+            ctx.roundRect(paddle.x, paddle.y + paddle.height - 6, paddle.width, 6, { bottomLeft: 10, bottomRight: 10 });
+            ctx.fill();
+
+            // Dibujar bolas de rescate
+            balls.forEach(ballObj => {
+                ctx.fillStyle = ballObj.color;
+                ctx.beginPath();
+                ctx.arc(ballObj.x, ballObj.y, ballObj.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(ballObj.x - 3, ballObj.y - 3, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Renderizar partículas
+            particles.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life;
+                ctx.fillRect(-p.radius, -p.radius, p.radius * 2, p.radius * 2);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        function drawRoundedRect(context, x, y, width, height, radius) {
+            context.beginPath();
+            context.roundRect(x, y, width, height, radius);
+        }
+
+        function gameLoop() {
+            if (isPlaying) {
+                updatePhysics();
+                drawGame();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+    </script>
+</body>
+</html>
