@@ -1,10 +1,10 @@
 [build]
-  publish = "."
-  functions = "netlify/functions"
+publish = "."
 
 [functions]
-  node_bundler = "esbuild"
-  included_files = []
+directory = "netlify/functions"
+node_bundler = "esbuild"
+included_files = []
 
 [[headers]]
   for = "/*"
@@ -17,6 +17,16 @@
   for = "/.netlify/functions/*"
   [headers.values]
     Cache-Control = "no-store"
+
+[[redirects]]
+  from = "/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[redirects]]
+  from = "/firebaseAdminHealth"
+  to = "/.netlify/functions/firebaseAdminHealth"
+  status = 200
 
 [[redirects]]
   from = "/mapa_de_aventura_literaria_3d_profesional"
